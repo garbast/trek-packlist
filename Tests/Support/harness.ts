@@ -1,5 +1,6 @@
 import { createMockHost, type MockHost, type MockHostOptions } from 'trek-plugin-sdk/testing';
 import type { PluginContext } from 'trek-plugin-sdk';
+import { migrate } from '../../src/server/db/migrations';
 import { Db, type Dialect } from '../../src/server/db/sql';
 import { pgCtxDb } from './pgDb';
 import { sqliteCtxDb } from './sqliteDb';
@@ -25,7 +26,7 @@ export async function makeHarness(
   const ctxDb = await found.make();
   const ctx: PluginContext = { ...host.ctx, db: ctxDb };
   const db = await Db.from(ctxDb);
-  // Task 3: call `await migrate(db)` here once the schema exists.
+  await migrate(db);
   const close = async () => {
     if ('close' in ctxDb) await (ctxDb as { close(): Promise<void> }).close();
   };
