@@ -4,11 +4,11 @@ A personal gear closet for TREK, with packing lists built from it.
 
 ## What it does
 
-Gear Closet keeps an inventory of everything you own for the outdoors. Each item has a category, a weight, an optional price and notes, and can be archived instead of deleted when you sell or retire it. From that closet you build packing lists. A list shows weight and price totals per category and overall, and splits the weight into base weight, worn weight and consumables, so you can see what you actually carry on your back. Prices entered in one currency are shown converted into each viewer's own currency, using the instance exchange rates. If a rate is missing, that amount is not converted and the totals are split per currency instead of silently mixing them.
+Gear Closet keeps an inventory of everything you own for the outdoors. Each item has a category, a weight, an optional price and notes, and can be archived instead of deleted when you sell or retire it. From that closet you build packing lists. A list shows weight and price totals per category and overall, and shows total weight, worn weight and pack weight (total minus worn), so you can see what you actually carry on your back. Each price is stored with the currency it was entered in and shown converted into each viewer's own currency, using TREK's exchange rates. If a rate is missing, that amount is not converted and the totals are split per currency instead of silently mixing them.
 
 You can bring existing gear over from LighterPack. The CSV export can be imported into your closet, or directly into a list, which creates the matching closet items on the way. Imports are processed in batches and can be retried safely without creating duplicates.
 
-Lists can be shared with other TREK users. The owner generates a single-use share code that is valid for 7 days. The recipient pastes it into the redeem view and gets access to that list; expired, used or unknown codes are all answered the same way. Only a hash of the code is stored.
+Lists can be shared with other TREK users. The owner generates a single-use share code that is valid for 7 days. The recipient pastes it into the redeem view and gets edit access to that list. A list share also lets them see and add items from the list owner's closet; only an item's owner can delete it, everyone else can archive it. expired, used or unknown codes are all answered the same way. Only a hash of the code is stored.
 
 The companion plugin `trek-packlist-trip` adds a packing tab to the trip page. Trip members assign a list to a trip and tick off items as they pack them, and the trip overview shows the packing progress. The two plugins talk to each other through a shared bridge secret, see Setup.
 
@@ -22,7 +22,7 @@ All data stays on your TREK instance. The plugin makes no outbound network reque
 
 - `db:own`: stores closets, items, lists, entries, share codes and assignments in the plugin's own database tables.
 - `db:read:trips`: checks that a user is a member of a trip before a list can be assigned to it or shown there.
-- `db:read:users`: resolves display names of list owners and of the people a list is shared with.
+- `db:read:users`: resolves the display names of the trip owner and members for the trip views; list owners and share recipients are named from the plugin's own name cache.
 - `rates:read`: reads the instance exchange rates to convert prices into the viewer's currency.
 - `hook:user-data`: exports and deletes a user's closet, lists and shares when TREK processes a GDPR request.
 - `events:subscribe`: reacts to trip deletion by removing the list assignments of that trip.
@@ -33,8 +33,8 @@ The plugin requests no outbound network permission and sends no data off the ins
 
 1. Install the plugin from the TREK admin plugin page. It requires TREK 5.3.0 or newer.
 2. To use the trip tab, install `trek-packlist-trip` as well. In the instance settings of Gear Closet, run the action "Generate bridge secret". Copy the generated value and paste the same value into the `bridgeSecret` setting of both `trek-packlist` and `trek-packlist-trip`. Without it, the trip plugin cannot read lists.
-3. The currency used for entering and displaying prices follows each user's setting under Settings, General, Language and region. Change it there; no plugin setting is needed.
-4. To import from LighterPack, open your list on lighterpack.com and use "Export to CSV". In Gear Closet choose Import, select the CSV file, check the preview and pick whether it goes into your closet or into a list.
+3. Each user's currency setting under Settings, General, Language and region is the default for new prices. Every price keeps the currency it was entered in and is shown converted into each viewer's currency via TREK's exchange rates; no plugin setting is needed.
+4. To import from LighterPack, open your list on lighterpack.com and use "Export to CSV". In Gear Closet, open Import in your closet to import into the closet, or in a list to import into that list (missing items are created in your closet). Select the CSV file; the dialog shows row and category counts and any problem rows. Pick the currency and confirm with Import. Interrupted imports can be resumed.
 
 ## Development
 
