@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { setCurrency } from './api';
 import { normalizeContext, type TrekContext } from './context';
 import { setLanguage, t, type MessageKey } from './i18n';
+import { ClosetView } from './views/ClosetView';
 
 export type NavView = 'lists' | 'list' | 'closet' | 'shares' | 'redeem';
 export interface Nav {
@@ -67,8 +68,11 @@ function Sidebar({ nav, go }: { nav: Nav; go: (next: Nav) => void }) {
   );
 }
 
-// Tasks 16-18 replace this with the real views.
-function Content({ nav }: { nav: Nav; ctx: TrekContext }) {
+// Tasks 17-18 replace the remaining placeholders with the real views.
+function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav) => void }) {
+  if (nav.view === 'closet') {
+    return <ClosetView key={nav.id ?? 'own'} ctx={ctx} closetId={nav.id} onOpen={(id) => go({ view: 'closet', id })} />;
+  }
   return <h1 class="trek-title">{viewTitle(nav)}</h1>;
 }
 
@@ -102,7 +106,7 @@ export function App() {
     <div class="trek-cluster" style="align-items:flex-start;gap:16px;padding:16px">
       <Sidebar nav={nav} go={go} />
       <main style="flex:1;min-width:0">
-        <Content nav={nav} ctx={ctx} />
+        <Content nav={nav} ctx={ctx} go={go} />
       </main>
     </div>
   );
