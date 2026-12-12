@@ -1,0 +1,34 @@
+/** The subset of the design-kit bridge (`window.trek`) this plugin uses. */
+export interface TrekHostContext {
+  userId: string | null;
+  theme?: string;
+  locale?: string;
+  dir?: 'ltr' | 'rtl';
+  user: { name: string; avatar?: string | null; isAdmin?: boolean } | null;
+  formats?: {
+    locale?: string;
+    currency?: string;
+    distanceUnit?: string;
+    [key: string]: unknown;
+  };
+}
+
+export interface TrekBridge {
+  onContext(cb: (ctx: TrekHostContext) => void): () => void;
+  invoke(sub: string, opts?: { method?: string; body?: unknown }): Promise<unknown>;
+  session: {
+    get(key: string): Promise<unknown>;
+    set(key: string, value: unknown): Promise<unknown>;
+  };
+  notify(kind: string, text: string): void;
+  confirm(
+    opts: string | { title?: string; message?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean },
+  ): Promise<boolean>;
+}
+
+declare global {
+  interface Window {
+    trek: TrekBridge;
+  }
+  var trek: TrekBridge;
+}
