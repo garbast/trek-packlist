@@ -21065,7 +21065,7 @@ function define(schema, run) {
     }
   };
 }
-var base = { secret: external_exports.string(), userId: external_exports.number(), currency: external_exports.string().optional() };
+var base = { secret: external_exports.string(), userId: external_exports.number(), currency: external_exports.unknown() };
 var bridgeExports = {
   tripOverview: define(external_exports.object({ ...base, tripId: id4 }), (oc, a) => tripOverview(oc, a.tripId)),
   packView: define(external_exports.object({ ...base, tripId: id4, memberId: id4 }), (oc, a) => packView(oc, a.tripId, a.memberId)),

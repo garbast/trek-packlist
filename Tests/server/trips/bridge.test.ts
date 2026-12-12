@@ -109,6 +109,26 @@ describe.each(engines())('bridge exports ($name)', ({ name }) => {
     expect(await call('setPacked', 3, { tripId: TRIP, itemId: 'x', packed: true })).toMatchObject({ error: 'forbidden' });
   });
 
+  it('refuses a caller id that is not a trip member even when the host user is a member', async () => {
+    const { ctxAs, listId, items } = await setup();
+    const asOutsider = (fn: keyof ExportApi, extra: object) =>
+      fns[fn]({ secret: SECRET, userId: 3, currency: 'EUR', ...extra }, ctxAs(1));
+    expect(await asOutsider('tripOverview', { tripId: TRIP })).toMatchObject({ error: 'forbidden' });
+    expect(await asOutsider('packView', { tripId: TRIP, memberId: 1 })).toMatchObject({ error: 'forbidden' });
+    expect(await asOutsider('assignList', { tripId: TRIP, listId })).toMatchObject({ error: 'forbidden' });
+    expect(await asOutsider('setPacked', { tripId: TRIP, itemId: items[0], packed: true })).toMatchObject({
+      error: 'forbidden',
+    });
+  });
+
+  it('falls back to EUR for a non-string currency', async () => {
+    const { call, listId } = await setup();
+    await call('assignList', 1, { tripId: TRIP, listId });
+    const r = await call('packView', 1, { tripId: TRIP, memberId: 1, currency: 123 });
+    expect(r.state).toBe('ok');
+    expect(r.list.totals.price.converted.currency).toBe('EUR');
+  });
+
   it('assignment becomes unavailable after revoking the list grant', async () => {
     const { call, db, listId, items } = await setup();
     const grantId = await insertGrant(db, 'list', listId, 2);

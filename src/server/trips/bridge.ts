@@ -68,7 +68,7 @@ function define<S extends z.ZodTypeAny, R>(
   };
 }
 
-const base = { secret: z.string(), userId: z.number(), currency: z.string().optional() };
+const base = { secret: z.string(), userId: z.number(), currency: z.unknown() };
 
 export const bridgeExports = {
   tripOverview: define(z.object({ ...base, tripId: id }), (oc, a) => tripOverview(oc, a.tripId)),
