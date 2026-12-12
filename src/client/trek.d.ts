@@ -8,6 +8,7 @@ export interface TrekHostContext {
   formats?: {
     locale?: string;
     currency?: string;
+    /** TREK sends `'metric'` or `'imperial'`. */
     distanceUnit?: string;
     [key: string]: unknown;
   };

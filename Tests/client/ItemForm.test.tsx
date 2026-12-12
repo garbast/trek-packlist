@@ -73,7 +73,7 @@ describe('ItemForm', () => {
     expect(screen.getByText('Enter a valid http(s) URL.')).toBeTruthy();
   });
 
-  it('shows weight in oz when distanceUnit is mi', () => {
+  it('shows weight in oz for the imperial system', () => {
     setup(imperial, 'USD', {
       id: 'i1',
       closetId: 'c1',

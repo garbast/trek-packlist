@@ -12,5 +12,5 @@ export const money = (cents: number, currency: string, env: FormatEnv): string =
   formatMoney(cents, currency, env.locale);
 
 export function systemFor(distanceUnit: string | undefined): FormatEnv['system'] {
-  return distanceUnit === 'mi' ? 'imperial' : 'metric';
+  return distanceUnit === 'imperial' ? 'imperial' : 'metric';
 }
