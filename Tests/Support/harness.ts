@@ -1,0 +1,29 @@
+import { createMockHost, type MockHost, type MockHostOptions } from 'trek-plugin-sdk/testing';
+import type { PluginContext } from 'trek-plugin-sdk';
+import { Db, type Dialect } from '../../src/server/db/sql';
+import { pgCtxDb } from './pgDb';
+import { sqliteCtxDb } from './sqliteDb';
+
+type CtxDb = PluginContext['db'];
+
+export function engines(): Array<{ name: Dialect; make(): Promise<CtxDb> }> {
+  const list: Array<{ name: Dialect; make(): Promise<CtxDb> }> = [
+    { name: 'sqlite', make: async () => sqliteCtxDb() },
+  ];
+  const url = process.env.PG_URL;
+  if (url) list.push({ name: 'postgres', make: () => pgCtxDb(url) });
+  return list;
+}
+
+export async function makeHarness(
+  opts: MockHostOptions & { engine?: Dialect } = {},
+): Promise<{ ctx: PluginContext; db: Db; host: MockHost }> {
+  const { engine = 'sqlite', ...hostOpts } = opts;
+  const host = createMockHost(hostOpts);
+  const found = engines().find((e) => e.name === engine);
+  if (!found) throw new Error(`engine "${engine}" is not available (set PG_URL for postgres)`);
+  const ctx: PluginContext = { ...host.ctx, db: await found.make() };
+  const db = await Db.from(ctx.db);
+  // Task 3: call `await migrate(db)` here once the schema exists.
+  return { ctx, db, host };
+}

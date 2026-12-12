@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { Db, sql } from '../../../src/server/db/sql';
+import { engines } from '../../Support/harness';
+import { sqliteCtxDb } from '../../Support/sqliteDb';
+
+describe('sql tag', () => {
+  it('renders ? placeholders on sqlite', () => {
+    expect(sql`a = ${1} AND b = ${'x'}`.render('sqlite')).toEqual({ text: 'a = ? AND b = ?', args: [1, 'x'] });
+  });
+
+  it('renders $n placeholders on postgres', () => {
+    expect(sql`a = ${1} AND b = ${'x'}`.render('postgres')).toEqual({
+      text: 'a = $1 AND b = $2',
+      args: [1, 'x'],
+    });
+  });
+
+  it('numbers nested fragments in order on postgres', () => {
+    expect(sql`x ${sql`= ${1}`} y ${2}`.render('postgres')).toEqual({ text: 'x = $1 y $2', args: [1, 2] });
+  });
+
+  it('expands sql.in', () => {
+    expect(sql`id IN ${sql.in([1, 2])}`.render('sqlite')).toEqual({ text: 'id IN (?, ?)', args: [1, 2] });
+    expect(sql`id IN ${sql.in([])}`.render('sqlite')).toEqual({ text: 'id IN (NULL)', args: [] });
+  });
+
+  it('joins fragments', () => {
+    const f = sql.join([sql`a = ${1}`, sql`b = ${2}`], ' AND ');
+    expect(f.render('postgres')).toEqual({ text: 'a = $1 AND b = $2', args: [1, 2] });
+  });
+
+  it('tx rejects more than 100 statements', async () => {
+    const db = await Db.from(sqliteCtxDb());
+    await expect(db.tx(Array.from({ length: 101 }, () => sql`SELECT 1`))).rejects.toThrow(/100/);
+  });
+});
+
+describe.each(engines())('$name engine', ({ make }) => {
+  const closers: Array<() => Promise<void>> = [];
+  afterEach(async () => {
+    await Promise.all(closers.splice(0).map((close) => close()));
+  });
+
+  it('round-trips a row through all/one/run/tx', async () => {
+    const ctxDb = await make();
+    if ('close' in ctxDb) closers.push((ctxDb as { close(): Promise<void> }).close);
+    const db = await Db.from(ctxDb);
+    await db.migrate('t1', {
+      sqlite: 'CREATE TABLE t (id TEXT PRIMARY KEY, n INTEGER NOT NULL)',
+      postgres: 'CREATE TABLE t (id TEXT PRIMARY KEY, n BIGINT NOT NULL)',
+    });
+    await db.migrate('t1', { sqlite: 'BROKEN', postgres: 'BROKEN' });
+
+    expect(await db.run(sql`INSERT INTO t (id, n) VALUES (${'a'}, ${1})`)).toBe(1);
+    await db.tx([sql`INSERT INTO t (id, n) VALUES (${'b'}, ${2})`, sql`UPDATE t SET n = n + 1 WHERE id = ${'a'}`]);
+
+    expect(await db.one<{ n: number }>(sql`SELECT n FROM t WHERE id = ${'a'}`)).toEqual({ n: 2 });
+    expect(await db.one(sql`SELECT n FROM t WHERE id = ${'zzz'}`)).toBeNull();
+    expect(await db.all<{ id: string }>(sql`SELECT id FROM t WHERE id IN ${sql.in(['a', 'b'])} ORDER BY id`)).toEqual([
+      { id: 'a' },
+      { id: 'b' },
+    ]);
+
+    await expect(
+      db.tx([sql`DELETE FROM t WHERE id = ${'a'}`, sql`INSERT INTO t (id, n) VALUES (${'b'}, ${9})`]),
+    ).rejects.toThrow();
+    expect(await db.one(sql`SELECT n FROM t WHERE id = ${'a'}`)).not.toBeNull();
+  });
+});
