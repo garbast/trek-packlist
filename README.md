@@ -8,7 +8,9 @@ Gear Closet keeps an inventory of everything you own for the outdoors. Each item
 
 You can bring existing gear over from LighterPack. The CSV export can be imported into your closet, or directly into a list, which creates the matching closet items on the way. Imports are processed in batches and can be retried safely without creating duplicates.
 
-Lists can be shared with other TREK users. The owner generates a single-use share code that is valid for 7 days. The recipient pastes it into the redeem view and gets edit access to that list. A list share also lets them see and add items from the list owner's closet; only an item's owner can delete it, everyone else can archive it. expired, used or unknown codes are all answered the same way. Only a hash of the code is stored.
+Lists and closets can be shared with other TREK users. The owner generates a single-use share code that is valid for 7 days and sends it to the other person, who pastes it into the redeem view. Expired, used or unknown codes are all answered the same way, and only a hash of the code is stored. The owner can revoke a share at any time.
+
+A list share lets the recipient edit that list: its name and description, which items are on it, their quantities and worn counts. They can import a LighterPack CSV into it (new items are created in their own closet) and assign the list in their own trips. They can add items from their own closet and from the list owner's closet, which they can see but not change: editing or archiving the owner's items needs a closet share. A closet share lets the recipient view and edit all items and categories of that closet, create new items in it and archive items; only the closet owner can delete an item. Only the owner can delete a list, create share codes or revoke shares.
 
 The companion plugin `trek-packlist-trip` adds a packing tab to the trip page. Trip members assign a list to a trip and tick off items as they pack them, and the trip overview shows the packing progress. The two plugins talk to each other through a shared bridge secret, see Setup.
 
