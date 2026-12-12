@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, call } from '../api';
 import type { TrekContext } from '../context';
 import { t, type MessageKey } from '../i18n';
@@ -43,6 +43,10 @@ export function ImportDialog({ ctx, target, onDone }: Props) {
   const [progress, setProgress] = useState('');
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
+  const [finished, setFinished] = useState(false);
+  const [started, setStarted] = useState(false);
+  // One importId per chosen file; a repeated click resumes at the first unsent batch.
+  const session = useRef({ importId: '', next: 0, created: 0, matched: 0, currency: '' });
 
   const isCloset = target.kind === 'closet';
   useEffect(() => {
@@ -59,6 +63,9 @@ export function ImportDialog({ ctx, target, onDone }: Props) {
     setResult('');
     setError('');
     setProgress('');
+    setFinished(false);
+    setStarted(false);
+    session.current = { importId: '', next: 0, created: 0, matched: 0, currency: '' };
     if (!file) return setParsed(null);
     try {
       setParsed(parseLighterPack(await readText(file)));
@@ -72,7 +79,12 @@ export function ImportDialog({ ctx, target, onDone }: Props) {
 
   const start = async () => {
     if (!parsed) return;
-    const importId = crypto.randomUUID();
+    const state = session.current;
+    if (!state.importId) {
+      state.importId = crypto.randomUUID();
+      state.currency = currency;
+    }
+    const { importId } = state;
     const op = isCloset ? 'importIntoCloset' : 'importIntoList';
     const batches: ImportRow[][] = [];
     for (let i = 0; i < parsed.rows.length; i += BATCH_SIZE) batches.push(parsed.rows.slice(i, i + BATCH_SIZE));
@@ -80,11 +92,11 @@ export function ImportDialog({ ctx, target, onDone }: Props) {
     setRunning(true);
     setError('');
     setResult('');
-    let created = 0;
-    let matched = 0;
-    for (const [batchNo, rows] of batches.entries()) {
+    setStarted(true);
+    for (let batchNo = state.next; batchNo < batches.length; batchNo++) {
+      const rows = batches[batchNo]!;
       setProgress(t('import.progress', { n: batchNo + 1, total: batches.length }));
-      const body = { importId, batchNo, currency, rows, ...(target.kind === 'list' ? { listId: target.listId } : {}) };
+      const body = { importId, batchNo, currency: state.currency, rows, ...(target.kind === 'list' ? { listId: target.listId } : {}) };
       let outcome: BatchResult;
       try {
         outcome = await sendBatch(op, body);
@@ -93,7 +105,7 @@ export function ImportDialog({ ctx, target, onDone }: Props) {
           outcome = await sendBatch(op, body);
         } catch (err) {
           setError(
-            t('import.failed', { n: batchNo + 1, total: batches.length, reason: failureReason(err), created, matched }),
+            t('import.failed', { n: batchNo + 1, total: batches.length, reason: failureReason(err), created: state.created, matched: state.matched }),
           );
           setProgress('');
           setRunning(false);
@@ -101,12 +113,14 @@ export function ImportDialog({ ctx, target, onDone }: Props) {
         }
       }
       if (!outcome.duplicate) {
-        created += outcome.created;
-        matched += outcome.matched;
+        state.created += outcome.created;
+        state.matched += outcome.matched;
       }
+      state.next = batchNo + 1;
     }
+    setFinished(true);
     setProgress('');
-    setResult(t('import.done', { created, matched }));
+    setResult(t('import.done', { created: state.created, matched: state.matched }));
     setRunning(false);
     onDone?.();
   };
@@ -157,7 +171,7 @@ export function ImportDialog({ ctx, target, onDone }: Props) {
               <select
                 class="trek-select"
                 value={currency}
-                disabled={running}
+                disabled={running || started}
                 onChange={(e) => setCurrency(e.currentTarget.value)}
               >
                 {currencies.map((c) => (
@@ -170,7 +184,7 @@ export function ImportDialog({ ctx, target, onDone }: Props) {
             <button
               type="button"
               class="trek-btn trek-btn--primary"
-              disabled={running || parsed.rows.length === 0}
+              disabled={running || finished || parsed.rows.length === 0}
               onClick={() => void start()}
             >
               {t('import.start')}

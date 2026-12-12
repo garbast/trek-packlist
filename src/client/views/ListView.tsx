@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Nav } from '../app';
 import { call } from '../api';
 import type { TrekContext } from '../context';
@@ -41,13 +41,15 @@ interface RowProps {
   entry: EntryView;
   ctx: TrekContext;
   canEdit: boolean;
+  busy: boolean;
+  rev: number;
   onUpdate(entry: EntryView, patch: { quantity?: number; wornQuantity?: number }): void;
   onRemove(entry: EntryView): void;
 }
 
-function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }: RowProps) {
+function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowProps) {
   const [quantity, setQuantity] = useState(String(entry.quantity));
-  useEffect(() => setQuantity(String(entry.quantity)), [entry.quantity]);
+  useEffect(() => setQuantity(String(entry.quantity)), [entry.quantity, rev]);
 
   const commitQuantity = (raw: string) => {
     const next = Math.round(Number(raw));
@@ -90,7 +92,7 @@ function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }: RowProps) {
           max={MAX_QUANTITY}
           aria-label={`${t('list.quantity')}: ${entry.name}`}
           value={quantity}
-          disabled={!canEdit}
+          disabled={!canEdit || busy}
           onInput={(e) => setQuantity(e.currentTarget.value)}
           onChange={(e) => commitQuantity(e.currentTarget.value)}
           onBlur={(e) => commitQuantity(e.currentTarget.value)}
@@ -102,7 +104,7 @@ function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }: RowProps) {
             type="button"
             class="trek-btn trek-btn--ghost"
             aria-label={t('list.wornLess')}
-            disabled={!canEdit || entry.wornQuantity <= 0}
+            disabled={!canEdit || busy || entry.wornQuantity <= 0}
             onClick={() => onUpdate(entry, { wornQuantity: entry.wornQuantity - 1 })}
           >
             −
@@ -112,7 +114,7 @@ function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }: RowProps) {
             class={`trek-btn ${entry.wornQuantity > 0 ? 'trek-btn--secondary' : 'trek-btn--ghost'}`}
             aria-label={t('list.worn', { count: entry.wornQuantity })}
             aria-pressed={entry.wornQuantity > 0}
-            disabled={!canEdit}
+            disabled={!canEdit || busy}
             onClick={wornToggle}
           >
             {entry.wornQuantity}
@@ -121,7 +123,7 @@ function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }: RowProps) {
             type="button"
             class="trek-btn trek-btn--ghost"
             aria-label={t('list.wornMore')}
-            disabled={!canEdit || entry.wornQuantity >= entry.quantity}
+            disabled={!canEdit || busy || entry.wornQuantity >= entry.quantity}
             onClick={() => onUpdate(entry, { wornQuantity: entry.wornQuantity + 1 })}
           >
             +
@@ -148,7 +150,7 @@ function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }: RowProps) {
   );
 }
 
-function Group({ group, ctx, canEdit, onUpdate, onRemove }: Omit<RowProps, 'entry'> & { group: CategoryGroup }) {
+function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowProps, 'entry'> & { group: CategoryGroup }) {
   return (
     <section class="trek-stack">
       <h2 class="trek-subtitle">{group.name ?? t('list.uncategorized')}</h2>
@@ -170,6 +172,8 @@ function Group({ group, ctx, canEdit, onUpdate, onRemove }: Omit<RowProps, 'entr
               entry={entry}
               ctx={ctx}
               canEdit={canEdit}
+              busy={busy}
+              rev={rev}
               onUpdate={onUpdate}
               onRemove={onRemove}
             />
@@ -195,12 +199,22 @@ export function ListView({ ctx, listId, go }: Props) {
   const [error, setError] = useState('');
   const [name, setName] = useState('');
   const [importing, setImporting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [rev, setRev] = useState(0);
+  const latest = useRef(0);
+  const serverName = useRef<string | null>(null);
 
   const load = useCallback(async () => {
+    const request = ++latest.current;
     try {
       const next = await call<ListViewModel>('getListView', { listId });
+      if (request !== latest.current) return;
       setView(next);
-      setName(next.name);
+      setRev((r) => r + 1);
+      if (next.name !== serverName.current) {
+        serverName.current = next.name;
+        setName(next.name);
+      }
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -211,12 +225,16 @@ export function ListView({ ctx, listId, go }: Props) {
   }, [load]);
 
   const run = async (action: () => Promise<unknown>) => {
+    if (busy) return;
     setError('');
+    setBusy(true);
     try {
       await action();
-      await load();
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      await load();
+      setBusy(false);
     }
   };
 
@@ -335,6 +353,8 @@ export function ListView({ ctx, listId, go }: Props) {
           group={group}
           ctx={ctx}
           canEdit={canEdit}
+          busy={busy}
+          rev={rev}
           onUpdate={update}
           onRemove={remove}
         />

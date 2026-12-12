@@ -83,19 +83,19 @@
     }
   }
   function L(n2, t4, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
-    var s3, h3, v3, d2, _2, g3, k2, b = i3.__k || y;
-    for (w(t4) || (t4 = [t4]), l3 = H(r3, t4, b, l3, g3 = t4.length), s3 = 0; s3 < g3; s3++) null != (v3 = r3.__k[s3]) && (h3 = ~v3.__i && b[v3.__i] || p, v3.__i = s3, k2 = N(n2, v3, h3, f4, u3, o4, e3, l3, c3, a4), d2 = v3.__e, (h3.ref != v3.ref || 8 & h3.__u) && (h3.ref && E(h3.ref, null, v3, h3), v3.ref && a4.push(v3.ref, v3.__c || d2, v3)), _2 = _2 || d2, !(4 & v3.__u) || v3.__v && l3 && l3 == h3.__e && "function" == typeof v3.type ? "function" == typeof v3.type && void 0 !== k2 ? l3 = k2 : d2 && (l3 = d2.nextSibling) : l3 = I(v3, l3, n2, !h3.__v), h3.__ && (h3.__ = h3.__e = null), v3.__u &= -21);
-    return r3.__e = _2, l3;
+    var s3, h3, v3, d2, _3, g3, k2, b = i3.__k || y;
+    for (w(t4) || (t4 = [t4]), l3 = H(r3, t4, b, l3, g3 = t4.length), s3 = 0; s3 < g3; s3++) null != (v3 = r3.__k[s3]) && (h3 = ~v3.__i && b[v3.__i] || p, v3.__i = s3, k2 = N(n2, v3, h3, f4, u3, o4, e3, l3, c3, a4), d2 = v3.__e, (h3.ref != v3.ref || 8 & h3.__u) && (h3.ref && E(h3.ref, null, v3, h3), v3.ref && a4.push(v3.ref, v3.__c || d2, v3)), _3 = _3 || d2, !(4 & v3.__u) || v3.__v && l3 && l3 == h3.__e && "function" == typeof v3.type ? "function" == typeof v3.type && void 0 !== k2 ? l3 = k2 : d2 && (l3 = d2.nextSibling) : l3 = I(v3, l3, n2, !h3.__v), h3.__ && (h3.__ = h3.__e = null), v3.__u &= -21);
+    return r3.__e = _3, l3;
   }
   function H(n2, t4, r3, i3, f4) {
-    var u3, o4, e3, l3, c3, a4, s3, p3, y3, v3 = r3.length, d2 = v3, _2 = 0, g3 = 0, k2 = n2.__k = Array(f4);
-    for (u3 = 0; u3 < f4; u3++) null != (o4 = t4[u3]) && "boolean" != typeof o4 && "function" != typeof o4 ? ("object" != typeof o4 || o4.constructor === String ? o4 = k2[u3] = m(null, o4) : w(o4) ? o4 = k2[u3] = m($, { children: o4 }) : o4.constructor === h && o4.__b ? o4 = k2[u3] = m(o4.type, o4.props, o4.key, o4.ref, o4.__v) : k2[u3] = o4, l3 = u3 + _2, o4.__ = n2, o4.__b = n2.__b + 1, e3 = null, ~(c3 = o4.__i = A(o4, r3, l3, d2)) && (d2--, (e3 = r3[c3]) && (e3.__u |= 2)), e3 && e3.__v ? (o4.__u |= 16, c3 == l3 - 1 ? _2-- : c3 == l3 + 1 ? _2++ : c3 != l3 && (c3 > l3 ? _2-- : _2++, g3 = 1)) : (~c3 || (f4 > v3 ? _2-- : f4 < v3 && _2++), "function" != typeof o4.type && (o4.__u |= 4))) : k2[u3] = null;
+    var u3, o4, e3, l3, c3, a4, s3, p3, y3, v3 = r3.length, d2 = v3, _3 = 0, g3 = 0, k2 = n2.__k = Array(f4);
+    for (u3 = 0; u3 < f4; u3++) null != (o4 = t4[u3]) && "boolean" != typeof o4 && "function" != typeof o4 ? ("object" != typeof o4 || o4.constructor === String ? o4 = k2[u3] = m(null, o4) : w(o4) ? o4 = k2[u3] = m($, { children: o4 }) : o4.constructor === h && o4.__b ? o4 = k2[u3] = m(o4.type, o4.props, o4.key, o4.ref, o4.__v) : k2[u3] = o4, l3 = u3 + _3, o4.__ = n2, o4.__b = n2.__b + 1, e3 = null, ~(c3 = o4.__i = A(o4, r3, l3, d2)) && (d2--, (e3 = r3[c3]) && (e3.__u |= 2)), e3 && e3.__v ? (o4.__u |= 16, c3 == l3 - 1 ? _3-- : c3 == l3 + 1 ? _3++ : c3 != l3 && (c3 > l3 ? _3-- : _3++, g3 = 1)) : (~c3 || (f4 > v3 ? _3-- : f4 < v3 && _3++), "function" != typeof o4.type && (o4.__u |= 4))) : k2[u3] = null;
     if (g3) {
       for (a4 = [], s3 = [], u3 = 0; u3 < f4; u3++) if ((o4 = k2[u3]) && 16 & o4.__u) {
-        for (_2 = 0, p3 = a4.length; _2 < p3; ) a4[y3 = _2 + p3 >> 1] < o4.__i ? _2 = y3 + 1 : p3 = y3;
-        a4[_2] = o4.__i, s3[u3] = _2 + 1;
+        for (_3 = 0, p3 = a4.length; _3 < p3; ) a4[y3 = _3 + p3 >> 1] < o4.__i ? _3 = y3 + 1 : p3 = y3;
+        a4[_3] = o4.__i, s3[u3] = _3 + 1;
       }
-      for (_2 = a4.length; u3--; ) s3[u3] && (s3[u3] == _2 ? _2-- : k2[u3].__u |= 4);
+      for (_3 = a4.length; u3--; ) s3[u3] && (s3[u3] == _3 ? _3-- : k2[u3].__u |= 4);
     }
     if (d2) for (u3 = 0; u3 < v3; u3++) !(e3 = r3[u3]) || 2 & e3.__u || (e3.__e == i3 && (i3 = S(e3)), F(e3, e3));
     return i3;
@@ -226,10 +226,10 @@
     });
   }
   function D(t4, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
-    var s3, h3, y3, w2, _2, k2, b, m3, M = i3.props || p, $2 = r3.props, x3 = r3.type;
+    var s3, h3, y3, w2, _3, k2, b, m3, M = i3.props || p, $2 = r3.props, x3 = r3.type;
     if ("svg" == x3 ? u3 = "http://www.w3.org/2000/svg" : "math" == x3 ? u3 = "http://www.w3.org/1998/Math/MathML" : u3 || (u3 = "http://www.w3.org/1999/xhtml"), o4) {
-      for (s3 = 0; s3 < o4.length; s3++) if ((_2 = o4[s3]) && (x3 ? _2.localName == x3 : 3 == _2.nodeType)) {
-        t4 = _2, o4[s3] = null;
+      for (s3 = 0; s3 < o4.length; s3++) if ((_3 = o4[s3]) && (x3 ? _3.localName == x3 : 3 == _3.nodeType)) {
+        t4 = _3, o4[s3] = null;
         break;
       }
     }
@@ -238,9 +238,9 @@
       t4 = m3.createElementNS(u3, x3, $2.is ? $2 : a4), l3 && (n.__m && n.__m(r3, o4), l3 = false), o4 = null;
     }
     if (x3) {
-      if (a4 = "template" == x3 && t4.content || t4, o4 = "textarea" == x3 && null != $2.defaultValue ? null : o4 && d.call(a4.childNodes), !l3 && o4) for (M = {}, s3 = 0; s3 < t4.attributes.length; s3++) M[(_2 = t4.attributes[s3]).name] = _2.value;
-      for (s3 in M) _2 = M[s3], "dangerouslySetInnerHTML" == s3 ? y3 = _2 : "children" == s3 || s3 in $2 || "value" == s3 && "defaultValue" in $2 || "checked" == s3 && "defaultChecked" in $2 || P(t4, s3, null, _2, u3);
-      for (s3 in $2) _2 = $2[s3], "children" == s3 ? w2 = _2 : "dangerouslySetInnerHTML" == s3 ? h3 = _2 : "value" == s3 ? k2 = _2 : "checked" == s3 ? b = _2 : l3 && "function" != typeof _2 || M[s3] === _2 || P(t4, s3, _2, M[s3], u3);
+      if (a4 = "template" == x3 && t4.content || t4, o4 = "textarea" == x3 && null != $2.defaultValue ? null : o4 && d.call(a4.childNodes), !l3 && o4) for (M = {}, s3 = 0; s3 < t4.attributes.length; s3++) M[(_3 = t4.attributes[s3]).name] = _3.value;
+      for (s3 in M) _3 = M[s3], "dangerouslySetInnerHTML" == s3 ? y3 = _3 : "children" == s3 || s3 in $2 || "value" == s3 && "defaultValue" in $2 || "checked" == s3 && "defaultChecked" in $2 || P(t4, s3, null, _3, u3);
+      for (s3 in $2) _3 = $2[s3], "children" == s3 ? w2 = _3 : "dangerouslySetInnerHTML" == s3 ? h3 = _3 : "value" == s3 ? k2 = _3 : "checked" == s3 ? b = _3 : l3 && "function" != typeof _3 || M[s3] === _3 || P(t4, s3, _3, M[s3], u3);
       h3 ? (l3 || y3 && (h3.__html == y3.__html || h3.__html == t4.innerHTML) || (t4.innerHTML = h3.__html), r3.__k = []) : (y3 && (t4.textContent = ""), ("foreignObject" == x3 || "http://www.w3.org/1998/Math/MathML" == u3 && v.test(x3)) && (u3 = "http://www.w3.org/1999/xhtml"), L(a4, w2, r3, i3, f4, u3, o4, e3, o4 ? o4[0] : i3.__k && S(i3, 0), l3, c3), o4 && o4.some(g)), l3 && "textarea" != x3 || (s3 = "value", "progress" == x3 && null == k2 ? t4.removeAttribute(s3) : null == k2 || k2 === t4[s3] && ("progress" != x3 || k2) || P(t4, s3, k2, M[s3], u3), s3 = "checked", null != b && b != t4[s3] && P(t4, s3, b, M[s3], u3));
     } else M === $2 || l3 && t4.data == $2 || (t4.data = $2);
     return t4;
@@ -336,6 +336,11 @@
   function y2(n2, t4) {
     var u3 = m2(3);
     !e2.__s && C2(u3.__H, t4) && (u3.__P = true, u3.__ = n2, u3.u = t4, r2.__H.__h.push(u3));
+  }
+  function _2(n2) {
+    return i2 = 5, A2(function() {
+      return { current: n2 };
+    }, []);
   }
   function A2(n2, t4) {
     var r3 = m2(7);
@@ -1271,7 +1276,7 @@
           function y3(e4) {
             return "greedy" === m4.skipEmptyLines ? "" === e4.join("").trim() : 1 === e4.length && 0 === e4[0].length;
           }
-          function _3() {
+          function _4() {
             if (p4 && a5 && (k2("Delimiter", "UndetectableDelimiter", "Unable to auto-detect delimiting character; defaulted to '" + w2.DefaultDelimiter + "'"), a5 = false), m4.skipEmptyLines && (p4.data = p4.data.filter(function(e5) {
               return !y3(e5);
             })), g4()) {
@@ -1307,18 +1312,18 @@
             void 0 !== r5 && (e4.row = r5), p4.errors.push(e4);
           }
           U(m4.step) && (t4 = m4.step, m4.step = function(e4) {
-            p4 = e4, g4() ? _3() : (_3(), 0 !== p4.data.length && (r4 += e4.data.length, m4.preview && r4 > m4.preview ? s4.abort() : (p4.data = p4.data[0], t4(p4, i4))));
+            p4 = e4, g4() ? _4() : (_4(), 0 !== p4.data.length && (r4 += e4.data.length, m4.preview && r4 > m4.preview ? s4.abort() : (p4.data = p4.data[0], t4(p4, i4))));
           }), this.parse = function(e4, t5, i5) {
             var r5 = m4.quoteChar || '"', r5 = (m4.newline || (m4.newline = this.guessLineEndings(e4, r5)), a5 = false, m4.delimiter ? U(m4.delimiter) && (m4.delimiter = m4.delimiter(e4), p4.meta.delimiter = m4.delimiter) : ((r5 = ((e5, t6, i6, r6, n4) => {
               var s5, a6, o6, h5;
               n4 = n4 || [",", "	", "|", ";", w2.RECORD_SEP, w2.UNIT_SEP];
               for (var u5 = 0; u5 < n4.length; u5++) {
-                for (var d4, l5 = n4[u5], f6 = 0, c5 = 0, p5 = 0, _4 = (o6 = void 0, new b({ comments: r6, delimiter: l5, newline: t6, preview: 10 }).parse(e5)), g5 = 0; g5 < _4.data.length; g5++) i6 && y3(_4.data[g5]) ? p5++ : (d4 = _4.data[g5].length, c5 += d4, void 0 === o6 ? o6 = d4 : 0 < d4 && (f6 += Math.abs(d4 - o6), o6 = d4));
-                0 < _4.data.length && (c5 /= _4.data.length - p5), 1.99 < c5 && (void 0 === a6 || f6 < a6 || f6 === a6 && h5 < c5) && (a6 = f6, s5 = l5, h5 = c5);
+                for (var d4, l5 = n4[u5], f6 = 0, c5 = 0, p5 = 0, _5 = (o6 = void 0, new b({ comments: r6, delimiter: l5, newline: t6, preview: 10 }).parse(e5)), g5 = 0; g5 < _5.data.length; g5++) i6 && y3(_5.data[g5]) ? p5++ : (d4 = _5.data[g5].length, c5 += d4, void 0 === o6 ? o6 = d4 : 0 < d4 && (f6 += Math.abs(d4 - o6), o6 = d4));
+                0 < _5.data.length && (c5 /= _5.data.length - p5), 1.99 < c5 && (void 0 === a6 || f6 < a6 || f6 === a6 && h5 < c5) && (a6 = f6, s5 = l5, h5 = c5);
               }
               return { successful: !!(m4.delimiter = s5), bestDelimiter: s5 };
             })(e4, m4.newline, m4.skipEmptyLines, m4.comments, m4.delimitersToGuess)).successful ? m4.delimiter = r5.bestDelimiter : (a5 = true, m4.delimiter = w2.DefaultDelimiter), p4.meta.delimiter = m4.delimiter), E2(m4));
-            return r5.header = g4(), m4.preview && m4.header && r5.preview++, n3 = e4, s4 = new b(r5), p4 = s4.parse(n3, t5, i5), _3(), f5 ? { meta: { paused: true } } : p4 || { meta: { paused: false } };
+            return r5.header = g4(), m4.preview && m4.header && r5.preview++, n3 = e4, s4 = new b(r5), p4 = s4.parse(n3, t5, i5), _4(), f5 ? { meta: { paused: true } } : p4 || { meta: { paused: false } };
           }, this.paused = function() {
             return f5;
           }, this.pause = function() {
@@ -1362,18 +1367,18 @@
               }
               return v3();
             }
-            for (var p4 = i4.indexOf(S2, M), _3 = i4.indexOf(O3, M), g4 = new RegExp(P3(z3) + P3(F3), "g"), m4 = i4.indexOf(F3, M); ; ) if (i4[M] === F3) for (m4 = M, M++; ; ) {
+            for (var p4 = i4.indexOf(S2, M), _4 = i4.indexOf(O3, M), g4 = new RegExp(P3(z3) + P3(F3), "g"), m4 = i4.indexOf(F3, M); ; ) if (i4[M] === F3) for (m4 = M, M++; ; ) {
               if (-1 === (m4 = i4.indexOf(F3, m4 + 1))) return r4 || u4.push({ type: "Quotes", code: "MissingQuotes", message: "Quoted field unterminated", row: h4.length, index: M }), b2();
               if (m4 === n3 - 1) return b2(i4.substring(M, m4).replace(g4, F3));
               if (F3 === z3 && i4[m4 + 1] === z3) m4++;
               else if (F3 === z3 || 0 === m4 || i4[m4 - 1] !== z3) {
                 -1 !== p4 && p4 < m4 + 1 && (p4 = i4.indexOf(S2, m4 + 1));
-                var y3 = w3(-1 === (_3 = -1 !== _3 && _3 < m4 + 1 ? i4.indexOf(O3, m4 + 1) : _3) ? p4 : Math.min(p4, _3));
+                var y3 = w3(-1 === (_4 = -1 !== _4 && _4 < m4 + 1 ? i4.indexOf(O3, m4 + 1) : _4) ? p4 : Math.min(p4, _4));
                 if (i4.substr(m4 + 1 + y3, e3) === S2) {
-                  d3.push(i4.substring(M, m4).replace(g4, F3)), i4[M = m4 + 1 + y3 + e3] !== F3 && (m4 = i4.indexOf(F3, M)), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), -1 !== _3 && _3 < M && (_3 = i4.indexOf(O3, M));
+                  d3.push(i4.substring(M, m4).replace(g4, F3)), i4[M = m4 + 1 + y3 + e3] !== F3 && (m4 = i4.indexOf(F3, M)), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), -1 !== _4 && _4 < M && (_4 = i4.indexOf(O3, M));
                   break;
                 }
-                y3 = w3(_3);
+                y3 = w3(_4);
                 if (i4.substring(m4 + 1 + y3, m4 + 1 + y3 + s4) === O3) {
                   if (d3.push(i4.substring(M, m4).replace(g4, F3)), E3(m4 + 1 + y3 + s4), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), m4 = i4.indexOf(F3, M), o5 && (R(), j2)) return v3();
                   if (I2 && h4.length >= I2) return v3(true);
@@ -1383,12 +1388,12 @@
               }
             }
             else if (x3 && 0 === d3.length && i4.substring(M, M + a5) === x3) {
-              if (-1 === _3) return v3();
-              M = _3 + s4, _3 = i4.indexOf(O3, M), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M));
-            } else if (-1 !== p4 && (p4 < _3 || -1 === _3)) d3.push(i4.substring(M, p4)), M = p4 + e3, p4 = i4.indexOf(S2, M);
+              if (-1 === _4) return v3();
+              M = _4 + s4, _4 = i4.indexOf(O3, M), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M));
+            } else if (-1 !== p4 && (p4 < _4 || -1 === _4)) d3.push(i4.substring(M, p4)), M = p4 + e3, p4 = i4.indexOf(S2, M);
             else {
-              if (-1 === _3) break;
-              if (d3.push(i4.substring(M, _3)), E3(_3 + s4), o5 && (R(), j2)) return v3();
+              if (-1 === _4) break;
+              if (d3.push(i4.substring(M, _4)), E3(_4 + s4), o5 && (R(), j2)) return v3();
               if (I2 && h4.length >= I2) return v3(true);
             }
             return b2();
@@ -1403,7 +1408,7 @@
               return r4 || (void 0 === e4 && (e4 = i4.substring(M)), d3.push(e4), M = n3, k2(d3), o5 && R()), v3();
             }
             function E3(e4) {
-              M = e4, k2(d3), d3 = [], _3 = i4.indexOf(O3, M);
+              M = e4, k2(d3), d3 = [], _4 = i4.indexOf(O3, M);
             }
             function v3(e4) {
               if (C3.header && !t4 && h4.length && !L2) {
@@ -1436,16 +1441,16 @@
           if (t4.error) i4.userError(t4.error, t4.file);
           else if (t4.results && t4.results.data) {
             var n3 = { abort: function() {
-              r4 = true, _2(t4.workerId, { data: [], errors: [], meta: { aborted: true } });
+              r4 = true, _3(t4.workerId, { data: [], errors: [], meta: { aborted: true } });
             }, pause: g3, resume: g3 };
             if (U(i4.userStep)) {
               for (var s4 = 0; s4 < t4.results.data.length && (i4.userStep({ data: t4.results.data[s4], errors: t4.results.errors, meta: t4.results.meta }, n3), !r4); s4++) ;
               delete t4.results;
             } else U(i4.userChunk) && (i4.userChunk(t4.results, n3, t4.file), delete t4.results);
           }
-          t4.finished && !r4 && _2(t4.workerId, t4.results);
+          t4.finished && !r4 && _3(t4.workerId, t4.results);
         }
-        function _2(e3, t4) {
+        function _3(e3, t4) {
           var i4 = o4[e3];
           U(i4.userComplete) && i4.userComplete(t4), i4.terminate(), delete o4[e3];
         }
@@ -1519,8 +1524,8 @@
               if (!u5) {
                 for (var p4 = 0; p4 < h5; p4++) {
                   0 < p4 && !d3 && (r5 += m4);
-                  var _3 = n4 && s5 ? e4[p4] : p4;
-                  r5 += k2(t5[o6][_3], p4);
+                  var _4 = n4 && s5 ? e4[p4] : p4;
+                  r5 += k2(t5[o6][_4], p4);
                 }
                 o6 < t5.length - 1 && (!i5 || 0 < h5 && !d3) && (r5 += y3);
               }
@@ -1660,6 +1665,9 @@
     const [progress, setProgress] = s2("");
     const [result, setResult] = s2("");
     const [error, setError] = s2("");
+    const [finished, setFinished] = s2(false);
+    const [started, setStarted] = s2(false);
+    const session = _2({ importId: "", next: 0, created: 0, matched: 0, currency: "" });
     const isCloset = target.kind === "closet";
     y2(() => {
       if (!isCloset) return;
@@ -1674,6 +1682,9 @@
       setResult("");
       setError("");
       setProgress("");
+      setFinished(false);
+      setStarted(false);
+      session.current = { importId: "", next: 0, created: 0, matched: 0, currency: "" };
       if (!file) return setParsed(null);
       try {
         setParsed(parseLighterPack(await readText(file)));
@@ -1685,18 +1696,23 @@
     const sendBatch = (op, body) => call(op, body);
     const start = async () => {
       if (!parsed) return;
-      const importId = crypto.randomUUID();
+      const state = session.current;
+      if (!state.importId) {
+        state.importId = crypto.randomUUID();
+        state.currency = currency2;
+      }
+      const { importId } = state;
       const op = isCloset ? "importIntoCloset" : "importIntoList";
       const batches = [];
       for (let i3 = 0; i3 < parsed.rows.length; i3 += BATCH_SIZE) batches.push(parsed.rows.slice(i3, i3 + BATCH_SIZE));
       setRunning(true);
       setError("");
       setResult("");
-      let created = 0;
-      let matched = 0;
-      for (const [batchNo, rows] of batches.entries()) {
+      setStarted(true);
+      for (let batchNo = state.next; batchNo < batches.length; batchNo++) {
+        const rows = batches[batchNo];
         setProgress(t3("import.progress", { n: batchNo + 1, total: batches.length }));
-        const body = { importId, batchNo, currency: currency2, rows, ...target.kind === "list" ? { listId: target.listId } : {} };
+        const body = { importId, batchNo, currency: state.currency, rows, ...target.kind === "list" ? { listId: target.listId } : {} };
         let outcome;
         try {
           outcome = await sendBatch(op, body);
@@ -1705,7 +1721,7 @@
             outcome = await sendBatch(op, body);
           } catch (err) {
             setError(
-              t3("import.failed", { n: batchNo + 1, total: batches.length, reason: failureReason(err), created, matched })
+              t3("import.failed", { n: batchNo + 1, total: batches.length, reason: failureReason(err), created: state.created, matched: state.matched })
             );
             setProgress("");
             setRunning(false);
@@ -1713,12 +1729,14 @@
           }
         }
         if (!outcome.duplicate) {
-          created += outcome.created;
-          matched += outcome.matched;
+          state.created += outcome.created;
+          state.matched += outcome.matched;
         }
+        state.next = batchNo + 1;
       }
+      setFinished(true);
       setProgress("");
-      setResult(t3("import.done", { created, matched }));
+      setResult(t3("import.done", { created: state.created, matched: state.matched }));
       setRunning(false);
       onDone?.();
     };
@@ -1757,7 +1775,7 @@
               {
                 class: "trek-select",
                 value: currency2,
-                disabled: running,
+                disabled: running || started,
                 onChange: (e3) => setCurrency2(e3.currentTarget.value),
                 children: currencies.map((c3) => /* @__PURE__ */ a3("option", { value: c3, children: c3 }, c3))
               }
@@ -1768,7 +1786,7 @@
             {
               type: "button",
               class: "trek-btn trek-btn--primary",
-              disabled: running || parsed.rows.length === 0,
+              disabled: running || finished || parsed.rows.length === 0,
               onClick: () => void start(),
               children: t3("import.start")
             }
@@ -2297,9 +2315,9 @@
     if (!price.converted) return /* @__PURE__ */ a3("span", { title: original, children: original });
     return /* @__PURE__ */ a3("span", { title: original, children: money(price.converted.cents, price.converted.currency, ctx.format) });
   }
-  function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }) {
+  function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
     const [quantity, setQuantity] = s2(String(entry.quantity));
-    y2(() => setQuantity(String(entry.quantity)), [entry.quantity]);
+    y2(() => setQuantity(String(entry.quantity)), [entry.quantity, rev]);
     const commitQuantity = (raw) => {
       const next = Math.round(Number(raw));
       if (!Number.isFinite(next) || next < 1 || next > MAX_QUANTITY2) return setQuantity(String(entry.quantity));
@@ -2332,7 +2350,7 @@
           max: MAX_QUANTITY2,
           "aria-label": `${t3("list.quantity")}: ${entry.name}`,
           value: quantity,
-          disabled: !canEdit,
+          disabled: !canEdit || busy,
           onInput: (e3) => setQuantity(e3.currentTarget.value),
           onChange: (e3) => commitQuantity(e3.currentTarget.value),
           onBlur: (e3) => commitQuantity(e3.currentTarget.value)
@@ -2345,7 +2363,7 @@
             type: "button",
             class: "trek-btn trek-btn--ghost",
             "aria-label": t3("list.wornLess"),
-            disabled: !canEdit || entry.wornQuantity <= 0,
+            disabled: !canEdit || busy || entry.wornQuantity <= 0,
             onClick: () => onUpdate(entry, { wornQuantity: entry.wornQuantity - 1 }),
             children: "\u2212"
           }
@@ -2357,7 +2375,7 @@
             class: `trek-btn ${entry.wornQuantity > 0 ? "trek-btn--secondary" : "trek-btn--ghost"}`,
             "aria-label": t3("list.worn", { count: entry.wornQuantity }),
             "aria-pressed": entry.wornQuantity > 0,
-            disabled: !canEdit,
+            disabled: !canEdit || busy,
             onClick: wornToggle,
             children: entry.wornQuantity
           }
@@ -2368,7 +2386,7 @@
             type: "button",
             class: "trek-btn trek-btn--ghost",
             "aria-label": t3("list.wornMore"),
-            disabled: !canEdit || entry.wornQuantity >= entry.quantity,
+            disabled: !canEdit || busy || entry.wornQuantity >= entry.quantity,
             onClick: () => onUpdate(entry, { wornQuantity: entry.wornQuantity + 1 }),
             children: "+"
           }
@@ -2388,7 +2406,7 @@
       ) })
     ] });
   }
-  function Group({ group, ctx, canEdit, onUpdate, onRemove }) {
+  function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
     return /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
       /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: group.name ?? t3("list.uncategorized") }),
       /* @__PURE__ */ a3("table", { class: "trek-table", style: "width:100%", children: [
@@ -2406,6 +2424,8 @@
             entry,
             ctx,
             canEdit,
+            busy,
+            rev,
             onUpdate,
             onRemove
           },
@@ -2425,11 +2445,21 @@
     const [error, setError] = s2("");
     const [name, setName] = s2("");
     const [importing, setImporting] = s2(false);
+    const [busy, setBusy] = s2(false);
+    const [rev, setRev] = s2(0);
+    const latest = _2(0);
+    const serverName = _2(null);
     const load = F2(async () => {
+      const request = ++latest.current;
       try {
         const next = await call("getListView", { listId });
+        if (request !== latest.current) return;
         setView(next);
-        setName(next.name);
+        setRev((r3) => r3 + 1);
+        if (next.name !== serverName.current) {
+          serverName.current = next.name;
+          setName(next.name);
+        }
       } catch (err) {
         setError(errorMessage3(err));
       }
@@ -2438,12 +2468,16 @@
       void load();
     }, [load]);
     const run = async (action) => {
+      if (busy) return;
       setError("");
+      setBusy(true);
       try {
         await action();
-        await load();
       } catch (err) {
         setError(errorMessage3(err));
+      } finally {
+        await load();
+        setBusy(false);
       }
     };
     const update = (entry, patch) => run(() => call("updateEntry", { listId, itemId: entry.itemId, ...patch }));
@@ -2526,6 +2560,8 @@
           group,
           ctx,
           canEdit,
+          busy,
+          rev,
           onUpdate: update,
           onRemove: remove
         },

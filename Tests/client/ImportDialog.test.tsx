@@ -96,7 +96,7 @@ describe('ImportDialog', () => {
 
   it('counts a duplicate response as success', async () => {
     invoke.mockImplementation(async (sub: string) =>
-      sub === '/closetIsEmpty' ? { data: true } : { data: { created: 0, matched: 0, duplicate: true } },
+      sub === '/closetIsEmpty' ? { data: true } : { data: { created: 5, matched: 5, duplicate: true } },
     );
     render(<ImportDialog ctx={ctx} target={{ kind: 'closet' }} />);
     await pick(csv(2));
@@ -116,5 +116,25 @@ describe('ImportDialog', () => {
     await pick(`${csv(2)}\n,Cat,,1,5,g,,,,`);
     expect(screen.getByText(/Row 3: Item name is empty/)).toBeTruthy();
     expect((screen.getByLabelText('Currency') as HTMLSelectElement).value).toBe('CHF');
+  });
+
+  it('resumes at the failed batch with the same importId and disables Import after success', async () => {
+    let failing = true;
+    invoke.mockImplementation(async (sub: string, opts: Opts) => {
+      if (sub === '/closetIsEmpty') return { data: true };
+      if (opts.body.input.batchNo === 1 && failing) throw { code: 500 };
+      return { data: { created: 1, matched: 0, duplicate: false } };
+    });
+    render(<ImportDialog ctx={ctx} target={{ kind: 'closet' }} />);
+    await pick(csv(60));
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    await screen.findByText(/Batch 2 of 3 failed/);
+    failing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    await screen.findByText(/Imported: 3 created/);
+    const sent = batches('importIntoCloset');
+    expect(sent.map((b) => b.batchNo)).toEqual([0, 1, 1, 1, 2]);
+    expect(new Set(sent.map((b) => b.importId)).size).toBe(1);
+    expect((screen.getByRole('button', { name: 'Import' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

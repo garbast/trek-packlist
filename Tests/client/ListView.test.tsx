@@ -140,4 +140,77 @@ describe('ListView', () => {
     expect(screen.getByText('Ann')).toBeTruthy();
     expect(screen.getByText('archived')).toBeTruthy();
   });
+
+  it('ignores a stale getListView response that resolves after a newer one', async () => {
+    const worn = (n: number) => view({ groups: [{ ...view().groups[0]!, entries: [entry({ wornQuantity: n })] }] });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+
+    let releaseStale!: () => void;
+    let loads = 0;
+    invoke.mockImplementation(async (sub: string) => {
+      if (sub === '/getListView') {
+        loads += 1;
+        if (loads === 1) {
+          await new Promise<void>((resolve) => (releaseStale = resolve));
+          return { data: worn(0) };
+        }
+        return { data: worn(1) };
+      }
+      if (sub === '/importIntoList') return { data: { created: 1, matched: 0, duplicate: false } };
+      return { data: null };
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Worn: 0/ }));
+    await waitFor(() => expect(loads).toBe(1));
+    // While the first reload is pending, an import finishes and reloads with newer data.
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    const csv = 'Item Name,Category,desc,qty,weight,unit,url,price,worn,consumable\nA,,,1,1,g,,,,';
+    fireEvent.change(screen.getByLabelText('CSV file'), { target: { files: [new File([csv], 'a.csv')] } });
+    await screen.findByText(/rows? ready/);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Import' }).at(-1)!);
+    await waitFor(() => expect(loads).toBe(2));
+    await screen.findByRole('button', { name: /^Worn: 1/ });
+    releaseStale();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole('button', { name: /^Worn: 1/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Worn: 0/ })).toBeNull();
+  });
+
+  it('disables entry controls while a mutation is in flight', async () => {
+    let release!: () => void;
+    invoke.mockImplementation(async (sub: string) => {
+      if (sub === '/updateEntry') await new Promise<void>((resolve) => (release = resolve));
+      return { data: sub === '/getListView' ? current : null };
+    });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    fireEvent.click(screen.getByRole('button', { name: /^Worn: 0/ }));
+    await waitFor(() => expect((screen.getByRole('button', { name: /^Worn: 0/ }) as HTMLButtonElement).disabled).toBe(true));
+    release();
+    await waitFor(() => expect((screen.getByRole('button', { name: /^Worn: 0/ }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it('keeps a rename draft when an entry is toggled', async () => {
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    const input = screen.getByLabelText('Rename list') as HTMLInputElement;
+    fireEvent.input(input, { target: { value: 'New name' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Worn: 0/ }));
+    await waitFor(() => expect(body('updateEntry')).toBeTruthy());
+    await waitFor(() => expect((screen.getByRole('button', { name: /^Worn: 0/ }) as HTMLButtonElement).disabled).toBe(false));
+    expect((screen.getByLabelText('Rename list') as HTMLInputElement).value).toBe('New name');
+  });
+
+  it('resets the quantity input after a failed update', async () => {
+    invoke.mockImplementation(async (sub: string) => {
+      if (sub === '/updateEntry') throw { code: 400 };
+      return { data: sub === '/getListView' ? current : null };
+    });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    const input = screen.getByLabelText('Quantity: Tent') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '7' } });
+    await waitFor(() => expect((screen.getByLabelText('Quantity: Tent') as HTMLInputElement).value).toBe('1'));
+  });
 });
