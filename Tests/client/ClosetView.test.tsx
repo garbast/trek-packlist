@@ -72,35 +72,45 @@ describe('ClosetView', () => {
     );
   });
 
-  it('ignores a stale getCloset response after rapid ticks', async () => {
+  it('updates a ticked row locally without reloading the closet', async () => {
     render(<ClosetView ctx={ctx} onOpen={() => {}} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+    const loadsBefore = invoke.mock.calls.filter(([sub]) => sub === '/getCloset').length;
+    fireEvent.click(screen.getByLabelText('In target list: Beta'));
+    await waitFor(() => expect((screen.getByLabelText('In target list: Beta') as HTMLInputElement).checked).toBe(true));
+    fireEvent.click(screen.getByLabelText('In target list: Alpha'));
+    await waitFor(() => expect((screen.getByLabelText('In target list: Alpha') as HTMLInputElement).checked).toBe(false));
+    expect(invoke.mock.calls.filter(([sub]) => sub === '/getCloset').length).toBe(loadsBefore);
+  });
 
-    // First tick's reload is slow and returns the old state; the second tick's
-    // reload is fast and returns Beta inside the list. The slow one must lose.
+  it('ignores a stale getCloset response when reloads overlap', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+
+    // Two searches trigger two overlapping reloads; the first is slow and must lose.
     let releaseSlow!: () => void;
     const slow = new Promise<void>((r) => { releaseSlow = r; });
     let getClosetCalls = 0;
-    const stale = { categories: [], items: [item('a', 'Alpha', [{ id: 'l1', name: 'Trip' }]), item('b', 'Beta')], total: 2 };
-    const fresh = { categories: [], items: [item('a', 'Alpha', [{ id: 'l1', name: 'Trip' }]), item('b', 'Beta', [{ id: 'l1', name: 'Trip' }])], total: 2 };
     invoke.mockImplementation(async (sub: string) => {
       if (sub === '/getCloset') {
         getClosetCalls++;
-        if (getClosetCalls === 1) { await slow; return { data: stale }; }
-        return { data: fresh };
+        if (getClosetCalls === 1) { await slow; return { data: { categories: [], items: [item('s', 'Stale')], total: 1 } }; }
+        return { data: { categories: [], items: [item('f', 'Fresh')], total: 1 } };
       }
       return { data: null };
     });
 
-    fireEvent.click(screen.getByLabelText('In target list: Beta'));
-    await waitFor(() => expect(getClosetCalls).toBe(1));
-    fireEvent.click(screen.getByLabelText('In target list: Alpha'));
-    await waitFor(() => expect(getClosetCalls).toBe(2));
-    await waitFor(() => expect((screen.getByLabelText('In target list: Beta') as HTMLInputElement).checked).toBe(true));
+    const search = screen.getByLabelText('Search items');
+    fireEvent.input(search, { target: { value: 'st' } });
+    await waitFor(() => expect(getClosetCalls).toBe(1), { timeout: 2000 });
+    fireEvent.input(search, { target: { value: 'fr' } });
+    await waitFor(() => expect(getClosetCalls).toBe(2), { timeout: 2000 });
+    await screen.findByText('Fresh');
     releaseSlow();
     await new Promise((r) => setTimeout(r, 20));
-    expect((screen.getByLabelText('In target list: Beta') as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByText('Stale')).toBeNull();
+    expect(screen.getByText('Fresh')).toBeTruthy();
   });
 
   it('remounts the form when switching to another item', async () => {

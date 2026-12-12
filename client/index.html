@@ -2112,6 +2112,28 @@
         setError(errorMessage(err));
       }
     };
+    const toggleTarget = async (itemId, checked) => {
+      setError("");
+      const listId = targetListId;
+      try {
+        await call(checked ? "addEntry" : "removeEntry", { listId, itemId });
+        const listName = lists.find((l3) => l3.id === listId)?.name ?? "";
+        loadSeq.current++;
+        setData(
+          (d2) => d2 && {
+            ...d2,
+            items: d2.items.map(
+              (i3) => i3.id !== itemId ? i3 : {
+                ...i3,
+                inLists: checked ? [...i3.inLists.filter((l3) => l3.id !== listId), { id: listId, name: listName }] : i3.inLists.filter((l3) => l3.id !== listId)
+              }
+            )
+          }
+        );
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    };
     const save = async (input) => {
       setSaving(true);
       setFormError("");
@@ -2239,7 +2261,7 @@
           targetListId,
           canAddToTarget,
           canRemoveFromTarget,
-          onToggleTarget: (item, checked) => run(() => call(checked ? "addEntry" : "removeEntry", { listId: targetListId, itemId: item.id })),
+          onToggleTarget: (item, checked) => void toggleTarget(item.id, checked),
           onEdit: (item) => {
             setFormError("");
             setForm({ item });

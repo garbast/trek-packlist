@@ -128,6 +128,35 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
     }
   };
 
+  // A tick changes one row only: update it in place instead of reloading the whole
+  // closet (a reload costs several host RPCs and fast ticking hit the host's rate limit).
+  const toggleTarget = async (itemId: string, checked: boolean) => {
+    setError('');
+    const listId = targetListId;
+    try {
+      await call(checked ? 'addEntry' : 'removeEntry', { listId, itemId });
+      const listName = lists.find((l) => l.id === listId)?.name ?? '';
+      loadSeq.current++; // an older in-flight reload must not undo this row
+      setData((d) =>
+        d && {
+          ...d,
+          items: d.items.map((i) =>
+            i.id !== itemId
+              ? i
+              : {
+                  ...i,
+                  inLists: checked
+                    ? [...i.inLists.filter((l) => l.id !== listId), { id: listId, name: listName }]
+                    : i.inLists.filter((l) => l.id !== listId),
+                },
+          ),
+        },
+      );
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
   const save = async (input: SaveItemInput) => {
     setSaving(true);
     setFormError('');
@@ -275,9 +304,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
         targetListId={targetListId}
         canAddToTarget={canAddToTarget}
         canRemoveFromTarget={canRemoveFromTarget}
-        onToggleTarget={(item, checked) =>
-          run(() => call(checked ? 'addEntry' : 'removeEntry', { listId: targetListId, itemId: item.id }))
-        }
+        onToggleTarget={(item, checked) => void toggleTarget(item.id, checked)}
         onEdit={(item) => {
           setFormError('');
           setForm({ item });
