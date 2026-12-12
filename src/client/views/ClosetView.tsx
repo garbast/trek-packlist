@@ -215,6 +215,7 @@ export function ClosetView({ ctx, closetId, onOpen }: Props) {
         <section class="trek-glass" style="padding:12px">
           <h2 class="trek-subtitle">{form.item ? t('item.edit') : t('item.new')}</h2>
           <ItemForm
+            key={form.item?.id ?? 'new'}
             closetId={summary.id}
             categories={data.categories}
             env={ctx.format}

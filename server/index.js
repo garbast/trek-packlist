@@ -20067,6 +20067,7 @@ var GRAMS_PER_UNIT = {
 function toCentigrams(value, unit) {
   return Math.round(value * GRAMS_PER_UNIT[unit] * 100);
 }
+var MAX_CG = 1e9;
 
 // src/server/access.ts
 var exists = async (db, f) => await db.one(f) !== null;
@@ -20109,7 +20110,6 @@ function assert2(cond, what) {
 
 // src/server/closet/itemInput.ts
 var id = external_exports.string().min(1);
-var MAX_CG = 1e9;
 var MAX_PRICE_CENTS = 1e9;
 var itemName = external_exports.string().trim().min(1).max(200);
 var itemDescription = external_exports.string().max(1e4);

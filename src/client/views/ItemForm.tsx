@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { FormatEnv } from '../format';
 import { t, type MessageKey } from '../i18n';
-import { fromCentigrams, parseDecimal, type WeightUnit } from '../../shared/units';
+import { fromCentigrams, MAX_CG, parseDecimal, toCentigrams, type WeightUnit } from '../../shared/units';
 import type { CategoryDto, ItemDto, SaveItemInput } from '../../server/closet/closetService';
 
 const UNITS: readonly WeightUnit[] = ['g', 'kg', 'oz', 'lb'];
@@ -9,6 +9,7 @@ const COMMON_CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY', 'SEK
 const MAX_NAME = 200;
 const MAX_URL = 2000;
 const MAX_PRICE = 1e7;
+const MAX_DESCRIPTION = 10000;
 
 export const defaultUnit = (env: FormatEnv): WeightUnit => (env.system === 'imperial' ? 'oz' : 'g');
 
@@ -27,7 +28,7 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-type Field = 'name' | 'weight' | 'price' | 'url';
+type Field = 'name' | 'weight' | 'price' | 'url' | 'description';
 type Errors = Partial<Record<Field, MessageKey>>;
 
 interface Props {
@@ -51,6 +52,7 @@ export function ItemForm({ closetId, categories, env, currency, item, busy, erro
   const [product, setProduct] = useState(item?.product ?? '');
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? '');
   const [weight, setWeight] = useState(item ? weightText(item.weightCg, unitDefault) : '');
+  const [weightTouched, setWeightTouched] = useState(false);
   const [unit, setUnit] = useState<WeightUnit>(unitDefault);
   const [price, setPrice] = useState(item?.price ? String(item.price.cents / 100) : '');
   const [priceCurrency, setPriceCurrency] = useState(item?.price?.currency ?? currency ?? 'EUR');
@@ -66,8 +68,13 @@ export function ItemForm({ closetId, categories, env, currency, item, busy, erro
     const trimmedName = name.trim();
     if (trimmedName === '' || trimmedName.length > MAX_NAME) next.name = 'item.error.name';
 
-    const weightValue = weight.trim() === '' ? 0 : parseDecimal(weight);
-    if (weightValue === null) next.weight = 'item.error.number';
+    // An untouched weight on an existing item is submitted exactly (no round trip through the rounded display value).
+    const exact = item && !weightTouched;
+    const weightValue = exact ? item.weightCg / 100 : weight.trim() === '' ? 0 : parseDecimal(weight);
+    const weightUnit: WeightUnit = exact ? 'g' : unit;
+    if (weightValue === null || toCentigrams(weightValue, weightUnit) >= MAX_CG) next.weight = 'item.error.number';
+
+    if (description.length > MAX_DESCRIPTION) next.description = 'item.error.description';
 
     const priceValue = price.trim() === '' ? null : parseDecimal(price);
     if (price.trim() !== '' && (priceValue === null || priceValue >= MAX_PRICE)) next.price = 'item.error.number';
@@ -85,7 +92,7 @@ export function ItemForm({ closetId, categories, env, currency, item, busy, erro
       manufacturer: manufacturer.trim(),
       product: product.trim(),
       categoryId: categoryId === '' ? null : categoryId,
-      weight: { value: weightValue, unit },
+      weight: { value: weightValue, unit: weightUnit },
       price: priceValue === null ? null : { amount: priceValue, currency: priceCurrency },
       url: trimmedUrl,
       description,
@@ -131,12 +138,19 @@ export function ItemForm({ closetId, categories, env, currency, item, busy, erro
       <div class="trek-cluster">
         <label class="trek-stack">
           {t('item.weight')}
-          <input class="trek-input" inputMode="decimal" value={weight} onInput={(e) => setWeight(e.currentTarget.value)} />
+          <input class="trek-input" inputMode="decimal" value={weight} onInput={(e) => {
+              setWeight(e.currentTarget.value);
+              setWeightTouched(true);
+            }}
+          />
           {fieldError('weight')}
         </label>
         <label class="trek-stack">
           {t('item.weightUnit')}
-          <select class="trek-select" value={unit} onChange={(e) => setUnit(e.currentTarget.value as WeightUnit)}>
+          <select class="trek-select" value={unit} onChange={(e) => {
+              setUnit(e.currentTarget.value as WeightUnit);
+              setWeightTouched(true);
+            }}>
             {UNITS.map((u) => (
               <option key={u} value={u}>
                 {u}
@@ -170,6 +184,7 @@ export function ItemForm({ closetId, categories, env, currency, item, busy, erro
       <label class="trek-stack">
         {t('item.description')}
         <textarea class="trek-input" rows={3} value={description} onInput={(e) => setDescription(e.currentTarget.value)} />
+        {fieldError('description')}
       </label>
       {error && (
         <p class="trek-error" role="alert">

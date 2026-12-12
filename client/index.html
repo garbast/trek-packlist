@@ -486,6 +486,7 @@
         "item.error.number": "Enter a valid number.",
         "item.error.url": "Enter a valid http(s) URL.",
         "item.error.save": "Please check the inputs.",
+        "item.error.description": "The description is too long.",
         "item.new": "New item",
         "item.edit": "Edit item",
         "closet.addItem": "+ item",
@@ -565,6 +566,7 @@
         "item.error.number": "G\xFCltige Zahl eingeben.",
         "item.error.url": "G\xFCltige http(s)-URL eingeben.",
         "item.error.save": "Bitte Eingaben pr\xFCfen.",
+        "item.error.description": "Die Beschreibung ist zu lang.",
         "item.new": "Neuer Gegenstand",
         "item.edit": "Gegenstand bearbeiten",
         "closet.addItem": "+ Gegenstand",
@@ -676,6 +678,9 @@
   });
 
   // src/shared/units.ts
+  function toCentigrams(value, unit) {
+    return Math.round(value * GRAMS_PER_UNIT[unit] * 100);
+  }
   function fromCentigrams(cg, unit) {
     return cg / 100 / GRAMS_PER_UNIT[unit];
   }
@@ -703,7 +708,7 @@
     const remainder = (ounceTenths - pounds * 160) / 10;
     return `${numberFormat(locale, { min: 0, max: 0 }, true).format(pounds)} lb ${oz.format(remainder)} oz`;
   }
-  var GRAMS_PER_OZ, GRAMS_PER_LB, GRAMS_PER_UNIT;
+  var GRAMS_PER_OZ, GRAMS_PER_LB, GRAMS_PER_UNIT, MAX_CG;
   var init_units = __esm({
     "src/shared/units.ts"() {
       "use strict";
@@ -716,6 +721,7 @@
         oz: GRAMS_PER_OZ,
         lb: GRAMS_PER_LB
       };
+      MAX_CG = 1e9;
     }
   });
 
@@ -1006,6 +1012,7 @@
     const [product, setProduct] = s2(item?.product ?? "");
     const [categoryId, setCategoryId] = s2(item?.categoryId ?? "");
     const [weight2, setWeight] = s2(item ? weightText(item.weightCg, unitDefault) : "");
+    const [weightTouched, setWeightTouched] = s2(false);
     const [unit, setUnit] = s2(unitDefault);
     const [price, setPrice] = s2(item?.price ? String(item.price.cents / 100) : "");
     const [priceCurrency, setPriceCurrency] = s2(item?.price?.currency ?? currency2 ?? "EUR");
@@ -1018,8 +1025,11 @@
       const next = {};
       const trimmedName = name.trim();
       if (trimmedName === "" || trimmedName.length > MAX_NAME) next.name = "item.error.name";
-      const weightValue = weight2.trim() === "" ? 0 : parseDecimal(weight2);
-      if (weightValue === null) next.weight = "item.error.number";
+      const exact = item && !weightTouched;
+      const weightValue = exact ? item.weightCg / 100 : weight2.trim() === "" ? 0 : parseDecimal(weight2);
+      const weightUnit = exact ? "g" : unit;
+      if (weightValue === null || toCentigrams(weightValue, weightUnit) >= MAX_CG) next.weight = "item.error.number";
+      if (description.length > MAX_DESCRIPTION) next.description = "item.error.description";
       const priceValue = price.trim() === "" ? null : parseDecimal(price);
       if (price.trim() !== "" && (priceValue === null || priceValue >= MAX_PRICE)) next.price = "item.error.number";
       const trimmedUrl = url.trim();
@@ -1033,7 +1043,7 @@
         manufacturer: manufacturer.trim(),
         product: product.trim(),
         categoryId: categoryId === "" ? null : categoryId,
-        weight: { value: weightValue, unit },
+        weight: { value: weightValue, unit: weightUnit },
         price: priceValue === null ? null : { amount: priceValue, currency: priceCurrency },
         url: trimmedUrl,
         description
@@ -1067,12 +1077,26 @@
       /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
         /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
           t3("item.weight"),
-          /* @__PURE__ */ a3("input", { class: "trek-input", inputMode: "decimal", value: weight2, onInput: (e3) => setWeight(e3.currentTarget.value) }),
+          /* @__PURE__ */ a3(
+            "input",
+            {
+              class: "trek-input",
+              inputMode: "decimal",
+              value: weight2,
+              onInput: (e3) => {
+                setWeight(e3.currentTarget.value);
+                setWeightTouched(true);
+              }
+            }
+          ),
           fieldError("weight")
         ] }),
         /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
           t3("item.weightUnit"),
-          /* @__PURE__ */ a3("select", { class: "trek-select", value: unit, onChange: (e3) => setUnit(e3.currentTarget.value), children: UNITS.map((u3) => /* @__PURE__ */ a3("option", { value: u3, children: u3 }, u3)) })
+          /* @__PURE__ */ a3("select", { class: "trek-select", value: unit, onChange: (e3) => {
+            setUnit(e3.currentTarget.value);
+            setWeightTouched(true);
+          }, children: UNITS.map((u3) => /* @__PURE__ */ a3("option", { value: u3, children: u3 }, u3)) })
         ] })
       ] }),
       /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
@@ -1093,7 +1117,8 @@
       ] }),
       /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
         t3("item.description"),
-        /* @__PURE__ */ a3("textarea", { class: "trek-input", rows: 3, value: description, onInput: (e3) => setDescription(e3.currentTarget.value) })
+        /* @__PURE__ */ a3("textarea", { class: "trek-input", rows: 3, value: description, onInput: (e3) => setDescription(e3.currentTarget.value) }),
+        fieldError("description")
       ] }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
       /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
@@ -1102,7 +1127,7 @@
       ] })
     ] });
   }
-  var UNITS, COMMON_CURRENCIES, MAX_NAME, MAX_URL, MAX_PRICE, defaultUnit, decimals;
+  var UNITS, COMMON_CURRENCIES, MAX_NAME, MAX_URL, MAX_PRICE, MAX_DESCRIPTION, defaultUnit, decimals;
   var init_ItemForm = __esm({
     "src/client/views/ItemForm.tsx"() {
       "use strict";
@@ -1115,6 +1140,7 @@
       MAX_NAME = 200;
       MAX_URL = 2e3;
       MAX_PRICE = 1e7;
+      MAX_DESCRIPTION = 1e4;
       defaultUnit = (env) => env.system === "imperial" ? "oz" : "g";
       decimals = (unit) => unit === "g" || unit === "oz" ? 2 : 3;
     }
@@ -1290,7 +1316,8 @@
             error: formError,
             onSubmit: save,
             onCancel: () => setForm(null)
-          }
+          },
+          form.item?.id ?? "new"
         )
       ] }),
       /* @__PURE__ */ a3(

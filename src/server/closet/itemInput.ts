@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { toCentigrams } from '../../shared/units';
+import { MAX_CG, toCentigrams } from '../../shared/units';
 
 const id = z.string().min(1);
 
-export const MAX_CG = 1e9;
+export { MAX_CG };
 export const MAX_PRICE_CENTS = 1e9;
 
 export const itemName = z.string().trim().min(1).max(200);

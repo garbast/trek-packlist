@@ -73,3 +73,6 @@ export function formatWeight(cg: number, system: 'metric' | 'imperial', locale: 
   const remainder = (ounceTenths - pounds * 160) / 10;
   return `${numberFormat(locale, { min: 0, max: 0 }, true).format(pounds)} lb ${oz.format(remainder)} oz`;
 }
+
+/** Upper bound (exclusive) for a stored weight, in centigrams. */
+export const MAX_CG = 1e9;
