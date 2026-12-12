@@ -62,6 +62,8 @@ export async function buildListView(
         ORDER BY cat.sort_order, cat.name`,
   );
 
+  const ownerCloset = await db.one<{ id: string }>(sql`SELECT id FROM closets WHERE owner_id = ${ownerId}`);
+
   const editableByCloset = new Map<string, boolean>();
   for (const closetId of new Set(rows.map((r) => r.closet_id))) {
     editableByCloset.set(closetId, await canEditCloset(db, viewer.userId, closetId));
@@ -142,6 +144,7 @@ export async function buildListView(
     ownerName: names.get(ownerId) ?? '',
     isOwner: ownerId === viewer.userId,
     canEdit: await canEditList(db, viewer.userId, listId),
+    ownerClosetId: ownerCloset?.id ?? null,
     groups,
     totals: { weightCg, wornCg, packCg: weightCg - wornCg, price: rates.total(money(lines)) },
   };

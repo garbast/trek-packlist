@@ -151,4 +151,14 @@ describe.each(engines())('list view ($name)', ({ name }) => {
     const v = await getListView(s.oc(OTHER), { listId: s.listId });
     expect(v).toMatchObject({ isOwner: false, canEdit: true, ownerId: OWNER });
   });
+
+  it("exposes the list owner's closet id, or null when the owner has none", async () => {
+    const s = await setup();
+    expect((await s.view()).ownerClosetId).toBeNull();
+    await s.item(OWNER, { name: 'Tent' });
+    const ownerCloset = (await s.db.one<{ id: string }>(sql`SELECT id FROM closets WHERE owner_id = ${OWNER}`))!.id;
+    expect((await s.view(OWNER)).ownerClosetId).toBe(ownerCloset);
+    await insertGrant(s.db, 'list', s.listId, OTHER);
+    expect((await s.view(OTHER)).ownerClosetId).toBe(ownerCloset);
+  });
 });

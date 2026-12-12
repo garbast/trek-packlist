@@ -9,6 +9,9 @@ interface Props {
   canEdit: boolean;
   isOwn: boolean;
   targetListId: string;
+  /** The viewer may add items of this closet to the target list (independent of closet edit rights). */
+  canAddToTarget: boolean;
+  canRemoveFromTarget: boolean;
   onToggleTarget(item: ItemDto, checked: boolean): void;
   onEdit(item: ItemDto): void;
   onArchive(item: ItemDto): void;
@@ -38,6 +41,7 @@ export function ItemTable(props: Props) {
       <tbody>
         {items.map((item) => {
           const price = item.price ? money(item.price.cents, item.price.currency, env) : '';
+          const inTarget = item.inLists.some((l) => l.id === targetListId);
           return (
             <tr key={item.id} style={item.archived ? 'opacity:0.6' : undefined}>
               {targetListId && (
@@ -45,8 +49,8 @@ export function ItemTable(props: Props) {
                   <input
                     type="checkbox"
                     aria-label={`${t('closet.col.inTarget')}: ${item.name}`}
-                    checked={item.inLists.some((l) => l.id === targetListId)}
-                    disabled={!canEdit}
+                    checked={inTarget}
+                    disabled={inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget}
                     onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
                   />
                 </td>

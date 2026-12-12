@@ -80,4 +80,53 @@ describe('ClosetView', () => {
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Beta');
     expect((screen.getByLabelText('Description') as HTMLTextAreaElement).value).toBe('desc Beta');
   });
+
+  it("lets a list grantee tick items from the list owner's closet into that list", async () => {
+    invoke.mockImplementation(async (sub: string) => {
+      const data: Record<string, unknown> = {
+        '/getClosetSummary': { id: 'c2', ownerId: 2, ownerName: 'Ann', isOwn: false, canEdit: false },
+        '/myLists': [{ id: 'l2', name: 'Alps', ownerId: 2, ownerName: 'Ann', isOwn: false, entryCount: 0 }],
+        '/getCloset': { categories: [], items: [item('a', 'Alpha')], total: 1 },
+      };
+      return { data: data[sub] ?? null };
+    });
+    render(<ClosetView ctx={ctx} closetId="c2" targetListId="l2" onOpen={() => {}} />);
+    await screen.findByText('Closet of Ann');
+    expect(invoke).toHaveBeenCalledWith('/getClosetSummary', { method: 'POST', body: { input: { closetId: 'c2' } } });
+    expect(invoke).not.toHaveBeenCalledWith('/listClosets', expect.anything());
+    const alpha = (await screen.findByLabelText('In target list: Alpha')) as HTMLInputElement;
+    await waitFor(() => expect(alpha.disabled).toBe(false));
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
+    fireEvent.click(alpha);
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith('/addEntry', { method: 'POST', body: { input: { listId: 'l2', itemId: 'a' } } }),
+    );
+  });
+
+  it('does not offer ticking into a list the viewer cannot add these items to', async () => {
+    invoke.mockImplementation(async (sub: string) => {
+      const data: Record<string, unknown> = {
+        '/getClosetSummary': { id: 'c2', ownerId: 2, ownerName: 'Ann', isOwn: false, canEdit: false },
+        '/myLists': [{ id: 'l1', name: 'Mine', ownerId: 1, ownerName: 'Me', isOwn: true, entryCount: 0 }],
+        '/getCloset': { categories: [], items: [item('a', 'Alpha')], total: 1 },
+      };
+      return { data: data[sub] ?? null };
+    });
+    render(<ClosetView ctx={ctx} closetId="c2" targetListId="l1" onOpen={() => {}} />);
+    const alpha = (await screen.findByLabelText('In target list: Alpha')) as HTMLInputElement;
+    await new Promise((r) => setTimeout(r, 10));
+    expect(alpha.disabled).toBe(true);
+  });
+
+  it('shows a not-available state for a forbidden or unknown closet', async () => {
+    invoke.mockImplementation(async (sub: string) => {
+      if (sub === '/getClosetSummary') throw { code: 403 };
+      return { data: sub === '/myLists' ? [] : null };
+    });
+    render(<ClosetView ctx={ctx} closetId="gone" onOpen={() => {}} />);
+    expect(await screen.findByText('This closet is not available.')).toBeTruthy();
+    expect(screen.queryByText('Loading…')).toBeNull();
+    expect(invoke).not.toHaveBeenCalledWith('/getCloset', expect.anything());
+  });
 });

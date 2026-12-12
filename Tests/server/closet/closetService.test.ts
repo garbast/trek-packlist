@@ -6,6 +6,7 @@ import {
   deleteItem,
   ensureCloset,
   getCloset,
+  getClosetSummary,
   listClosets,
   reorderCategories,
   saveCategory,
@@ -245,5 +246,32 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     const other = as(43);
     const closets = await listClosets(other);
     expect((await getCloset(other, { closetId: closets[0]!.id })).items).toEqual([]);
+  });
+  it('getClosetSummary works for every closet the viewer can view', async () => {
+    const { db, as, owner, closetId } = await setup();
+    await rememberUser(db, { id: OWNER, username: 'owner' });
+    expect(await getClosetSummary(owner, { closetId })).toEqual({
+      id: closetId,
+      ownerId: OWNER,
+      ownerName: 'owner',
+      isOwn: true,
+      canEdit: true,
+    });
+
+    const listId = await insertList(db, OWNER, 'Alps');
+    await insertGrant(db, 'list', listId, WIFE);
+    expect(await getClosetSummary(as(WIFE), { closetId })).toEqual({
+      id: closetId,
+      ownerId: OWNER,
+      ownerName: 'owner',
+      isOwn: false,
+      canEdit: false,
+    });
+
+    await insertGrant(db, 'closet', closetId, STRANGER + 1);
+    expect(await getClosetSummary(as(STRANGER + 1), { closetId })).toMatchObject({ isOwn: false, canEdit: true });
+
+    await rejects(getClosetSummary(as(STRANGER), { closetId }), 'forbidden');
+    await rejects(getClosetSummary(as(STRANGER), { closetId: 'missing' }), 'forbidden');
   });
 });

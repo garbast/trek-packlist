@@ -285,6 +285,11 @@ export function ListView({ ctx, listId, go }: Props) {
   }
 
   const { canEdit, isOwner, totals } = view;
+  // A list grantee adds from the list owner's closet; the owner (or a grantee whose owner has no closet yet) from their own.
+  const closetNav: Nav =
+    !isOwner && view.ownerClosetId
+      ? { view: 'closet', id: view.ownerClosetId, target: listId }
+      : { view: 'closet', target: listId };
   const shareState = isOwner
     ? t('list.owned')
     : t(canEdit ? 'list.sharedEdit' : 'list.sharedRead', { name: view.ownerName });
@@ -300,7 +305,7 @@ export function ListView({ ctx, listId, go }: Props) {
             <button
               type="button"
               class="trek-btn trek-btn--primary"
-              onClick={() => go({ view: 'closet', target: listId })}
+              onClick={() => go(closetNav)}
             >
               {t('list.fromCloset')}
             </button>

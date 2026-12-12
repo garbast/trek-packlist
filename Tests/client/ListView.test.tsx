@@ -32,6 +32,7 @@ const view = (over: Partial<ListViewModel> = {}): ListViewModel => ({
   ownerName: 'Me',
   isOwner: true,
   canEdit: true,
+  ownerClosetId: 'c-owner',
   groups: [{ name: 'Shelter', entries: [entry()], weightCg: 100000, price: mixed }],
   totals: { weightCg: 100000, wornCg: 0, packCg: 100000, price: mixed },
   ...over,
@@ -129,6 +130,24 @@ describe('ListView', () => {
     expect(go).toHaveBeenCalledWith({ view: 'closet', target: 'l1' });
     fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     expect(go).toHaveBeenCalledWith({ view: 'shares', id: 'l1' });
+  });
+
+  it("opens the list owner's closet for a list grantee", async () => {
+    current = view({ isOwner: false, ownerId: 2, ownerName: 'Ann' });
+    const go = vi.fn();
+    render(<ListView ctx={ctx} listId="l1" go={go} />);
+    await screen.findByText('Tent');
+    fireEvent.click(screen.getByRole('button', { name: '+ from closet' }));
+    expect(go).toHaveBeenCalledWith({ view: 'closet', id: 'c-owner', target: 'l1' });
+  });
+
+  it('falls back to the own closet for a grantee when the owner has no closet yet', async () => {
+    current = view({ isOwner: false, ownerId: 2, ownerName: 'Ann', ownerClosetId: null });
+    const go = vi.fn();
+    render(<ListView ctx={ctx} listId="l1" go={go} />);
+    await screen.findByText('Tent');
+    fireEvent.click(screen.getByRole('button', { name: '+ from closet' }));
+    expect(go).toHaveBeenCalledWith({ view: 'closet', target: 'l1' });
   });
 
   it('flags foreign and archived entries', async () => {

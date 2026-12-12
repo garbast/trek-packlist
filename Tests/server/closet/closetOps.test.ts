@@ -35,5 +35,7 @@ describe.each(engines())('closet ops ($name)', ({ name }) => {
     ).rejects.toMatchObject({ code: 'bad_request' });
     const view = (await call('getCloset', { closetId, includeArchived: 0 })) as { total: number };
     expect(view.total).toBe(1);
+    expect(await call('getClosetSummary', { closetId })).toMatchObject({ id: closetId, isOwn: true, canEdit: true });
+    await expect(call('getClosetSummary', {})).rejects.toMatchObject({ code: 'bad_request' });
   });
 });

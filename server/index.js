@@ -20185,6 +20185,21 @@ async function listClosets(oc) {
   ];
   return [rows[0], ...rows.slice(1).sort((a, b) => a.ownerName.localeCompare(b.ownerName) || a.id.localeCompare(b.id))];
 }
+async function getClosetSummary(oc, input2) {
+  const { db, actor } = oc;
+  assert2(await canViewCloset(db, actor.userId, input2.closetId), "view closet");
+  const row = await db.one(sql`SELECT owner_id FROM closets WHERE id = ${input2.closetId}`);
+  assert2(row !== null, "view closet");
+  const ownerId = Number(row.owner_id);
+  const names = await displayNames(db, [ownerId]);
+  return {
+    id: input2.closetId,
+    ownerId,
+    ownerName: names.get(ownerId) ?? "",
+    isOwn: ownerId === actor.userId,
+    canEdit: await canEditCloset(db, actor.userId, input2.closetId)
+  };
+}
 var likePattern = (text2) => `%${text2.replace(/[\\%_]/g, "\\$&")}%`;
 async function toItemDtos(oc, rows) {
   if (rows.length === 0) return [];
@@ -20402,6 +20417,7 @@ var closetOps = [
     }),
     (input2, oc) => getCloset(oc, input2)
   ),
+  defineOp("getClosetSummary", external_exports.object({ closetId: id2 }), (input2, oc) => getClosetSummary(oc, input2)),
   defineOp(
     "saveCategory",
     external_exports.object({ closetId: id2, id: id2.optional(), name }),
@@ -20822,6 +20838,7 @@ async function buildListView(oc, listId, viewer, rates) {
         WHERE c.owner_id = ${ownerId}
         ORDER BY cat.sort_order, cat.name`
   );
+  const ownerCloset = await db.one(sql`SELECT id FROM closets WHERE owner_id = ${ownerId}`);
   const editableByCloset = /* @__PURE__ */ new Map();
   for (const closetId of new Set(rows.map((r) => r.closet_id))) {
     editableByCloset.set(closetId, await canEditCloset(db, viewer.userId, closetId));
@@ -20891,6 +20908,7 @@ async function buildListView(oc, listId, viewer, rates) {
     ownerName: names.get(ownerId) ?? "",
     isOwner: ownerId === viewer.userId,
     canEdit: await canEditList(db, viewer.userId, listId),
+    ownerClosetId: ownerCloset?.id ?? null,
     groups,
     totals: { weightCg, wornCg, packCg: weightCg - wornCg, price: rates.total(money(lines)) }
   };

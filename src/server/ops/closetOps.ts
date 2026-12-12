@@ -4,6 +4,7 @@ import {
   deleteItem,
   ensureCloset,
   getCloset,
+  getClosetSummary,
   listClosets,
   reorderCategories,
   saveCategory,
@@ -31,6 +32,7 @@ export const closetOps = [
     }),
     (input, oc) => getCloset(oc, input),
   ),
+  defineOp('getClosetSummary', z.object({ closetId: id }), (input, oc) => getClosetSummary(oc, input)),
   defineOp('saveCategory', z.object({ closetId: id, id: id.optional(), name }), (input, oc) =>
     saveCategory(oc, input),
   ),

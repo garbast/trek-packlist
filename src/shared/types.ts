@@ -40,6 +40,8 @@ export interface ListView {
   ownerName: string;
   isOwner: boolean;
   canEdit: boolean;
+  /** The list owner's closet (items a list grantee may add from); `null` until the owner has one. */
+  ownerClosetId: string | null;
   groups: CategoryGroup[];
   totals: { weightCg: number; wornCg: number; packCg: number; price: PriceTotals };
 }

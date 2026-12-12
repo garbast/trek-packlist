@@ -101,6 +101,23 @@ export async function listClosets(oc: OpContext): Promise<ClosetSummary[]> {
   return [rows[0]!, ...rows.slice(1).sort((a, b) => a.ownerName.localeCompare(b.ownerName) || a.id.localeCompare(b.id))];
 }
 
+/** Header and permissions of any closet the viewer can view (own, closet grant, or via a list grant). */
+export async function getClosetSummary(oc: OpContext, input: { closetId: string }): Promise<ClosetSummary> {
+  const { db, actor } = oc;
+  assert(await canViewCloset(db, actor.userId, input.closetId), 'view closet');
+  const row = await db.one<{ owner_id: number | string }>(sql`SELECT owner_id FROM closets WHERE id = ${input.closetId}`);
+  assert(row !== null, 'view closet');
+  const ownerId = Number(row.owner_id);
+  const names = await displayNames(db, [ownerId]);
+  return {
+    id: input.closetId,
+    ownerId,
+    ownerName: names.get(ownerId) ?? '',
+    isOwn: ownerId === actor.userId,
+    canEdit: await canEditCloset(db, actor.userId, input.closetId),
+  };
+}
+
 const likePattern = (text: string): string => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
 async function toItemDtos(oc: OpContext, rows: ItemRow[]): Promise<ItemDto[]> {

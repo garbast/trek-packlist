@@ -30,6 +30,12 @@ interface Props {
 const errorMessage = (err: unknown): string =>
   (err as { code?: string }).code === 'forbidden' ? t('closet.forbidden') : (err as Error).message;
 
+/** Forbidden and not found look the same on purpose: the closet is unknown, revoked or never was visible. */
+const isUnavailable = (err: unknown): boolean => {
+  const code = (err as { code?: string }).code;
+  return code === 'forbidden' || code === 'not_found';
+};
+
 function SharedClosets({ closets, onOpen }: { closets: ClosetSummary[]; onOpen(id: string): void }) {
   const shared = closets.filter((c) => !c.isOwn);
   if (shared.length === 0) return <p class="trek-muted">{t('closet.noShared')}</p>;
@@ -49,6 +55,8 @@ function SharedClosets({ closets, onOpen }: { closets: ClosetSummary[]; onOpen(i
 
 export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, onOpen }: Props) {
   const [closets, setClosets] = useState<ClosetSummary[] | null>(null);
+  const [summary, setSummary] = useState<ClosetSummary | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [lists, setLists] = useState<ListSummary[]>([]);
   const [data, setData] = useState<ClosetData | null>(null);
   const [error, setError] = useState('');
@@ -63,10 +71,18 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   const [saving, setSaving] = useState(false);
 
   const shared = closetId === 'shared';
-  const summary = shared ? undefined : closets?.find((c) => (closetId ? c.id === closetId : c.isOwn));
+
+  const fail = (err: unknown) => (isUnavailable(err) ? setUnavailable(true) : setError(errorMessage(err)));
 
   useEffect(() => {
-    call<ClosetSummary[]>('listClosets', {}).then(setClosets, (err) => setError(errorMessage(err)));
+    if (shared) {
+      call<ClosetSummary[]>('listClosets', {}).then(setClosets, fail);
+    } else if (closetId) {
+      // Works for any closet the viewer can view, including the list owner's closet seen through a list grant.
+      call<ClosetSummary>('getClosetSummary', { closetId }).then(setSummary, fail);
+    } else {
+      call<ClosetSummary[]>('listClosets', {}).then((all) => setSummary(all.find((c) => c.isOwn) ?? null), fail);
+    }
     call<ListSummary[]>('myLists', {}).then(setLists, () => {});
   }, []);
 
@@ -91,7 +107,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
         }),
       );
     } catch (err) {
-      setError(errorMessage(err));
+      fail(err);
     }
   }, [summary?.id, search, showArchived, page]);
 
@@ -144,6 +160,8 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
     );
   }
 
+  if (unavailable) return <p class="trek-muted">{t('closet.unavailable')}</p>;
+
   if (!summary || !data) {
     return error ? (
       <p class="trek-error" role="alert">
@@ -155,6 +173,11 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   }
 
   const { canEdit, isOwn } = summary;
+  // Ticking needs list edit access; adding also needs the item to come from the list owner's
+  // closet or a closet the viewer can edit (mirrors canAddItemToList on the server).
+  const target = lists.find((l) => l.id === targetListId);
+  const canRemoveFromTarget = target !== undefined;
+  const canAddToTarget = target !== undefined && (canEdit || target.ownerId === summary.ownerId);
   const from = data.total === 0 ? 0 : page * PAGE_SIZE + 1;
   const to = Math.min((page + 1) * PAGE_SIZE, data.total);
 
@@ -247,6 +270,8 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
         canEdit={canEdit}
         isOwn={isOwn}
         targetListId={targetListId}
+        canAddToTarget={canAddToTarget}
+        canRemoveFromTarget={canRemoveFromTarget}
         onToggleTarget={(item, checked) =>
           run(() => call(checked ? 'addEntry' : 'removeEntry', { listId: targetListId, itemId: item.id }))
         }
