@@ -1,11 +1,12 @@
 import { toCents } from '../../shared/money';
 import type { Money } from '../../shared/types';
-import { toCentigrams, type WeightUnit } from '../../shared/units';
+import { toCentigrams } from '../../shared/units';
 import { displayNames } from '../actor';
 import { assert, canEditCloset, canViewCloset, isClosetOwner, listEditable } from '../access';
 import { sql, type Db, type SqlFragment } from '../db/sql';
 import { AppError } from '../http/errors';
 import type { OpContext } from '../http/ops';
+import { saveItemSchema, type SaveItemInput } from './itemInput';
 
 export interface CategoryDto {
   id: string;
@@ -37,18 +38,7 @@ export interface ClosetSummary {
   canEdit: boolean;
 }
 
-export interface SaveItemInput {
-  closetId: string;
-  id?: string;
-  name: string;
-  manufacturer?: string;
-  product?: string;
-  categoryId?: string | null;
-  weight: { value: number; unit: WeightUnit };
-  price?: { amount: number; currency: string } | null;
-  url?: string;
-  description?: string;
-}
+export type { SaveItemInput } from './itemInput';
 
 const MAX_REORDER = 100;
 const DEFAULT_LIMIT = 200;
@@ -150,6 +140,7 @@ export async function getCloset(
   input: { closetId: string; search?: string; includeArchived?: boolean; offset?: number; limit?: number },
 ): Promise<{ categories: CategoryDto[]; items: ItemDto[]; total: number }> {
   const { db, actor } = oc;
+  await ensureCloset(oc);
   assert(await canViewCloset(db, actor.userId, input.closetId), 'view closet');
   const limit = Math.min(Math.max(input.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
   const offset = Math.max(input.offset ?? 0, 0);
@@ -253,31 +244,24 @@ export async function deleteCategory(oc: OpContext, input: { id: string }): Prom
   ]);
 }
 
-function validateUrl(raw: string | undefined): string | null {
-  const url = raw?.trim();
-  if (!url) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    throw new AppError('bad_request', 'url must be a valid http(s) URL');
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new AppError('bad_request', 'url must use http or https');
-  }
-  return url;
-}
-
 async function loadItem(oc: OpContext, id: string): Promise<ItemDto> {
   const row = await oc.db.one<ItemRow>(sql`SELECT ${ITEM_COLUMNS} FROM items WHERE id = ${id}`);
   if (!row) throw new Error('item missing after save');
   return (await toItemDtos(oc, [row]))[0]!;
 }
 
-export async function saveItem(oc: OpContext, input: SaveItemInput): Promise<ItemDto> {
+export async function saveItem(oc: OpContext, raw: SaveItemInput): Promise<ItemDto> {
   const { db, actor, now } = oc;
+  const parsed = saveItemSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new AppError(
+      'bad_request',
+      parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+    );
+  }
+  const input = parsed.data;
   assert(await canEditCloset(db, actor.userId, input.closetId), 'edit closet');
-  const url = validateUrl(input.url);
+  const url = blankToNull(input.url);
   if (input.categoryId) {
     const category = await categoryRow(db, input.categoryId);
     if (!category || category.closet_id !== input.closetId) {
@@ -290,7 +274,7 @@ export async function saveItem(oc: OpContext, input: SaveItemInput): Promise<Ite
   }
 
   const id = input.id ?? crypto.randomUUID();
-  const name = input.name.trim();
+  const name = input.name;
   const manufacturer = blankToNull(input.manufacturer);
   const product = blankToNull(input.product);
   const description = blankToNull(input.description);

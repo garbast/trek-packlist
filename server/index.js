@@ -245,8 +245,8 @@ var Db = class _Db {
       })
     );
   }
-  async migrate(id2, f) {
-    await this.ctxDb.migrate(id2, f[this.dialect]);
+  async migrate(id3, f) {
+    await this.ctxDb.migrate(id3, f[this.dialect]);
   }
 };
 
@@ -290,7 +290,7 @@ async function displayNames(db, ids) {
     );
     for (const r of rows) names.set(Number(r.user_id), r.display_name ?? r.username);
   }
-  return new Map(ids.map((id2) => [id2, names.get(id2) ?? `#${id2}`]));
+  return new Map(ids.map((id3) => [id3, names.get(id3) ?? `#${id3}`]));
 }
 
 // src/server/http/ops.ts
@@ -3951,15 +3951,15 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     const syms = normalized.symbolKeys;
     const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
     const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
-    const prefixStr = (id2, k) => `
-          let ${id2}_ab = false;
-          for (let i = 0; i < ${id2}.issues.length; i++) {
-            const iss = ${id2}.issues[i];
+    const prefixStr = (id3, k) => `
+          let ${id3}_ab = false;
+          for (let i = 0; i < ${id3}.issues.length; i++) {
+            const iss = ${id3}.issues[i];
             iss.path = iss.path ? [${k}, ...iss.path] : [${k}];
             payload.issues.push(iss);
-            if (iss.continue !== true) ${id2}_ab = true;
+            if (iss.continue !== true) ${id3}_ab = true;
           }
-          if (${id2}_ab && ctx && ctx.abortEarly) {
+          if (${id3}_ab && ctx && ctx.abortEarly) {
             payload.value = newResult;
             return payload;
           }`;
@@ -3973,34 +3973,34 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     for (const key of normalized.allKeys) {
       if (key === "__proto__")
         continue;
-      const id2 = ids[key];
+      const id3 = ids[key];
       const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
       const isPresent = `${k} in input`;
       const schema = shape[key];
       const optin = schema?._zod?.optin;
       const isOptionalIn = optin !== void 0;
       const isOptionalOut = schema?._zod?.optout === "optional";
-      doc.write(`const ${id2} = ${parseStr(k)};`);
+      doc.write(`const ${id3} = ${parseStr(k)};`);
       if (isOptionalIn && isOptionalOut) {
-        const assign = optin === "optional" ? `${id2}_present` : `${id2}.value !== undefined || ${id2}_present`;
+        const assign = optin === "optional" ? `${id3}_present` : `${id3}.value !== undefined || ${id3}_present`;
         doc.write(`
-        const ${id2}_present = ${isPresent};
-        if (!${id2}.issues.length || ${id2}_present) {
-          if (${id2}.issues.length) {${prefixStr(id2, k)}
+        const ${id3}_present = ${isPresent};
+        if (!${id3}.issues.length || ${id3}_present) {
+          if (${id3}.issues.length) {${prefixStr(id3, k)}
           }
 
           if (${assign}) {
-            newResult[${k}] = ${id2}.value;
+            newResult[${k}] = ${id3}.value;
           }
         }
 
       `);
       } else if (!isOptionalIn) {
         doc.write(`
-        const ${id2}_present = ${isPresent};
-        if (${id2}.issues.length) {${prefixStr(id2, k)}
+        const ${id3}_present = ${isPresent};
+        if (${id3}.issues.length) {${prefixStr(id3, k)}
         }
-        if (!${id2}_present && !${id2}.issues.length) {
+        if (!${id3}_present && !${id3}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -4013,22 +4013,22 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
           }
         }
 
-        if (${id2}_present) {
-          newResult[${k}] = ${id2}.value;
+        if (${id3}_present) {
+          newResult[${k}] = ${id3}.value;
         }
 
       `);
       } else {
         doc.write(`
-        if (${id2}.issues.length) {${prefixStr(id2, k)}
+        if (${id3}.issues.length) {${prefixStr(id3, k)}
         }
       `);
         if (optin === "defaulted") {
-          doc.write(`newResult[${k}] = ${id2}.value;`);
+          doc.write(`newResult[${k}] = ${id3}.value;`);
         } else {
           doc.write(`
-        if (${id2}.value !== undefined || ${isPresent}) {
-          newResult[${k}] = ${id2}.value;
+        if (${id3}.value !== undefined || ${isPresent}) {
+          newResult[${k}] = ${id3}.value;
         }
       `);
         }
@@ -16056,26 +16056,26 @@ function extractDefs(ctx, schema) {
     return;
   const idToSchema = /* @__PURE__ */ new Map();
   for (const entry of ctx.seen.entries()) {
-    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id2) {
-      const existing = idToSchema.get(id2);
+    const id3 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id3) {
+      const existing = idToSchema.get(id3);
       if (existing && existing !== entry[0]) {
-        throw new Error(`Duplicate schema id "${id2}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+        throw new Error(`Duplicate schema id "${id3}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
       }
-      idToSchema.set(id2, entry[0]);
+      idToSchema.set(id3, entry[0]);
     }
   }
   const makeURI = (entry) => {
     const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
     if (ctx.external) {
       const externalId = ctx.external.registry.get(entry[0])?.id;
-      const uriGenerator = ctx.external.uri ?? ((id3) => id3);
+      const uriGenerator = ctx.external.uri ?? ((id4) => id4);
       if (externalId) {
         return { ref: uriGenerator(externalId) };
       }
-      const id2 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
-      entry[1].defId = id2;
-      return { defId: id2, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id2)}` };
+      const id3 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id3;
+      return { defId: id3, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id3)}` };
     }
     const uriPrefix = `#`;
     const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
@@ -16123,8 +16123,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         continue;
       }
     }
-    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id2) {
+    const id3 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id3) {
       extractToDef(entry);
       continue;
     }
@@ -16357,10 +16357,10 @@ function finalize(ctx, schema) {
   } else {
   }
   if (ctx.external?.uri) {
-    const id2 = ctx.external.registry.get(schema)?.id;
-    if (!id2)
+    const id3 = ctx.external.registry.get(schema)?.id;
+    if (!id3)
       throw new Error("Schema is missing an `id` property");
-    result.$id = ctx.external.uri(id2);
+    result.$id = ctx.external.uri(id3);
   }
   assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
   const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
@@ -16966,7 +16966,7 @@ function stringifyKeyNames(bySchema, json3, visited) {
   const values = json3.enum ?? (json3.const !== void 0 ? [json3.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json3;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id2, ...rest } = json3;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id3, ...rest } = json3;
   if (rest.enum)
     rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest.const === "number")
@@ -20094,6 +20094,38 @@ function assert2(cond, what) {
   if (!cond) throw new AppError("forbidden", `not allowed: ${what}`);
 }
 
+// src/server/closet/itemInput.ts
+var id = external_exports.string().min(1);
+var httpUrl2 = external_exports.string().trim().max(2e3).refine((value) => {
+  if (value === "") return true;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}, "url must be a valid http(s) URL");
+var weight = external_exports.object({
+  value: external_exports.number().finite().min(0),
+  unit: external_exports.enum(["g", "kg", "oz", "lb"])
+}).refine((w) => toCentigrams(w.value, w.unit) < 1e9, { path: ["value"], message: "weight too large" });
+var price = external_exports.object({
+  amount: external_exports.number().finite().min(0).lt(1e7),
+  currency: external_exports.string().regex(/^[A-Z]{3}$/)
+});
+var saveItemSchema = external_exports.object({
+  closetId: id,
+  id: id.optional(),
+  name: external_exports.string().trim().min(1).max(200),
+  manufacturer: external_exports.string().max(200).optional(),
+  product: external_exports.string().max(200).optional(),
+  categoryId: id.nullable().optional(),
+  weight,
+  price: price.nullable().optional(),
+  url: httpUrl2.optional(),
+  description: external_exports.string().max(1e4).optional()
+});
+
 // src/server/closet/closetService.ts
 var MAX_REORDER = 100;
 var DEFAULT_LIMIT = 200;
@@ -20169,6 +20201,7 @@ async function toItemDtos(oc, rows) {
 }
 async function getCloset(oc, input2) {
   const { db, actor } = oc;
+  await ensureCloset(oc);
   assert2(await canViewCloset(db, actor.userId, input2.closetId), "view closet");
   const limit = Math.min(Math.max(input2.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
   const offset = Math.max(input2.offset ?? 0, 0);
@@ -20197,8 +20230,8 @@ async function getCloset(oc, input2) {
     total: Number(count?.n ?? 0)
   };
 }
-async function categoryRow(db, id2) {
-  return db.one(sql`SELECT id, closet_id, name, sort_order FROM categories WHERE id = ${id2}`);
+async function categoryRow(db, id3) {
+  return db.one(sql`SELECT id, closet_id, name, sort_order FROM categories WHERE id = ${id3}`);
 }
 async function saveCategory(oc, input2) {
   const { db, actor } = oc;
@@ -20210,14 +20243,14 @@ async function saveCategory(oc, input2) {
     sql`SELECT 1 AS one FROM categories WHERE closet_id = ${input2.closetId} AND name = ${name2} AND id <> ${input2.id ?? ""}`
   );
   if (duplicate) throw new AppError("conflict", "A category with this name already exists");
-  const id2 = input2.id ?? crypto.randomUUID();
+  const id3 = input2.id ?? crypto.randomUUID();
   try {
     if (existing) {
-      await db.run(sql`UPDATE categories SET name = ${name2} WHERE id = ${id2}`);
+      await db.run(sql`UPDATE categories SET name = ${name2} WHERE id = ${id3}`);
     } else {
       await db.run(
         sql`INSERT INTO categories (id, closet_id, name, sort_order)
-            SELECT ${id2}, ${input2.closetId}, ${name2}, coalesce(max(sort_order), -1) + 1
+            SELECT ${id3}, ${input2.closetId}, ${name2}, coalesce(max(sort_order), -1) + 1
             FROM categories WHERE closet_id = ${input2.closetId}`
       );
     }
@@ -20227,7 +20260,7 @@ async function saveCategory(oc, input2) {
     }
     throw err;
   }
-  const row = await categoryRow(db, id2);
+  const row = await categoryRow(db, id3);
   if (!row) throw new Error("category missing after save");
   return { id: row.id, name: row.name, sortOrder: Number(row.sort_order) };
 }
@@ -20238,12 +20271,12 @@ async function reorderCategories(oc, input2) {
   if (rows.length > MAX_REORDER) throw new AppError("bad_request", `Cannot reorder more than ${MAX_REORDER} categories`);
   const known = new Set(rows.map((r) => r.id));
   const given = new Set(input2.orderedIds);
-  if (given.size !== input2.orderedIds.length || given.size !== known.size || input2.orderedIds.some((id2) => !known.has(id2))) {
+  if (given.size !== input2.orderedIds.length || given.size !== known.size || input2.orderedIds.some((id3) => !known.has(id3))) {
     throw new AppError("bad_request", "orderedIds must list every category of the closet exactly once");
   }
   await db.tx(
     input2.orderedIds.map(
-      (id2, position) => sql`UPDATE categories SET sort_order = ${position} WHERE id = ${id2} AND closet_id = ${input2.closetId}`
+      (id3, position) => sql`UPDATE categories SET sort_order = ${position} WHERE id = ${id3} AND closet_id = ${input2.closetId}`
     )
   );
 }
@@ -20256,29 +20289,23 @@ async function deleteCategory(oc, input2) {
     sql`DELETE FROM categories WHERE id = ${input2.id}`
   ]);
 }
-function validateUrl(raw) {
-  const url2 = raw?.trim();
-  if (!url2) return null;
-  let parsed;
-  try {
-    parsed = new URL(url2);
-  } catch {
-    throw new AppError("bad_request", "url must be a valid http(s) URL");
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new AppError("bad_request", "url must use http or https");
-  }
-  return url2;
-}
-async function loadItem(oc, id2) {
-  const row = await oc.db.one(sql`SELECT ${ITEM_COLUMNS} FROM items WHERE id = ${id2}`);
+async function loadItem(oc, id3) {
+  const row = await oc.db.one(sql`SELECT ${ITEM_COLUMNS} FROM items WHERE id = ${id3}`);
   if (!row) throw new Error("item missing after save");
   return (await toItemDtos(oc, [row]))[0];
 }
-async function saveItem(oc, input2) {
+async function saveItem(oc, raw) {
   const { db, actor, now } = oc;
+  const parsed = saveItemSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new AppError(
+      "bad_request",
+      parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")
+    );
+  }
+  const input2 = parsed.data;
   assert2(await canEditCloset(db, actor.userId, input2.closetId), "edit closet");
-  const url2 = validateUrl(input2.url);
+  const url2 = blankToNull(input2.url);
   if (input2.categoryId) {
     const category = await categoryRow(db, input2.categoryId);
     if (!category || category.closet_id !== input2.closetId) {
@@ -20289,8 +20316,8 @@ async function saveItem(oc, input2) {
     const existing = await db.one(sql`SELECT closet_id FROM items WHERE id = ${input2.id}`);
     assert2(existing !== null && existing.closet_id === input2.closetId, "edit item");
   }
-  const id2 = input2.id ?? crypto.randomUUID();
-  const name2 = input2.name.trim();
+  const id3 = input2.id ?? crypto.randomUUID();
+  const name2 = input2.name;
   const manufacturer = blankToNull(input2.manufacturer);
   const product = blankToNull(input2.product);
   const description = blankToNull(input2.description);
@@ -20305,20 +20332,20 @@ async function saveItem(oc, input2) {
             product = ${product}, weight_cg = ${weightCg}, price_cent = ${priceCent},
             price_currency = ${priceCurrency}, url = ${url2}, description = ${description},
             updated_at = ${timestamp}
-          WHERE id = ${id2}`
+          WHERE id = ${id3}`
     );
   } else {
     await db.run(
       sql`INSERT INTO items (id, closet_id, category_id, name, manufacturer, product, weight_cg, price_cent,
             price_currency, url, description, archived, created_at, updated_at)
-          VALUES (${id2}, ${input2.closetId}, ${categoryId}, ${name2}, ${manufacturer}, ${product}, ${weightCg},
+          VALUES (${id3}, ${input2.closetId}, ${categoryId}, ${name2}, ${manufacturer}, ${product}, ${weightCg},
             ${priceCent}, ${priceCurrency}, ${url2}, ${description}, ${bool(db, false)}, ${timestamp}, ${timestamp})`
     );
   }
-  return loadItem(oc, id2);
+  return loadItem(oc, id3);
 }
-async function itemCloset(db, id2) {
-  return (await db.one(sql`SELECT closet_id FROM items WHERE id = ${id2}`))?.closet_id ?? null;
+async function itemCloset(db, id3) {
+  return (await db.one(sql`SELECT closet_id FROM items WHERE id = ${id3}`))?.closet_id ?? null;
 }
 async function setArchived(oc, input2) {
   const { db, actor, now } = oc;
@@ -20340,25 +20367,16 @@ async function deleteItem(oc, input2) {
 }
 
 // src/server/ops/closetOps.ts
-var id = external_exports.string().min(1);
+var id2 = external_exports.string().min(1);
 var name = external_exports.string().trim().min(1).max(200);
 var flag = external_exports.union([external_exports.boolean(), external_exports.literal(0), external_exports.literal(1)]).transform(Boolean);
-var weight = external_exports.object({
-  value: external_exports.number().finite().min(0),
-  unit: external_exports.enum(["g", "kg", "oz", "lb"])
-});
-var price = external_exports.object({
-  amount: external_exports.number().finite().min(0).lt(1e9),
-  currency: external_exports.string().regex(/^[A-Z]{3}$/)
-});
-var toGrams = { g: 1, kg: 1e3, oz: 28.349523125, lb: 453.59237 };
 var closetOps = [
   defineOp("ensureCloset", external_exports.object({}).optional(), (_input, oc) => ensureCloset(oc)),
   defineOp("listClosets", external_exports.object({}).optional(), (_input, oc) => listClosets(oc)),
   defineOp(
     "getCloset",
     external_exports.object({
-      closetId: id,
+      closetId: id2,
       search: external_exports.string().max(200).optional(),
       includeArchived: flag.optional(),
       offset: external_exports.number().int().min(0).optional(),
@@ -20368,36 +20386,18 @@ var closetOps = [
   ),
   defineOp(
     "saveCategory",
-    external_exports.object({ closetId: id, id: id.optional(), name }),
+    external_exports.object({ closetId: id2, id: id2.optional(), name }),
     (input2, oc) => saveCategory(oc, input2)
   ),
   defineOp(
     "reorderCategories",
-    external_exports.object({ closetId: id, orderedIds: external_exports.array(id).max(100) }),
+    external_exports.object({ closetId: id2, orderedIds: external_exports.array(id2).max(100) }),
     (input2, oc) => reorderCategories(oc, input2)
   ),
-  defineOp("deleteCategory", external_exports.object({ id }), (input2, oc) => deleteCategory(oc, input2)),
-  defineOp(
-    "saveItem",
-    external_exports.object({
-      closetId: id,
-      id: id.optional(),
-      name,
-      manufacturer: external_exports.string().max(200).optional(),
-      product: external_exports.string().max(200).optional(),
-      categoryId: id.nullable().optional(),
-      weight,
-      price: price.nullable().optional(),
-      url: external_exports.string().max(2e3).optional(),
-      description: external_exports.string().max(1e4).optional()
-    }).refine((v) => v.weight.value * toGrams[v.weight.unit] < 1e7, {
-      path: ["weight", "value"],
-      message: "weight too large"
-    }),
-    (input2, oc) => saveItem(oc, input2)
-  ),
-  defineOp("setArchived", external_exports.object({ id, archived: flag }), (input2, oc) => setArchived(oc, input2)),
-  defineOp("deleteItem", external_exports.object({ id }), (input2, oc) => deleteItem(oc, input2))
+  defineOp("deleteCategory", external_exports.object({ id: id2 }), (input2, oc) => deleteCategory(oc, input2)),
+  defineOp("saveItem", saveItemSchema, (input2, oc) => saveItem(oc, input2)),
+  defineOp("setArchived", external_exports.object({ id: id2, archived: flag }), (input2, oc) => setArchived(oc, input2)),
+  defineOp("deleteItem", external_exports.object({ id: id2 }), (input2, oc) => deleteItem(oc, input2))
 ];
 
 // src/server/ops/index.ts

@@ -219,4 +219,31 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     const wife = await getCloset(as(WIFE), { closetId });
     expect(wife.items[0]?.inLists).toEqual([{ id: shared, name: 'Alpha' }]);
   });
+
+  it('enforces price and weight boundaries in the service', async () => {
+    const { owner, closetId } = await setup();
+    const ok = await saveItem(owner, {
+      closetId,
+      name: 'Max',
+      weight: grams(1),
+      price: { amount: 9_999_999.99, currency: 'EUR' },
+    });
+    expect(ok.price).toEqual({ cents: 999_999_999, currency: 'EUR' });
+    await rejects(saveItem(owner, { closetId, name: 'x', weight: grams(1), price: { amount: 1e7, currency: 'EUR' } }), 'bad_request');
+    await rejects(saveItem(owner, { closetId, name: 'x', weight: grams(1), price: { amount: 1, currency: 'eur' } }), 'bad_request');
+    await rejects(saveItem(owner, { closetId, name: 'x', weight: { value: 1e7, unit: 'kg' } }), 'bad_request');
+    await rejects(saveItem(owner, { closetId, name: 'x'.repeat(201), weight: grams(1) }), 'bad_request');
+  });
+
+  it('getCloset ensures the own closet for a brand-new user', async () => {
+    const { db, as } = await setup();
+    const fresh = as(42);
+    await rejects(getCloset(fresh, { closetId: 'unknown' }), 'forbidden');
+    expect(await db.all(sql`SELECT id FROM closets WHERE owner_id = 42`)).toHaveLength(1);
+    const { id } = await ensureCloset(fresh);
+    expect((await getCloset(fresh, { closetId: id })).total).toBe(0);
+    const other = as(43);
+    const closets = await listClosets(other);
+    expect((await getCloset(other, { closetId: closets[0]!.id })).items).toEqual([]);
+  });
 });
