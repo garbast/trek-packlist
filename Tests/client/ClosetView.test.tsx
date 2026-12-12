@@ -72,6 +72,37 @@ describe('ClosetView', () => {
     );
   });
 
+  it('ignores a stale getCloset response after rapid ticks', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+
+    // First tick's reload is slow and returns the old state; the second tick's
+    // reload is fast and returns Beta inside the list. The slow one must lose.
+    let releaseSlow!: () => void;
+    const slow = new Promise<void>((r) => { releaseSlow = r; });
+    let getClosetCalls = 0;
+    const stale = { categories: [], items: [item('a', 'Alpha', [{ id: 'l1', name: 'Trip' }]), item('b', 'Beta')], total: 2 };
+    const fresh = { categories: [], items: [item('a', 'Alpha', [{ id: 'l1', name: 'Trip' }]), item('b', 'Beta', [{ id: 'l1', name: 'Trip' }])], total: 2 };
+    invoke.mockImplementation(async (sub: string) => {
+      if (sub === '/getCloset') {
+        getClosetCalls++;
+        if (getClosetCalls === 1) { await slow; return { data: stale }; }
+        return { data: fresh };
+      }
+      return { data: null };
+    });
+
+    fireEvent.click(screen.getByLabelText('In target list: Beta'));
+    await waitFor(() => expect(getClosetCalls).toBe(1));
+    fireEvent.click(screen.getByLabelText('In target list: Alpha'));
+    await waitFor(() => expect(getClosetCalls).toBe(2));
+    await waitFor(() => expect((screen.getByLabelText('In target list: Beta') as HTMLInputElement).checked).toBe(true));
+    releaseSlow();
+    await new Promise((r) => setTimeout(r, 20));
+    expect((screen.getByLabelText('In target list: Beta') as HTMLInputElement).checked).toBe(true);
+  });
+
   it('remounts the form when switching to another item', async () => {
     render(<ClosetView ctx={ctx} onOpen={() => {}} />);
     await screen.findByText('Alpha');

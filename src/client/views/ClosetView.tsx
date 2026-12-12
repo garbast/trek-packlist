@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { call } from '../api';
 import type { TrekContext } from '../context';
 import { t } from '../i18n';
@@ -94,20 +94,23 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
     return () => clearTimeout(timer);
   }, [searchText]);
 
+  // Latest wins: overlapping reloads (rapid ticks, typing, paging) must not let a
+  // slower, older response overwrite a newer one.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
     if (!summary) return;
+    const seq = ++loadSeq.current;
     try {
-      setData(
-        await call<ClosetData>('getCloset', {
-          closetId: summary.id,
-          search: search || undefined,
-          includeArchived: showArchived,
-          offset: page * PAGE_SIZE,
-          limit: PAGE_SIZE,
-        }),
-      );
+      const next = await call<ClosetData>('getCloset', {
+        closetId: summary.id,
+        search: search || undefined,
+        includeArchived: showArchived,
+        offset: page * PAGE_SIZE,
+        limit: PAGE_SIZE,
+      });
+      if (seq === loadSeq.current) setData(next);
     } catch (err) {
-      fail(err);
+      if (seq === loadSeq.current) fail(err);
     }
   }, [summary?.id, search, showArchived, page]);
 

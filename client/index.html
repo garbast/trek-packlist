@@ -2083,20 +2083,21 @@
       }, SEARCH_DEBOUNCE_MS);
       return () => clearTimeout(timer);
     }, [searchText]);
+    const loadSeq = _2(0);
     const load = F2(async () => {
       if (!summary) return;
+      const seq = ++loadSeq.current;
       try {
-        setData(
-          await call("getCloset", {
-            closetId: summary.id,
-            search: search || void 0,
-            includeArchived: showArchived,
-            offset: page * PAGE_SIZE,
-            limit: PAGE_SIZE
-          })
-        );
+        const next = await call("getCloset", {
+          closetId: summary.id,
+          search: search || void 0,
+          includeArchived: showArchived,
+          offset: page * PAGE_SIZE,
+          limit: PAGE_SIZE
+        });
+        if (seq === loadSeq.current) setData(next);
       } catch (err) {
-        fail(err);
+        if (seq === loadSeq.current) fail(err);
       }
     }, [summary?.id, search, showArchived, page]);
     y2(() => {
