@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import type { PluginContext } from 'trek-plugin-sdk';
+import { returnsRows } from './rows';
 
 type CtxDb = PluginContext['db'];
 
@@ -8,12 +9,18 @@ type CtxDb = PluginContext['db'];
 export async function pgCtxDb(url: string): Promise<CtxDb & { close(): Promise<void> }> {
   const schema = `t_${randomBytes(8).toString('hex')}`;
   const client = new pg.Client({ connectionString: url });
-  // int8 (count/sum/bigint) as number, like the host
+  // int8 (count) and numeric (sum over integers) as number, like the host
   pg.types.setTypeParser(20, (value: string) => Number(value));
-  await client.connect();
-  await client.query(`CREATE SCHEMA ${schema}`);
-  await client.query(`SET search_path TO ${schema}`);
-  await client.query('CREATE TABLE _migrations (id TEXT PRIMARY KEY)');
+  pg.types.setTypeParser(1700, (value: string) => Number(value));
+  try {
+    await client.connect();
+    await client.query(`CREATE SCHEMA ${schema}`);
+    await client.query(`SET search_path TO ${schema}`);
+    await client.query('CREATE TABLE _migrations (id TEXT PRIMARY KEY)');
+  } catch (error) {
+    await client.end().catch(() => undefined);
+    throw error;
+  }
 
   const query = async <T>(text: string, ...args: unknown[]) => (await client.query(text, args)).rows as T[];
   const exec = async (text: string, ...args: unknown[]) => ({
@@ -46,7 +53,7 @@ export async function pgCtxDb(url: string): Promise<CtxDb & { close(): Promise<v
         const results: Array<{ changes?: number; rows?: unknown[] }> = [];
         for (const op of ops) {
           const res = await client.query(op.sql, op.args ?? []);
-          results.push(res.command === 'SELECT' ? { rows: res.rows } : { changes: res.rowCount ?? 0 });
+          results.push(returnsRows(op.sql) ? { rows: res.rows } : { changes: res.rowCount ?? 0 });
         }
         await client.query('COMMIT');
         return { results };

@@ -1,5 +1,6 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { PluginContext } from 'trek-plugin-sdk';
+import { returnsRows } from './rows';
 
 type CtxDb = PluginContext['db'];
 
@@ -11,13 +12,9 @@ export function sqliteCtxDb(): CtxDb {
   const bind = (args: unknown[]) => args as SQLInputValue[];
   const query = async <T>(text: string, ...args: unknown[]) =>
     database.prepare(text).all(...bind(args)) as T[];
-  const exec = async (text: string, ...args: unknown[]) => {
-    if (args.length === 0) {
-      database.exec(text);
-      return { changes: 0 };
-    }
-    return { changes: Number(database.prepare(text).run(...bind(args)).changes) };
-  };
+  const exec = async (text: string, ...args: unknown[]) => ({
+    changes: Number(database.prepare(text).run(...bind(args)).changes),
+  });
 
   return {
     query,
@@ -43,7 +40,7 @@ export function sqliteCtxDb(): CtxDb {
         const results = ops.map((op) => {
           const stmt = database.prepare(op.sql);
           const args = bind(op.args ?? []);
-          return stmt.columns().length > 0
+          return returnsRows(op.sql)
             ? { rows: stmt.all(...args) as unknown[] }
             : { changes: Number(stmt.run(...args).changes) };
         });

@@ -11,9 +11,15 @@ type CtxDb = PluginContext['db'];
 
 const MAX_TX_STATEMENTS = 100;
 
-/** A SQL string with bound values; placeholders are numbered lazily per dialect. */
+let makeFragment: (strings: readonly string[], values: readonly unknown[]) => SqlFragment;
+
+/** A SQL string with bound values; only constructible via the `sql` tag, so text comes from literals. */
 export class SqlFragment {
-  constructor(
+  static {
+    makeFragment = (strings, values) => new SqlFragment(strings, values);
+  }
+
+  private constructor(
     readonly strings: readonly string[],
     readonly values: readonly unknown[],
   ) {}
@@ -39,17 +45,17 @@ export class SqlFragment {
 }
 
 export function sql(strings: TemplateStringsArray, ...values: unknown[]): SqlFragment {
-  return new SqlFragment(strings, values);
+  return makeFragment(strings, values);
 }
 
-sql.join = (fragments: SqlFragment[], sep = ', '): SqlFragment => {
-  if (fragments.length === 0) return new SqlFragment([''], []);
-  return new SqlFragment(['', ...fragments.slice(1).map(() => sep), ''], fragments);
+sql.join = (fragments: SqlFragment[], sep: ', ' | ' AND ' | ' OR ' = ', '): SqlFragment => {
+  if (fragments.length === 0) return makeFragment([''], []);
+  return makeFragment(['', ...fragments.slice(1).map(() => sep), ''], fragments);
 };
 
 sql.in = (values: unknown[]): SqlFragment => {
-  if (values.length === 0) return new SqlFragment(['(NULL)'], []);
-  return new SqlFragment(['(', ...values.slice(1).map(() => ', '), ')'], values);
+  if (values.length === 0) return makeFragment(['(NULL)'], []);
+  return makeFragment(['(', ...values.slice(1).map(() => ', '), ')'], values);
 };
 
 export class Db {

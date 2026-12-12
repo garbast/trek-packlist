@@ -17,13 +17,17 @@ export function engines(): Array<{ name: Dialect; make(): Promise<CtxDb> }> {
 
 export async function makeHarness(
   opts: MockHostOptions & { engine?: Dialect } = {},
-): Promise<{ ctx: PluginContext; db: Db; host: MockHost }> {
+): Promise<{ ctx: PluginContext; db: Db; host: MockHost; close(): Promise<void> }> {
   const { engine = 'sqlite', ...hostOpts } = opts;
   const host = createMockHost(hostOpts);
   const found = engines().find((e) => e.name === engine);
   if (!found) throw new Error(`engine "${engine}" is not available (set PG_URL for postgres)`);
-  const ctx: PluginContext = { ...host.ctx, db: await found.make() };
-  const db = await Db.from(ctx.db);
+  const ctxDb = await found.make();
+  const ctx: PluginContext = { ...host.ctx, db: ctxDb };
+  const db = await Db.from(ctxDb);
   // Task 3: call `await migrate(db)` here once the schema exists.
-  return { ctx, db, host };
+  const close = async () => {
+    if ('close' in ctxDb) await (ctxDb as { close(): Promise<void> }).close();
+  };
+  return { ctx, db, host, close };
 }
