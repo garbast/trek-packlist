@@ -1,0 +1,50 @@
+# Local TREK 5.3.0 for end-to-end tests of the Gear Closet plugins.
+# https://trek.localhost via Traefik and a mkcert certificate. Run setup.sh first.
+name: trek-packlist-test
+
+services:
+  traefik:
+    image: traefik:v3.3
+    command:
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --providers.file.filename=/etc/traefik/dynamic.yaml
+      - --log.level=WARN
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./traefik/dynamic.yaml:/etc/traefik/dynamic.yaml:ro
+      - ./certs:/certs:ro
+    depends_on:
+      - trek
+
+  trek:
+    image: mauriceboe/trek:5.3.0
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - KILL
+    tmpfs:
+      - /tmp:noexec,nosuid,size=128m
+    env_file: .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - TZ=Europe/Berlin
+      - APP_URL=https://trek.localhost
+      - ALLOWED_ORIGINS=https://trek.localhost
+      - FORCE_HTTPS=true
+      - TRUST_PROXY=1
+      - ADMIN_EMAIL=admin@trek.localhost
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
