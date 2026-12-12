@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { displayNames } from '../actor';
 import { assert, canAddItemToList, canEditList, isListOwner } from '../access';
 import { sql, type SqlFragment } from '../db/sql';
+import { withHostRetry } from '../host/retry';
 import { AppError } from '../http/errors';
 import type { OpContext } from '../http/ops';
 import {
@@ -170,7 +171,7 @@ export async function listUsage(oc: OpContext, input: { listId: string }): Promi
   let otherTripCount = 0;
   for (const [tripId, userIds] of [...usersByTrip].sort((a, b) => a[0] - b[0])) {
     try {
-      const trip = (await ctx.trips.getById(tripId, actor.userId)) as { title?: unknown; name?: unknown } | null;
+      const trip = (await withHostRetry(() => ctx.trips.getById(tripId, actor.userId))) as { title?: unknown; name?: unknown } | null;
       if (!trip) throw new Error('no trip');
       const label = [trip.title, trip.name].find((v): v is string => typeof v === 'string' && v !== '');
       visibleTrips.push({

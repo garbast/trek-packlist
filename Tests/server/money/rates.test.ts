@@ -49,6 +49,16 @@ describe('RateTable', () => {
     expect(table.convert({ cents: 500, currency: 'EUR' })).toEqual({ cents: 500, currency: 'EUR' });
   });
 
+  it('retries a rates read the host refused for its rate limit', async () => {
+    const warn = vi.fn();
+    const get = vi.fn().mockRejectedValueOnce(new Error('HOST_ERROR: rate limit exceeded')).mockResolvedValue({ USD: 2 });
+    const ctx = { rates: { get }, log: { warn } } as unknown as PluginContext;
+    const table = await RateTable.load(ctx, 'EUR');
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(warn).not.toHaveBeenCalled();
+    expect(table.convert({ cents: 500, currency: 'USD' })).toEqual({ cents: 250, currency: 'EUR' });
+  });
+
   it('treats zero, negative and non-finite rates as unavailable', async () => {
     const table = await RateTable.load(host({ AAA: 0, BBB: -1, CCC: Infinity, DDD: NaN }).ctx, 'EUR');
     for (const currency of ['AAA', 'BBB', 'CCC', 'DDD']) {

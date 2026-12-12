@@ -1,5 +1,6 @@
 import type { PluginContext } from 'trek-plugin-sdk';
 import type { Money, PriceTotals } from '../../shared/types';
+import { withHostRetry } from '../host/retry';
 
 /** Converts prices into the viewer's currency using TREK's exchange rates. */
 export class RateTable {
@@ -12,7 +13,7 @@ export class RateTable {
   static async load(ctx: PluginContext, viewerCurrency: string): Promise<RateTable> {
     let rates: Record<string, number> | null = null;
     try {
-      rates = await ctx.rates.get(viewerCurrency);
+      rates = await withHostRetry(() => ctx.rates.get(viewerCurrency));
     } catch (err) {
       ctx.log.warn('exchange rates unavailable', { error: err instanceof Error ? err.message : String(err) });
     }

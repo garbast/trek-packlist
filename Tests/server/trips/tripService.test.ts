@@ -53,4 +53,37 @@ describe.each(engines())('tripMembers ($name)', ({ name }) => {
     await expect(tripMembers(oc, 10)).rejects.toMatchObject({ code: 'forbidden' });
     await expect(assertTripMember(oc, 99, 9)).rejects.toMatchObject({ code: 'forbidden' });
   });
+
+  // Fast ticking makes the host refuse plugin reads for its per-plugin rate limit; that
+  // is a transient host condition, never a membership verdict.
+  const rateLimited = () => new Error('HOST_ERROR: rate limit exceeded');
+
+  it('retries trip reads the host refused for its rate limit', async () => {
+    const { h, oc } = await setup(2);
+    let refusals = 1;
+    const trips = {
+      ...h.ctx.trips,
+      getById: async (id: number) => {
+        if (refusals-- > 0) throw rateLimited();
+        return h.ctx.trips.getById(id);
+      },
+      members: (id: number) => h.ctx.trips.members(id),
+    } as typeof h.ctx.trips;
+    const members = await tripMembers({ ...oc, ctx: { ...h.ctx, trips } }, 10);
+    expect(members.map((m) => m.userId)).toEqual([1, 3, 2]);
+  });
+
+  it('does not report a persisting host rate limit as forbidden', async () => {
+    const { h, oc } = await setup(2);
+    const trips = {
+      ...h.ctx.trips,
+      getById: async () => {
+        throw rateLimited();
+      },
+      members: (id: number) => h.ctx.trips.members(id),
+    } as typeof h.ctx.trips;
+    const failure = await tripMembers({ ...oc, ctx: { ...h.ctx, trips } }, 10).catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as { code?: string }).code).not.toBe('forbidden');
+  }, 10_000);
 });

@@ -171,6 +171,22 @@ async function migrate(db) {
   await db.migrate("002_share_codes_claim_id", { sqlite: claimId, postgres: claimId });
 }
 
+// src/server/host/retry.ts
+var RATE_LIMITED = /rate limit exceeded/i;
+var DEFAULT_RETRY_DELAYS_MS = [100, 250, 500, 1e3];
+var isRateLimited = (err) => RATE_LIMITED.test(String(err?.message ?? err));
+async function withHostRetry(call, delaysMs = DEFAULT_RETRY_DELAYS_MS) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (err) {
+      const delay = delaysMs[attempt];
+      if (delay === void 0 || !isRateLimited(err)) throw err;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
 // src/server/db/sql.ts
 var MAX_TX_STATEMENTS = 100;
 var makeFragment;
@@ -214,8 +230,6 @@ sql.in = (values) => {
   if (values.length === 0) return makeFragment(["(NULL)"], []);
   return makeFragment(["(", ...values.slice(1).map(() => ", "), ")"], values);
 };
-var RATE_LIMITED = /rate limit exceeded/i;
-var DEFAULT_RETRY_DELAYS_MS = [100, 250, 500, 1e3];
 var Db = class _Db {
   constructor(ctxDb, dialect, retryDelaysMs) {
     this.ctxDb = ctxDb;
@@ -227,11 +241,11 @@ var Db = class _Db {
   retryDelaysMs;
   static async from(ctxDb, options = {}) {
     const delays = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
-    const dialect = await withRetry(() => ctxDb.engine(), delays);
+    const dialect = await withHostRetry(() => ctxDb.engine(), delays);
     return new _Db(ctxDb, dialect, delays);
   }
   retry(call) {
-    return withRetry(call, this.retryDelaysMs);
+    return withHostRetry(call, this.retryDelaysMs);
   }
   async all(f) {
     const { text: text2, args } = f.render(this.dialect);
@@ -259,17 +273,6 @@ var Db = class _Db {
     await this.retry(() => this.ctxDb.migrate(id5, f[this.dialect]));
   }
 };
-async function withRetry(call, delaysMs) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await call();
-    } catch (err) {
-      const delay = delaysMs[attempt];
-      if (delay === void 0 || !RATE_LIMITED.test(String(err?.message ?? err))) throw err;
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
-  }
-}
 
 // src/server/http/errors.ts
 var STATUS = {
@@ -20759,7 +20762,7 @@ async function listUsage(oc, input2) {
   let otherTripCount = 0;
   for (const [tripId, userIds] of [...usersByTrip].sort((a, b) => a[0] - b[0])) {
     try {
-      const trip = await ctx.trips.getById(tripId, actor.userId);
+      const trip = await withHostRetry(() => ctx.trips.getById(tripId, actor.userId));
       if (!trip) throw new Error("no trip");
       const label = [trip.title, trip.name].find((v) => typeof v === "string" && v !== "");
       visibleTrips.push({
@@ -20800,7 +20803,7 @@ var RateTable = class _RateTable {
   static async load(ctx, viewerCurrency) {
     let rates = null;
     try {
-      rates = await ctx.rates.get(viewerCurrency);
+      rates = await withHostRetry(() => ctx.rates.get(viewerCurrency));
     } catch (err) {
       ctx.log.warn("exchange rates unavailable", { error: err instanceof Error ? err.message : String(err) });
     }
@@ -21096,18 +21099,19 @@ async function tripMembers(oc, tripId) {
   let ownerId;
   let rows;
   try {
-    const trip = await ctx.trips.getById(tripId);
+    const trip = await withHostRetry(() => ctx.trips.getById(tripId));
     if (!trip || typeof trip.user_id !== "number") throw new Error("trip without owner");
     ownerId = trip.user_id;
-    rows = await ctx.trips.members(tripId);
-  } catch {
+    rows = await withHostRetry(() => ctx.trips.members(tripId));
+  } catch (err) {
+    if (isRateLimited(err)) throw err;
     throw new AppError("forbidden", "not allowed: access trip");
   }
   for (const m of rows) {
     await rememberUser(db, { id: m.id, username: m.username ?? "", display_name: m.display_name ?? null }, now());
   }
   try {
-    const owner = await ctx.users.getById(ownerId);
+    const owner = await withHostRetry(() => ctx.users.getById(ownerId));
     if (owner) {
       await rememberUser(db, { id: owner.id, username: owner.username ?? "", display_name: owner.display_name ?? null }, now());
     }

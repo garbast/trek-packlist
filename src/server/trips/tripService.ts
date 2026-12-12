@@ -1,6 +1,7 @@
 import { assert, canEditList } from '../access';
 import { displayNames, rememberUser } from '../actor';
 import { sql } from '../db/sql';
+import { withHostRetry, isRateLimited } from '../host/retry';
 import { AppError } from '../http/errors';
 import type { OpContext } from '../http/ops';
 import { myLists } from '../lists/listService';
@@ -22,18 +23,20 @@ export async function tripMembers(oc: OpContext, tripId: number): Promise<TripMe
   let ownerId: number;
   let rows: Awaited<ReturnType<typeof ctx.trips.members>>;
   try {
-    const trip = await ctx.trips.getById(tripId);
+    const trip = await withHostRetry(() => ctx.trips.getById(tripId));
     if (!trip || typeof trip.user_id !== 'number') throw new Error('trip without owner');
     ownerId = trip.user_id;
-    rows = await ctx.trips.members(tripId);
-  } catch {
+    rows = await withHostRetry(() => ctx.trips.members(tripId));
+  } catch (err) {
+    // A persisting rate limit is a host condition, not a membership verdict.
+    if (isRateLimited(err)) throw err;
     throw new AppError('forbidden', 'not allowed: access trip');
   }
   for (const m of rows) {
     await rememberUser(db, { id: m.id, username: m.username ?? '', display_name: m.display_name ?? null }, now());
   }
   try {
-    const owner = await ctx.users.getById(ownerId);
+    const owner = await withHostRetry(() => ctx.users.getById(ownerId));
     if (owner) {
       await rememberUser(db, { id: owner.id, username: owner.username ?? '', display_name: owner.display_name ?? null }, now());
     }

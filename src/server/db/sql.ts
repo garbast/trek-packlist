@@ -1,4 +1,5 @@
 import type { PluginContext } from 'trek-plugin-sdk';
+import { DEFAULT_RETRY_DELAYS_MS, withHostRetry } from '../host/retry';
 
 export type Dialect = 'sqlite' | 'postgres';
 
@@ -60,8 +61,6 @@ sql.in = (values: unknown[]): SqlFragment => {
 
 /** The host refuses ctx.* calls past its per-plugin RPC budget (burst 60, 20/s)
  * before running them, so a refused call can safely be retried after a pause. */
-const RATE_LIMITED = /rate limit exceeded/i;
-const DEFAULT_RETRY_DELAYS_MS = [100, 250, 500, 1000];
 
 export interface DbOptions {
   retryDelaysMs?: number[];
@@ -76,12 +75,12 @@ export class Db {
 
   static async from(ctxDb: CtxDb, options: DbOptions = {}): Promise<Db> {
     const delays = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
-    const dialect = await withRetry(() => ctxDb.engine(), delays);
+    const dialect = await withHostRetry(() => ctxDb.engine(), delays);
     return new Db(ctxDb, dialect, delays);
   }
 
   private retry<T>(call: () => Promise<T>): Promise<T> {
-    return withRetry(call, this.retryDelaysMs);
+    return withHostRetry(call, this.retryDelaysMs);
   }
 
   async all<T>(f: SqlFragment): Promise<T[]> {
@@ -112,17 +111,5 @@ export class Db {
 
   async migrate(id: string, f: { sqlite: string; postgres: string }): Promise<void> {
     await this.retry(() => this.ctxDb.migrate(id, f[this.dialect]));
-  }
-}
-
-async function withRetry<T>(call: () => Promise<T>, delaysMs: number[]): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await call();
-    } catch (err) {
-      const delay = delaysMs[attempt];
-      if (delay === undefined || !RATE_LIMITED.test(String((err as Error)?.message ?? err))) throw err;
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
   }
 }
