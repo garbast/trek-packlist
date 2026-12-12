@@ -11,7 +11,12 @@
   <script>
 "use strict";
 (() => {
+  var __create = Object.create;
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
   var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getProtoOf = Object.getPrototypeOf;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __esm = (fn, res, err) => function __init() {
     if (err) throw err[0];
     try {
@@ -27,6 +32,22 @@
       throw mod = 0, e3;
     }
   };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    // If the importer is in node compatibility mode or this is not an ESM
+    // file that has been converted to a CommonJS file using a Babel-
+    // compatible transform (i.e. "__esModule" has not been set), then set
+    // "default" to the CommonJS "module.exports" for node compatibility.
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
 
   // node_modules/preact/dist/preact.mjs
   function g(n2) {
@@ -525,7 +546,60 @@
         "error.forbidden": "You do not have access to this.",
         "error.not_found": "Not found.",
         "error.conflict": "This conflicts with the current state. Reload and try again.",
-        "error.internal": "Something went wrong."
+        "error.internal": "Something went wrong.",
+        "lists.mine": "My lists",
+        "lists.shared": "Shared with me",
+        "lists.none": "No lists yet.",
+        "lists.newName": "New list name",
+        "lists.create": "Create list",
+        "lists.entryCount": "{count} entries",
+        "lists.ownedBy": "by {name}",
+        "lists.duplicate": "Duplicate",
+        "list.fromCloset": "+ from closet",
+        "list.share": "Share",
+        "list.import": "Import",
+        "list.delete": "Delete list",
+        "list.rename": "Rename list",
+        "list.owned": "Your list",
+        "list.sharedEdit": "Shared by {name} (you can edit)",
+        "list.sharedRead": "Shared by {name} (read only)",
+        "list.empty": "This list has no items yet.",
+        "list.uncategorized": "Uncategorized",
+        "list.col.name": "Item",
+        "list.col.quantity": "Qty",
+        "list.col.worn": "Worn",
+        "list.col.weight": "Weight",
+        "list.col.price": "Price",
+        "list.col.actions": "Actions",
+        "list.quantity": "Quantity",
+        "list.worn": "Worn: {count}",
+        "list.wornLess": "Worn: one less",
+        "list.wornMore": "Worn: one more",
+        "list.remove": "Remove from list",
+        "list.ownedByOther": "from {name}",
+        "list.total": "Total weight",
+        "list.wornWeight": "Worn weight",
+        "list.packWeight": "Pack weight",
+        "list.totalPrice": "Total price",
+        "list.deleteMessage": 'Delete list "{name}" permanently?',
+        "list.deleteTrips": "It is assigned in these trips:",
+        "list.deleteTripLine": "{title} ({members})",
+        "list.deleteOthers": "It is also used in {count} trips of other people.",
+        "list.deleteForbidden": "Only the owner can delete a list.",
+        "import.title": "Import LighterPack CSV",
+        "import.file": "CSV file",
+        "import.ready": "{count} rows ready",
+        "import.categories": "{count} categories",
+        "import.errors": "Rows with problems:",
+        "import.errorLine": "Row {line}: {message}",
+        "import.closetNotEmpty": "Your closet already contains items. Matching items are reused, all others are added.",
+        "import.start": "Import",
+        "import.progress": "Importing batch {n} of {total}\u2026",
+        "import.done": "Imported: {created} created, {matched} matched",
+        "import.failed": "Batch {n} of {total} failed ({reason}). So far: {created} created, {matched} matched.",
+        "import.rejected": "this batch was rejected",
+        "import.readFailed": "The file could not be read.",
+        "import.noRows": "No importable rows found."
       };
       de = {
         "app.title": "Ausr\xFCstung",
@@ -605,7 +679,60 @@
         "error.forbidden": "Daf\xFCr fehlt dir der Zugriff.",
         "error.not_found": "Nicht gefunden.",
         "error.conflict": "Das passt nicht zum aktuellen Stand. Neu laden und erneut versuchen.",
-        "error.internal": "Etwas ist schiefgelaufen."
+        "error.internal": "Etwas ist schiefgelaufen.",
+        "lists.mine": "Meine Listen",
+        "lists.shared": "Mit mir geteilt",
+        "lists.none": "Noch keine Listen.",
+        "lists.newName": "Name der neuen Liste",
+        "lists.create": "Liste anlegen",
+        "lists.entryCount": "{count} Eintr\xE4ge",
+        "lists.ownedBy": "von {name}",
+        "lists.duplicate": "Duplizieren",
+        "list.fromCloset": "+ aus Schrank",
+        "list.share": "Teilen",
+        "list.import": "Importieren",
+        "list.delete": "Liste l\xF6schen",
+        "list.rename": "Liste umbenennen",
+        "list.owned": "Deine Liste",
+        "list.sharedEdit": "Geteilt von {name} (du kannst bearbeiten)",
+        "list.sharedRead": "Geteilt von {name} (nur lesen)",
+        "list.empty": "Diese Liste enth\xE4lt noch keine Gegenst\xE4nde.",
+        "list.uncategorized": "Ohne Kategorie",
+        "list.col.name": "Gegenstand",
+        "list.col.quantity": "Anz.",
+        "list.col.worn": "Getragen",
+        "list.col.weight": "Gewicht",
+        "list.col.price": "Preis",
+        "list.col.actions": "Aktionen",
+        "list.quantity": "Anzahl",
+        "list.worn": "Getragen: {count}",
+        "list.wornLess": "Getragen: eins weniger",
+        "list.wornMore": "Getragen: eins mehr",
+        "list.remove": "Aus Liste entfernen",
+        "list.ownedByOther": "von {name}",
+        "list.total": "Gesamtgewicht",
+        "list.wornWeight": "Getragenes Gewicht",
+        "list.packWeight": "Packgewicht",
+        "list.totalPrice": "Gesamtpreis",
+        "list.deleteMessage": "Liste \u201E{name}\u201C endg\xFCltig l\xF6schen?",
+        "list.deleteTrips": "Sie ist in diesen Reisen zugewiesen:",
+        "list.deleteTripLine": "{title} ({members})",
+        "list.deleteOthers": "Sie wird au\xDFerdem in {count} Reisen anderer Personen verwendet.",
+        "list.deleteForbidden": "Nur der Besitzer kann eine Liste l\xF6schen.",
+        "import.title": "LighterPack-CSV importieren",
+        "import.file": "CSV-Datei",
+        "import.ready": "{count} Zeilen bereit",
+        "import.categories": "{count} Kategorien",
+        "import.errors": "Zeilen mit Problemen:",
+        "import.errorLine": "Zeile {line}: {message}",
+        "import.closetNotEmpty": "Dein Schrank enth\xE4lt bereits Gegenst\xE4nde. Passende werden wiederverwendet, alle anderen hinzugef\xFCgt.",
+        "import.start": "Importieren",
+        "import.progress": "Importiere Block {n} von {total}\u2026",
+        "import.done": "Importiert: {created} neu, {matched} zugeordnet",
+        "import.failed": "Block {n} von {total} fehlgeschlagen ({reason}). Bisher: {created} neu, {matched} zugeordnet.",
+        "import.rejected": "der Block wurde abgelehnt",
+        "import.readFailed": "Die Datei konnte nicht gelesen werden.",
+        "import.noRows": "Keine importierbaren Zeilen gefunden."
       };
       messages = { de, en };
       language = "en";
@@ -666,6 +793,9 @@
     const value = Number(trimmed.replace(",", "."));
     return Number.isFinite(value) ? value : null;
   }
+  function toCents(amount) {
+    return Math.round(amount * 100);
+  }
   function formatMoney(cents, currency2, locale) {
     return new Intl.NumberFormat(locale, { style: "currency", currency: currency2 }).format(cents / 100);
   }
@@ -683,6 +813,11 @@
   }
   function fromCentigrams(cg, unit) {
     return cg / 100 / GRAMS_PER_UNIT[unit];
+  }
+  function parseUnit(raw) {
+    const key = raw.trim().toLowerCase();
+    if (key === "") return "g";
+    return Object.hasOwn(UNIT_ALIASES, key) ? UNIT_ALIASES[key] ?? null : null;
   }
   function numberFormat(locale, fractionDigits, grouping) {
     return new Intl.NumberFormat(locale, {
@@ -708,7 +843,7 @@
     const remainder = (ounceTenths - pounds * 160) / 10;
     return `${numberFormat(locale, { min: 0, max: 0 }, true).format(pounds)} lb ${oz.format(remainder)} oz`;
   }
-  var GRAMS_PER_OZ, GRAMS_PER_LB, GRAMS_PER_UNIT, MAX_CG;
+  var GRAMS_PER_OZ, GRAMS_PER_LB, GRAMS_PER_UNIT, UNIT_ALIASES, MAX_CG;
   var init_units = __esm({
     "src/shared/units.ts"() {
       "use strict";
@@ -720,6 +855,21 @@
         kg: 1e3,
         oz: GRAMS_PER_OZ,
         lb: GRAMS_PER_LB
+      };
+      UNIT_ALIASES = {
+        g: "g",
+        gram: "g",
+        grams: "g",
+        kg: "kg",
+        kilogram: "kg",
+        kilograms: "kg",
+        oz: "oz",
+        ounce: "oz",
+        ounces: "oz",
+        lb: "lb",
+        lbs: "lb",
+        pound: "lb",
+        pounds: "lb"
       };
       MAX_CG = 1e9;
     }
@@ -993,11 +1143,668 @@
     }
   });
 
+  // node_modules/papaparse/papaparse.min.js
+  var require_papaparse_min = __commonJS({
+    "node_modules/papaparse/papaparse.min.js"(exports, module) {
+      ((e3, t4) => {
+        "function" == typeof define && define.amd ? define([], t4) : "object" == typeof module && "undefined" != typeof exports ? module.exports = t4() : e3.Papa = t4();
+      })(exports, function r3() {
+        var n2 = "undefined" != typeof self ? self : "undefined" != typeof window ? window : void 0 !== n2 ? n2 : {};
+        var s3 = !n2.document && !!n2.postMessage, a4 = n2.IS_PAPA_WORKER || false, o4 = {}, h3 = 0, w2 = {};
+        function q(e3) {
+          return 65279 === e3.charCodeAt(0) ? e3.slice(1) : e3;
+        }
+        function u3(e3) {
+          this._handle = null, this._finished = false, this._completed = false, this._halted = false, this._input = null, this._baseIndex = 0, this._partialLine = "", this._rowCount = 0, this._start = 0, this._nextChunk = null, this.isFirstChunk = true, this._completeResults = { data: [], errors: [], meta: {} }, function(e4) {
+            var t4 = E2(e4);
+            t4.chunkSize = parseInt(t4.chunkSize), e4.step || e4.chunk || (t4.chunkSize = null);
+            this._handle = new i3(t4), (this._handle.streamer = this)._config = t4;
+          }.call(this, e3), this.parseChunk = function(t4, e4) {
+            var i4 = parseInt(this._config.skipFirstNLines) || 0;
+            if (this.isFirstChunk && 0 < i4) {
+              let e5 = this._config.newline;
+              e5 || (r4 = this._config.quoteChar || '"', e5 = this._handle.guessLineEndings(t4, r4)), t4 = [...t4.split(e5).slice(i4)].join(e5);
+            }
+            this.isFirstChunk && U(this._config.beforeFirstChunk) && void 0 !== (r4 = this._config.beforeFirstChunk(t4)) && (t4 = r4), this.isFirstChunk = false, this._halted = false;
+            var i4 = this._partialLine + t4, r4 = (this._partialLine = "", this._handle.parse(i4, this._baseIndex, !this._finished));
+            if (!this._handle.paused() && !this._handle.aborted()) {
+              t4 = r4.meta.cursor, i4 = (this._finished || (this._partialLine = i4.substring(t4 - this._baseIndex), this._baseIndex = t4), r4 && r4.data && (this._rowCount += r4.data.length), this._finished || this._config.preview && this._rowCount >= this._config.preview);
+              if (a4) n2.postMessage({ results: r4, workerId: w2.WORKER_ID, finished: i4 });
+              else if (U(this._config.chunk) && !e4) {
+                if (this._config.chunk(r4, this._handle), this._handle.paused() || this._handle.aborted()) return void (this._halted = true);
+                this._completeResults = r4 = void 0;
+              }
+              return this._config.step || this._config.chunk || (this._completeResults.data = this._completeResults.data.concat(r4.data), this._completeResults.errors = this._completeResults.errors.concat(r4.errors), this._completeResults.meta = r4.meta), this._completed || !i4 || !U(this._config.complete) || r4 && r4.meta.aborted || (this._config.complete(this._completeResults, this._input), this._completed = true), i4 || r4 && r4.meta.paused || this._nextChunk(), r4;
+            }
+            this._halted = true;
+          }, this._sendError = function(e4) {
+            U(this._config.error) ? this._config.error(e4) : a4 && this._config.error && n2.postMessage({ workerId: w2.WORKER_ID, error: e4, finished: false });
+          };
+        }
+        function d2(e3) {
+          var r4;
+          (e3 = e3 || {}).chunkSize || (e3.chunkSize = w2.RemoteChunkSize), u3.call(this, e3), this._nextChunk = s3 ? function() {
+            this._readChunk(), this._chunkLoaded();
+          } : function() {
+            this._readChunk();
+          }, this.stream = function(e4) {
+            this._input = e4, this._nextChunk();
+          }, this._readChunk = function() {
+            if (this._finished) this._chunkLoaded();
+            else {
+              if (r4 = new XMLHttpRequest(), this._config.withCredentials && (r4.withCredentials = this._config.withCredentials), s3 || (r4.onload = m3(this._chunkLoaded, this), r4.onerror = m3(this._chunkError, this)), r4.ontimeout = m3(this._chunkTimeout, this), r4.open(this._config.downloadRequestBody ? "POST" : "GET", this._input, !s3), this._config.downloadTimeout && !s3 && (r4.timeout = this._config.downloadTimeout), this._config.downloadRequestHeaders) {
+                var e4, t4 = this._config.downloadRequestHeaders;
+                for (e4 in t4) r4.setRequestHeader(e4, t4[e4]);
+              }
+              var i4;
+              this._config.chunkSize && (i4 = this._start + this._config.chunkSize - 1, r4.setRequestHeader("Range", "bytes=" + this._start + "-" + i4));
+              try {
+                r4.send(this._config.downloadRequestBody);
+              } catch (e5) {
+                this._chunkError(e5.message);
+              }
+              s3 && 0 === r4.status && this._chunkError();
+            }
+          }, this._chunkLoaded = function() {
+            4 === r4.readyState && (r4.status < 200 || 400 <= r4.status ? this._chunkError() : (this._start += this._config.chunkSize || r4.responseText.length, this._finished = !this._config.chunkSize || this._start >= ((e4) => null !== (e4 = e4.getResponseHeader("Content-Range")) ? parseInt(e4.substring(e4.lastIndexOf("/") + 1)) : -1)(r4), this.parseChunk(r4.responseText)));
+          }, this._chunkError = function(e4) {
+            e4 = r4.statusText || e4;
+            this._sendError(new Error(e4));
+          }, this._chunkTimeout = function() {
+            this._chunkError("Request timed out after " + this._config.downloadTimeout + "ms");
+          };
+        }
+        function l3(e3) {
+          (e3 = e3 || {}).chunkSize || (e3.chunkSize = w2.LocalChunkSize), u3.call(this, e3);
+          var i4, r4, n3 = "undefined" != typeof FileReader;
+          this.stream = function(e4) {
+            this._input = e4, r4 = e4.slice || e4.webkitSlice || e4.mozSlice, n3 ? ((i4 = new FileReader()).onload = m3(this._chunkLoaded, this), i4.onerror = m3(this._chunkError, this)) : i4 = new FileReaderSync(), this._nextChunk();
+          }, this._nextChunk = function() {
+            this._finished || this._config.preview && !(this._rowCount < this._config.preview) || this._readChunk();
+          }, this._readChunk = function() {
+            var e4 = this._input, t4 = (this._config.chunkSize && (t4 = Math.min(this._start + this._config.chunkSize, this._input.size), e4 = r4.call(e4, this._start, t4)), i4.readAsText(e4, this._config.encoding));
+            n3 || this._chunkLoaded({ target: { result: t4 } });
+          }, this._chunkLoaded = function(e4) {
+            this._start += this._config.chunkSize, this._finished = !this._config.chunkSize || this._start >= this._input.size, this.parseChunk(e4.target.result);
+          }, this._chunkError = function() {
+            this._sendError(i4.error);
+          };
+        }
+        function f4(e3) {
+          var i4;
+          u3.call(this, e3 = e3 || {}), this.stream = function(e4) {
+            return i4 = e4, this._nextChunk();
+          }, this._nextChunk = function() {
+            var e4, t4;
+            if (!this._finished) return e4 = this._config.chunkSize, i4 = e4 ? (t4 = i4.substring(0, e4), i4.substring(e4)) : (t4 = i4, ""), this._finished = !i4, this.parseChunk(t4);
+          };
+        }
+        function c3(e3) {
+          u3.call(this, e3 = e3 || {});
+          var t4 = [], i4 = true, r4 = false;
+          this.pause = function() {
+            u3.prototype.pause.apply(this, arguments), this._input.pause();
+          }, this.resume = function() {
+            u3.prototype.resume.apply(this, arguments), this._input.resume();
+          }, this.stream = function(e4) {
+            this._input = e4, this._input.on("data", this._streamData), this._input.on("end", this._streamEnd), this._input.on("error", this._streamError);
+          }, this._checkIsFinished = function() {
+            r4 && 1 === t4.length && (this._finished = true);
+          }, this._nextChunk = function() {
+            this._checkIsFinished(), t4.length ? this.parseChunk(t4.shift()) : i4 = true;
+          }, this._streamData = m3(function(e4) {
+            try {
+              t4.push("string" == typeof e4 ? e4 : e4.toString(this._config.encoding)), i4 && (i4 = false, this._checkIsFinished(), this.parseChunk(t4.shift()));
+            } catch (e5) {
+              this._streamError(e5);
+            }
+          }, this), this._streamError = m3(function(e4) {
+            this._streamCleanUp(), this._sendError(e4);
+          }, this), this._streamEnd = m3(function() {
+            this._streamCleanUp(), r4 = true, this._streamData("");
+          }, this), this._streamCleanUp = m3(function() {
+            this._input.removeListener("data", this._streamData), this._input.removeListener("end", this._streamEnd), this._input.removeListener("error", this._streamError);
+          }, this);
+        }
+        function i3(m4) {
+          var n3, s4, a5, t4, o5 = Math.pow(2, 53), h4 = -o5, u4 = /^\s*-?(\d+\.?|\.\d+|\d+\.\d+)([eE][-+]?\d+)?\s*$/, d3 = /^((\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z)))$/, i4 = this, r4 = 0, l4 = 0, f5 = false, e3 = false, c4 = [], p4 = { data: [], errors: [], meta: {} };
+          function y3(e4) {
+            return "greedy" === m4.skipEmptyLines ? "" === e4.join("").trim() : 1 === e4.length && 0 === e4[0].length;
+          }
+          function _3() {
+            if (p4 && a5 && (k2("Delimiter", "UndetectableDelimiter", "Unable to auto-detect delimiting character; defaulted to '" + w2.DefaultDelimiter + "'"), a5 = false), m4.skipEmptyLines && (p4.data = p4.data.filter(function(e5) {
+              return !y3(e5);
+            })), g4()) {
+              let t6 = function(e5) {
+                c4.push(e5);
+              };
+              var t5 = t6;
+              if (p4) if (Array.isArray(p4.data[0])) {
+                for (var e4 = 0; g4() && e4 < p4.data.length; e4++) p4.data[e4].forEach(t6);
+                p4.data.splice(0, 1);
+              } else p4.data.forEach(t6);
+            }
+            function i5(e5, t6) {
+              for (var i6 = m4.header ? {} : [], r6 = 0; r6 < e5.length; r6++) {
+                var n4 = r6, s5 = e5[r6], s5 = ((e6, t7) => ((e7) => (m4.dynamicTypingFunction && void 0 === m4.dynamicTyping[e7] && (m4.dynamicTyping[e7] = m4.dynamicTypingFunction(e7)), true === (m4.dynamicTyping[e7] || m4.dynamicTyping)))(e6) ? "true" === t7 || "TRUE" === t7 || "false" !== t7 && "FALSE" !== t7 && (((e7) => {
+                  if (u4.test(e7)) {
+                    e7 = parseFloat(e7);
+                    if (h4 < e7 && e7 < o5) return 1;
+                  }
+                })(t7) ? parseFloat(t7) : d3.test(t7) ? new Date(t7) : "" === t7 ? null : t7) : t7)(n4 = m4.header ? r6 >= c4.length ? "__parsed_extra" : c4[r6] : n4, s5 = m4.transform ? m4.transform(s5, n4) : s5);
+                "__parsed_extra" === n4 ? (i6[n4] = i6[n4] || [], i6[n4].push(s5)) : i6[n4] = s5;
+              }
+              return m4.header && (r6 > c4.length ? k2("FieldMismatch", "TooManyFields", "Too many fields: expected " + c4.length + " fields but parsed " + r6, l4 + t6) : r6 < c4.length && k2("FieldMismatch", "TooFewFields", "Too few fields: expected " + c4.length + " fields but parsed " + r6, l4 + t6)), i6;
+            }
+            var r5;
+            p4 && (m4.header || m4.dynamicTyping || m4.transform) && (r5 = 1, !p4.data.length || Array.isArray(p4.data[0]) ? (p4.data = p4.data.map(i5), r5 = p4.data.length) : p4.data = i5(p4.data, 0), m4.header && p4.meta && (p4.meta.fields = c4), l4 += r5);
+          }
+          function g4() {
+            return m4.header && 0 === c4.length;
+          }
+          function k2(e4, t5, i5, r5) {
+            e4 = { type: e4, code: t5, message: i5 };
+            void 0 !== r5 && (e4.row = r5), p4.errors.push(e4);
+          }
+          U(m4.step) && (t4 = m4.step, m4.step = function(e4) {
+            p4 = e4, g4() ? _3() : (_3(), 0 !== p4.data.length && (r4 += e4.data.length, m4.preview && r4 > m4.preview ? s4.abort() : (p4.data = p4.data[0], t4(p4, i4))));
+          }), this.parse = function(e4, t5, i5) {
+            var r5 = m4.quoteChar || '"', r5 = (m4.newline || (m4.newline = this.guessLineEndings(e4, r5)), a5 = false, m4.delimiter ? U(m4.delimiter) && (m4.delimiter = m4.delimiter(e4), p4.meta.delimiter = m4.delimiter) : ((r5 = ((e5, t6, i6, r6, n4) => {
+              var s5, a6, o6, h5;
+              n4 = n4 || [",", "	", "|", ";", w2.RECORD_SEP, w2.UNIT_SEP];
+              for (var u5 = 0; u5 < n4.length; u5++) {
+                for (var d4, l5 = n4[u5], f6 = 0, c5 = 0, p5 = 0, _4 = (o6 = void 0, new b({ comments: r6, delimiter: l5, newline: t6, preview: 10 }).parse(e5)), g5 = 0; g5 < _4.data.length; g5++) i6 && y3(_4.data[g5]) ? p5++ : (d4 = _4.data[g5].length, c5 += d4, void 0 === o6 ? o6 = d4 : 0 < d4 && (f6 += Math.abs(d4 - o6), o6 = d4));
+                0 < _4.data.length && (c5 /= _4.data.length - p5), 1.99 < c5 && (void 0 === a6 || f6 < a6 || f6 === a6 && h5 < c5) && (a6 = f6, s5 = l5, h5 = c5);
+              }
+              return { successful: !!(m4.delimiter = s5), bestDelimiter: s5 };
+            })(e4, m4.newline, m4.skipEmptyLines, m4.comments, m4.delimitersToGuess)).successful ? m4.delimiter = r5.bestDelimiter : (a5 = true, m4.delimiter = w2.DefaultDelimiter), p4.meta.delimiter = m4.delimiter), E2(m4));
+            return r5.header = g4(), m4.preview && m4.header && r5.preview++, n3 = e4, s4 = new b(r5), p4 = s4.parse(n3, t5, i5), _3(), f5 ? { meta: { paused: true } } : p4 || { meta: { paused: false } };
+          }, this.paused = function() {
+            return f5;
+          }, this.pause = function() {
+            f5 = true, s4.abort(), n3 = U(m4.chunk) ? "" : n3.substring(s4.getCharIndex());
+          }, this.resume = function() {
+            i4.streamer._halted ? (f5 = false, i4.streamer.parseChunk(n3, true)) : setTimeout(i4.resume, 3);
+          }, this.aborted = function() {
+            return e3;
+          }, this.abort = function() {
+            e3 = true, s4.abort(), p4.meta.aborted = true, U(m4.complete) && m4.complete(p4), n3 = "";
+          }, this.guessLineEndings = function(e4, t5) {
+            e4 = e4.substring(0, 1048576);
+            var t5 = new RegExp(P3(t5) + "([^]*?)" + P3(t5), "gm"), i5 = (e4 = e4.replace(t5, "")).split("\r"), t5 = e4.split("\n"), e4 = 1 < t5.length && t5[0].length < i5[0].length;
+            if (1 === i5.length || e4) return "\n";
+            for (var r5 = 0, n4 = 0; n4 < i5.length; n4++) "\n" === i5[n4][0] && r5++;
+            return r5 >= i5.length / 2 ? "\r\n" : "\r";
+          };
+        }
+        function P3(e3) {
+          return e3.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        }
+        function b(C3) {
+          var S2 = (C3 = C3 || {}).delimiter, O3 = C3.newline, x3 = C3.comments, T2 = C3.step, I2 = C3.preview, A3 = C3.fastMode, D3 = null, L2 = false, F3 = null == C3.quoteChar ? '"' : C3.quoteChar, z3 = F3;
+          if (void 0 !== C3.escapeChar && (z3 = C3.escapeChar), ("string" != typeof S2 || -1 < w2.BAD_DELIMITERS.indexOf(S2)) && (S2 = ","), x3 === S2) throw new Error("Comment character same as delimiter");
+          true === x3 ? x3 = "#" : ("string" != typeof x3 || -1 < w2.BAD_DELIMITERS.indexOf(x3)) && (x3 = false), "\n" !== O3 && "\r" !== O3 && "\r\n" !== O3 && (O3 = "\n");
+          var M = 0, j2 = false;
+          this.parse = function(i4, t4, r4) {
+            if ("string" != typeof i4) throw new Error("Input must be a string");
+            var n3 = i4.length, e3 = S2.length, s4 = O3.length, a5 = x3.length, o5 = U(T2), h4 = [], u4 = [], d3 = [], l4 = M = 0;
+            if (!i4) return v3();
+            if (A3 || false !== A3 && -1 === i4.indexOf(F3)) {
+              for (var f5 = i4.split(O3), c4 = 0; c4 < f5.length; c4++) {
+                if (d3 = f5[c4], M += d3.length, c4 !== f5.length - 1) M += O3.length;
+                else if (r4) return v3();
+                if (!x3 || d3.substring(0, a5) !== x3) {
+                  if (o5) {
+                    if (h4 = [], k2(d3.split(S2)), R(), j2) return v3();
+                  } else k2(d3.split(S2));
+                  if (I2 && I2 <= c4) return h4 = h4.slice(0, I2), v3(true);
+                }
+              }
+              return v3();
+            }
+            for (var p4 = i4.indexOf(S2, M), _3 = i4.indexOf(O3, M), g4 = new RegExp(P3(z3) + P3(F3), "g"), m4 = i4.indexOf(F3, M); ; ) if (i4[M] === F3) for (m4 = M, M++; ; ) {
+              if (-1 === (m4 = i4.indexOf(F3, m4 + 1))) return r4 || u4.push({ type: "Quotes", code: "MissingQuotes", message: "Quoted field unterminated", row: h4.length, index: M }), b2();
+              if (m4 === n3 - 1) return b2(i4.substring(M, m4).replace(g4, F3));
+              if (F3 === z3 && i4[m4 + 1] === z3) m4++;
+              else if (F3 === z3 || 0 === m4 || i4[m4 - 1] !== z3) {
+                -1 !== p4 && p4 < m4 + 1 && (p4 = i4.indexOf(S2, m4 + 1));
+                var y3 = w3(-1 === (_3 = -1 !== _3 && _3 < m4 + 1 ? i4.indexOf(O3, m4 + 1) : _3) ? p4 : Math.min(p4, _3));
+                if (i4.substr(m4 + 1 + y3, e3) === S2) {
+                  d3.push(i4.substring(M, m4).replace(g4, F3)), i4[M = m4 + 1 + y3 + e3] !== F3 && (m4 = i4.indexOf(F3, M)), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), -1 !== _3 && _3 < M && (_3 = i4.indexOf(O3, M));
+                  break;
+                }
+                y3 = w3(_3);
+                if (i4.substring(m4 + 1 + y3, m4 + 1 + y3 + s4) === O3) {
+                  if (d3.push(i4.substring(M, m4).replace(g4, F3)), E3(m4 + 1 + y3 + s4), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), m4 = i4.indexOf(F3, M), o5 && (R(), j2)) return v3();
+                  if (I2 && h4.length >= I2) return v3(true);
+                  break;
+                }
+                u4.push({ type: "Quotes", code: "InvalidQuotes", message: "Trailing quote on quoted field is malformed", row: h4.length, index: M }), m4++;
+              }
+            }
+            else if (x3 && 0 === d3.length && i4.substring(M, M + a5) === x3) {
+              if (-1 === _3) return v3();
+              M = _3 + s4, _3 = i4.indexOf(O3, M), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M));
+            } else if (-1 !== p4 && (p4 < _3 || -1 === _3)) d3.push(i4.substring(M, p4)), M = p4 + e3, p4 = i4.indexOf(S2, M);
+            else {
+              if (-1 === _3) break;
+              if (d3.push(i4.substring(M, _3)), E3(_3 + s4), o5 && (R(), j2)) return v3();
+              if (I2 && h4.length >= I2) return v3(true);
+            }
+            return b2();
+            function k2(e4) {
+              h4.push(e4), l4 = M;
+            }
+            function w3(e4) {
+              var t5 = 0;
+              return t5 = -1 !== e4 && (e4 = i4.substring(m4 + 1, e4)) && "" === e4.trim() ? e4.length : t5;
+            }
+            function b2(e4) {
+              return r4 || (void 0 === e4 && (e4 = i4.substring(M)), d3.push(e4), M = n3, k2(d3), o5 && R()), v3();
+            }
+            function E3(e4) {
+              M = e4, k2(d3), d3 = [], _3 = i4.indexOf(O3, M);
+            }
+            function v3(e4) {
+              if (C3.header && !t4 && h4.length && !L2) {
+                var s5 = h4[0], a6 = /* @__PURE__ */ Object.create(null), o6 = new Set(s5);
+                let n4 = false;
+                for (let r5 = 0; r5 < s5.length; r5++) {
+                  let i5 = q(s5[r5]);
+                  if (a6[i5 = U(C3.transformHeader) ? C3.transformHeader(i5, r5) : i5]) {
+                    let e5, t5 = a6[i5];
+                    for (; e5 = i5 + "_" + t5, t5++, o6.has(e5); ) ;
+                    o6.add(e5), s5[r5] = e5, a6[i5]++, n4 = true, (D3 = null === D3 ? {} : D3)[e5] = i5;
+                  } else a6[i5] = 1, s5[r5] = i5;
+                  o6.add(i5);
+                }
+                n4 && console.warn("Duplicate headers found and renamed."), L2 = true;
+              }
+              return { data: h4, errors: u4, meta: { delimiter: S2, linebreak: O3, aborted: j2, truncated: !!e4, cursor: l4 + (t4 || 0), renamedHeaders: D3 } };
+            }
+            function R() {
+              T2(v3()), h4 = [], u4 = [];
+            }
+          }, this.abort = function() {
+            j2 = true;
+          }, this.getCharIndex = function() {
+            return M;
+          };
+        }
+        function p3(e3) {
+          var t4 = e3.data, i4 = o4[t4.workerId], r4 = false;
+          if (t4.error) i4.userError(t4.error, t4.file);
+          else if (t4.results && t4.results.data) {
+            var n3 = { abort: function() {
+              r4 = true, _2(t4.workerId, { data: [], errors: [], meta: { aborted: true } });
+            }, pause: g3, resume: g3 };
+            if (U(i4.userStep)) {
+              for (var s4 = 0; s4 < t4.results.data.length && (i4.userStep({ data: t4.results.data[s4], errors: t4.results.errors, meta: t4.results.meta }, n3), !r4); s4++) ;
+              delete t4.results;
+            } else U(i4.userChunk) && (i4.userChunk(t4.results, n3, t4.file), delete t4.results);
+          }
+          t4.finished && !r4 && _2(t4.workerId, t4.results);
+        }
+        function _2(e3, t4) {
+          var i4 = o4[e3];
+          U(i4.userComplete) && i4.userComplete(t4), i4.terminate(), delete o4[e3];
+        }
+        function g3() {
+          throw new Error("Not implemented.");
+        }
+        function E2(e3) {
+          if ("object" != typeof e3 || null === e3) return e3;
+          var t4, i4 = Array.isArray(e3) ? [] : {};
+          for (t4 in e3) i4[t4] = E2(e3[t4]);
+          return i4;
+        }
+        function m3(e3, t4) {
+          return function() {
+            e3.apply(t4, arguments);
+          };
+        }
+        function U(e3) {
+          return "function" == typeof e3;
+        }
+        return w2.parse = function(e3, t4) {
+          var i4 = (t4 = t4 || {}).dynamicTyping || false;
+          U(i4) && (t4.dynamicTypingFunction = i4, i4 = {});
+          if (t4.dynamicTyping = i4, t4.transform = !!U(t4.transform) && t4.transform, void 0 !== t4.downloadTimeout) {
+            var i4 = parseInt(t4.downloadTimeout);
+            if (isNaN(i4)) throw new Error("Config downloadTimeout value (" + t4.downloadTimeout + ") not parsable by parseInt(val).");
+            t4.downloadTimeout = i4;
+          }
+          if (!t4.worker || !w2.WORKERS_SUPPORTED) return i4 = null, w2.NODE_STREAM_INPUT, "string" == typeof e3 ? (e3 = q(e3), i4 = new (t4.download ? d2 : f4)(t4)) : true === e3.readable && U(e3.read) && U(e3.on) ? i4 = new c3(t4) : (n2.File && e3 instanceof File || e3 instanceof Object) && (i4 = new l3(t4)), i4.stream(e3);
+          (i4 = (() => {
+            var e4;
+            return !!w2.WORKERS_SUPPORTED && (e4 = (() => {
+              var e5 = n2.URL || n2.webkitURL || null, t5 = r3.toString();
+              return w2.BLOB_URL || (w2.BLOB_URL = e5.createObjectURL(new Blob(["var global = (function() { if (typeof self !== 'undefined') { return self; } if (typeof window !== 'undefined') { return window; } if (typeof global !== 'undefined') { return global; } return {}; })(); global.IS_PAPA_WORKER=true; ", "(", t5, ")();"], { type: "text/javascript" })));
+            })(), (e4 = new n2.Worker(e4)).onmessage = p3, e4.id = h3++, o4[e4.id] = e4);
+          })()).userStep = t4.step, i4.userChunk = t4.chunk, i4.userComplete = t4.complete, i4.userError = t4.error, t4.step = U(t4.step), t4.chunk = U(t4.chunk), t4.complete = U(t4.complete), t4.error = U(t4.error), delete t4.worker, i4.postMessage({ input: e3, config: t4, workerId: i4.id });
+        }, w2.unparse = function(e3, t4) {
+          var s4 = false, g4 = true, m4 = ",", y3 = "\r\n", a5 = '"', o5 = a5 + a5, i4 = false, r4 = null, h4 = false, u4 = ((() => {
+            if ("object" == typeof t4) {
+              if ("string" != typeof t4.delimiter || w2.BAD_DELIMITERS.filter(function(e4) {
+                return -1 !== t4.delimiter.indexOf(e4);
+              }).length || (m4 = t4.delimiter), "boolean" != typeof t4.quotes && "function" != typeof t4.quotes && !Array.isArray(t4.quotes) || (s4 = t4.quotes), "boolean" != typeof t4.skipEmptyLines && "string" != typeof t4.skipEmptyLines || (i4 = t4.skipEmptyLines), "string" == typeof t4.newline && (y3 = t4.newline), "string" == typeof t4.quoteChar && (a5 = t4.quoteChar, o5 = a5 + a5), "boolean" == typeof t4.header && (g4 = t4.header), Array.isArray(t4.columns)) {
+                if (0 === t4.columns.length) throw new Error("Option columns is empty");
+                r4 = t4.columns;
+              }
+              void 0 !== t4.escapeChar && (o5 = t4.escapeChar + a5), t4.escapeFormulae instanceof RegExp ? h4 = t4.escapeFormulae : "boolean" == typeof t4.escapeFormulae && t4.escapeFormulae && (h4 = /^[=+\-@\t\r].*$/);
+            }
+          })(), new RegExp(P3(a5), "g"));
+          "string" == typeof e3 && (e3 = JSON.parse(e3));
+          if (Array.isArray(e3)) {
+            if (!e3.length) return n3(r4, e3, i4);
+            if (Array.isArray(e3[0])) return n3(null, e3, i4);
+            if ("object" == typeof e3[0]) return n3(r4 || Object.keys(e3[0]), e3, i4);
+          } else if ("object" == typeof e3) return "string" == typeof e3.data && (e3.data = JSON.parse(e3.data)), Array.isArray(e3.data) && (e3.fields || (e3.fields = e3.meta && e3.meta.fields || r4), e3.fields || (e3.fields = Array.isArray(e3.data[0]) ? e3.fields : "object" == typeof e3.data[0] ? Object.keys(e3.data[0]) : []), Array.isArray(e3.data[0]) || "object" == typeof e3.data[0] || (e3.data = [e3.data])), n3(e3.fields || [], e3.data || [], i4);
+          throw new Error("Unable to serialize unrecognized input");
+          function n3(e4, t5, i5) {
+            var r5 = "", n4 = ("string" == typeof e4 && (e4 = JSON.parse(e4)), "string" == typeof t5 && (t5 = JSON.parse(t5)), Array.isArray(e4) && 0 < e4.length), s5 = !Array.isArray(t5[0]);
+            if (n4 && g4) {
+              for (var a6 = 0; a6 < e4.length; a6++) 0 < a6 && (r5 += m4), r5 += k2(e4[a6], a6);
+              0 < t5.length && (r5 += y3);
+            }
+            for (var o6 = 0; o6 < t5.length; o6++) {
+              var h5 = (n4 ? e4 : t5[o6]).length, u5 = false, d3 = n4 ? 0 === Object.keys(t5[o6]).length : 0 === t5[o6].length;
+              if (i5 && !n4 && (u5 = "greedy" === i5 ? "" === t5[o6].join("").trim() : 1 === t5[o6].length && (null == t5[o6][0] || 0 === t5[o6][0].length)), "greedy" === i5 && n4) {
+                for (var l4 = [], f5 = 0; f5 < h5; f5++) {
+                  var c4 = s5 ? e4[f5] : f5;
+                  l4.push(t5[o6][c4]);
+                }
+                u5 = "" === l4.join("").trim();
+              }
+              if (!u5) {
+                for (var p4 = 0; p4 < h5; p4++) {
+                  0 < p4 && !d3 && (r5 += m4);
+                  var _3 = n4 && s5 ? e4[p4] : p4;
+                  r5 += k2(t5[o6][_3], p4);
+                }
+                o6 < t5.length - 1 && (!i5 || 0 < h5 && !d3) && (r5 += y3);
+              }
+            }
+            return r5;
+          }
+          function k2(e4, t5) {
+            var i5, r5, n4;
+            return null == e4 ? "" : e4.constructor === Date ? isNaN(e4.getTime()) ? "" : e4.toISOString() : (n4 = false, i5 = e4.toString(), h4 && "number" != typeof e4 && "bigint" != typeof e4 && "boolean" != typeof e4 && h4.test(i5) && (e4 = i5 = "'" + i5, n4 = true), r5 = i5.replace(u4, o5), (n4 = n4 || true === s4 || "function" == typeof s4 && s4(e4, t5) || Array.isArray(s4) && s4[t5] || ((e5, t6) => {
+              for (var i6 = 0; i6 < t6.length; i6++) if (-1 < e5.indexOf(t6[i6])) return true;
+              return false;
+            })(r5, w2.BAD_DELIMITERS) || -1 < r5.indexOf(m4) || -1 < i5.indexOf(a5) || " " === r5.charAt(0) || " " === r5.charAt(r5.length - 1)) ? a5 + r5 + a5 : r5);
+          }
+        }, w2.RECORD_SEP = String.fromCharCode(30), w2.UNIT_SEP = String.fromCharCode(31), w2.BYTE_ORDER_MARK = "\uFEFF", w2.BAD_DELIMITERS = ["\r", "\n", '"', w2.BYTE_ORDER_MARK], w2.WORKERS_SUPPORTED = !s3 && !!n2.Worker, w2.NODE_STREAM_INPUT = 1, w2.LocalChunkSize = 10485760, w2.RemoteChunkSize = 5242880, w2.DefaultDelimiter = ",", w2.Parser = b, w2.ParserHandle = i3, w2.NetworkStreamer = d2, w2.FileStreamer = l3, w2.StringStreamer = f4, w2.ReadableStreamStreamer = c3, a4 && (n2.onmessage = function(e3) {
+          e3 = e3.data;
+          void 0 === w2.WORKER_ID && e3 && (w2.WORKER_ID = e3.workerId);
+          "string" == typeof e3.input ? n2.postMessage({ workerId: w2.WORKER_ID, results: w2.parse(e3.input, e3.config), finished: true }) : (n2.File && e3.input instanceof File || e3.input instanceof Object) && (e3 = w2.parse(e3.input, e3.config)) && n2.postMessage({ workerId: w2.WORKER_ID, results: e3, finished: true });
+        }), (d2.prototype = Object.create(u3.prototype)).constructor = d2, (l3.prototype = Object.create(u3.prototype)).constructor = l3, (f4.prototype = Object.create(f4.prototype)).constructor = f4, (c3.prototype = Object.create(u3.prototype)).constructor = c3, w2;
+      });
+    }
+  });
+
+  // src/shared/lighterpack.ts
+  function parseLighterPack(csv) {
+    const parsed = import_papaparse.default.parse(csv.replace(/^﻿/, ""), {
+      header: true,
+      skipEmptyLines: "greedy",
+      transformHeader: (header) => header.trim().toLowerCase()
+    });
+    const structural = parsed.errors.find((e3) => e3.type === "Quotes" || e3.type === "Delimiter");
+    if (structural) {
+      return { rows: [], errors: [{ line: 0, message: `Malformed CSV: ${structural.message}` }] };
+    }
+    const missing = REQUIRED.filter((h3) => !parsed.meta.fields?.includes(h3));
+    if (missing.length > 0) {
+      return { rows: [], errors: [{ line: 0, message: `Missing columns: ${missing.join(", ")}` }] };
+    }
+    const rows = [];
+    const errors = [];
+    const malformed = /* @__PURE__ */ new Set();
+    for (const e3 of parsed.errors) {
+      if (e3.type !== "FieldMismatch" || e3.row === void 0) continue;
+      malformed.add(e3.row);
+      errors.push({ line: e3.row + 1, message: `Row has the wrong number of fields (${e3.code})` });
+    }
+    parsed.data.forEach((record, index) => {
+      const line = index + 1;
+      if (malformed.has(index)) return;
+      const field = (key) => (record[key] ?? "").trim();
+      const fail = (message) => errors.push({ line, message });
+      const name = field("item name");
+      const category = field("category");
+      const description = (record.desc ?? "").trim();
+      if (name === "") return fail("Item name is empty");
+      if (name.length > MAX_NAME) return fail(`Item name is longer than ${MAX_NAME} characters`);
+      if (category.length > MAX_CATEGORY) return fail(`Category is longer than ${MAX_CATEGORY} characters`);
+      if (description.length > MAX_DESCRIPTION) return fail(`Description is longer than ${MAX_DESCRIPTION} characters`);
+      let quantity = 1;
+      if (field("qty") !== "") {
+        const qty = parseDecimal(field("qty"));
+        if (qty === null || !Number.isInteger(qty) || qty > MAX_QUANTITY) return fail(`Invalid quantity "${field("qty")}"`);
+        quantity = Math.max(1, qty);
+      }
+      let weightCg = 0;
+      if (field("weight") !== "") {
+        const weight2 = parseDecimal(field("weight"));
+        if (weight2 === null) return fail(`Invalid weight "${field("weight")}"`);
+        const unit = parseUnit(field("unit"));
+        if (unit === null) return fail(`Unknown unit "${field("unit")}"`);
+        weightCg = toCentigrams(weight2, unit);
+        if (weightCg >= LIMIT_1E9) return fail("Weight is too large");
+      } else if (parseUnit(field("unit")) === null) {
+        return fail(`Unknown unit "${field("unit")}"`);
+      }
+      let priceCents = null;
+      if (field("price") !== "") {
+        const price = parseDecimal(field("price"));
+        if (price === null) return fail(`Invalid price "${field("price")}"`);
+        priceCents = toCents(price);
+        if (priceCents >= LIMIT_1E9) return fail("Price is too large");
+      }
+      let url = field("url");
+      if (url !== "" && (url.length > MAX_URL || !isHttpUrl(url))) {
+        errors.push({ line, message: "URL dropped: not a valid http(s) URL" });
+        url = "";
+      }
+      const wornRaw = field("worn").toLowerCase();
+      rows.push({
+        line,
+        name,
+        category,
+        description,
+        quantity,
+        weightCg,
+        url,
+        priceCents,
+        worn: wornRaw !== "" && wornRaw !== "0" && wornRaw !== "false"
+      });
+    });
+    return { rows, errors };
+  }
+  var import_papaparse, REQUIRED, MAX_NAME, MAX_CATEGORY, MAX_DESCRIPTION, MAX_URL, MAX_QUANTITY, LIMIT_1E9, isHttpUrl;
+  var init_lighterpack = __esm({
+    "src/shared/lighterpack.ts"() {
+      "use strict";
+      import_papaparse = __toESM(require_papaparse_min());
+      init_money();
+      init_units();
+      REQUIRED = ["item name", "category", "desc", "qty", "weight", "unit", "url", "price", "worn", "consumable"];
+      MAX_NAME = 200;
+      MAX_CATEGORY = 200;
+      MAX_DESCRIPTION = 1e4;
+      MAX_URL = 2e3;
+      MAX_QUANTITY = 1e3;
+      LIMIT_1E9 = 1e9;
+      isHttpUrl = (value) => {
+        try {
+          const { protocol } = new URL(value);
+          return protocol === "http:" || protocol === "https:";
+        } catch {
+          return false;
+        }
+      };
+    }
+  });
+
+  // src/client/views/ImportDialog.tsx
+  function failureReason(err) {
+    const code = err instanceof ApiError ? err.code : "internal";
+    return code === "bad_request" ? t3("import.rejected") : t3(`error.${code}`);
+  }
+  function ImportDialog({ ctx, target, onDone }) {
+    const [parsed, setParsed] = s2(null);
+    const [closetNotEmpty, setClosetNotEmpty] = s2(false);
+    const [currency2, setCurrency2] = s2(ctx.currency ?? "EUR");
+    const [running, setRunning] = s2(false);
+    const [progress, setProgress] = s2("");
+    const [result, setResult] = s2("");
+    const [error, setError] = s2("");
+    const isCloset = target.kind === "closet";
+    y2(() => {
+      if (!isCloset) return;
+      call("closetIsEmpty", {}).then(
+        (empty) => setClosetNotEmpty(!empty),
+        () => {
+        }
+      );
+    }, [isCloset]);
+    const currencies = [.../* @__PURE__ */ new Set([...BASE_CURRENCIES, currency2])];
+    const pickFile = async (file) => {
+      setResult("");
+      setError("");
+      setProgress("");
+      if (!file) return setParsed(null);
+      try {
+        setParsed(parseLighterPack(await readText(file)));
+      } catch {
+        setParsed(null);
+        setError(t3("import.readFailed"));
+      }
+    };
+    const sendBatch = (op, body) => call(op, body);
+    const start = async () => {
+      if (!parsed) return;
+      const importId = crypto.randomUUID();
+      const op = isCloset ? "importIntoCloset" : "importIntoList";
+      const batches = [];
+      for (let i3 = 0; i3 < parsed.rows.length; i3 += BATCH_SIZE) batches.push(parsed.rows.slice(i3, i3 + BATCH_SIZE));
+      setRunning(true);
+      setError("");
+      setResult("");
+      let created = 0;
+      let matched = 0;
+      for (const [batchNo, rows] of batches.entries()) {
+        setProgress(t3("import.progress", { n: batchNo + 1, total: batches.length }));
+        const body = { importId, batchNo, currency: currency2, rows, ...target.kind === "list" ? { listId: target.listId } : {} };
+        let outcome;
+        try {
+          outcome = await sendBatch(op, body);
+        } catch {
+          try {
+            outcome = await sendBatch(op, body);
+          } catch (err) {
+            setError(
+              t3("import.failed", { n: batchNo + 1, total: batches.length, reason: failureReason(err), created, matched })
+            );
+            setProgress("");
+            setRunning(false);
+            return;
+          }
+        }
+        if (!outcome.duplicate) {
+          created += outcome.created;
+          matched += outcome.matched;
+        }
+      }
+      setProgress("");
+      setResult(t3("import.done", { created, matched }));
+      setRunning(false);
+      onDone?.();
+    };
+    const categories = parsed ? new Set(parsed.rows.map((r3) => r3.category).filter(Boolean)).size : 0;
+    return /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack", style: "padding:12px", children: [
+      /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: t3("import.title") }),
+      /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
+        t3("import.file"),
+        /* @__PURE__ */ a3(
+          "input",
+          {
+            type: "file",
+            class: "trek-input",
+            accept: ".csv,text/csv",
+            disabled: running,
+            onChange: (e3) => void pickFile(e3.currentTarget.files?.[0])
+          }
+        )
+      ] }),
+      parsed && /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
+        parsed.rows.length > 0 ? /* @__PURE__ */ a3("p", { children: [
+          t3("import.ready", { count: parsed.rows.length }),
+          " \xB7 ",
+          t3("import.categories", { count: categories })
+        ] }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("import.noRows") }),
+        parsed.errors.length > 0 && /* @__PURE__ */ a3("div", { children: [
+          /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("import.errors") }),
+          /* @__PURE__ */ a3("ul", { children: parsed.errors.map((e3, i3) => /* @__PURE__ */ a3("li", { children: e3.line > 0 ? t3("import.errorLine", { line: e3.line, message: e3.message }) : e3.message }, i3)) })
+        ] }),
+        isCloset && closetNotEmpty && parsed.rows.length > 0 && /* @__PURE__ */ a3("p", { class: "trek-muted", role: "status", children: t3("import.closetNotEmpty") }),
+        /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+          /* @__PURE__ */ a3("label", { class: "trek-cluster", children: [
+            t3("item.currency"),
+            /* @__PURE__ */ a3(
+              "select",
+              {
+                class: "trek-select",
+                value: currency2,
+                disabled: running,
+                onChange: (e3) => setCurrency2(e3.currentTarget.value),
+                children: currencies.map((c3) => /* @__PURE__ */ a3("option", { value: c3, children: c3 }, c3))
+              }
+            )
+          ] }),
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "trek-btn trek-btn--primary",
+              disabled: running || parsed.rows.length === 0,
+              onClick: () => void start(),
+              children: t3("import.start")
+            }
+          )
+        ] })
+      ] }),
+      progress && /* @__PURE__ */ a3("p", { class: "trek-muted", role: "status", children: progress }),
+      result && /* @__PURE__ */ a3("p", { role: "status", children: result }),
+      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error })
+    ] });
+  }
+  var BATCH_SIZE, BASE_CURRENCIES, readText;
+  var init_ImportDialog = __esm({
+    "src/client/views/ImportDialog.tsx"() {
+      "use strict";
+      init_hooks();
+      init_api();
+      init_i18n();
+      init_lighterpack();
+      init_jsxRuntime();
+      BATCH_SIZE = 25;
+      BASE_CURRENCIES = ["EUR", "USD", "GBP", "CHF"];
+      readText = (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ""));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(file);
+      });
+    }
+  });
+
   // src/client/views/ItemForm.tsx
   function weightText(cg, unit) {
     return String(Number(fromCentigrams(cg, unit).toFixed(decimals(unit))));
   }
-  function isHttpUrl(value) {
+  function isHttpUrl2(value) {
     try {
       const { protocol } = new URL(value);
       return protocol === "http:" || protocol === "https:";
@@ -1024,16 +1831,16 @@
       event.preventDefault();
       const next = {};
       const trimmedName = name.trim();
-      if (trimmedName === "" || trimmedName.length > MAX_NAME) next.name = "item.error.name";
+      if (trimmedName === "" || trimmedName.length > MAX_NAME2) next.name = "item.error.name";
       const exact = item && !weightTouched;
       const weightValue = exact ? item.weightCg / 100 : weight2.trim() === "" ? 0 : parseDecimal(weight2);
       const weightUnit = exact ? "g" : unit;
       if (weightValue === null || toCentigrams(weightValue, weightUnit) >= MAX_CG) next.weight = "item.error.number";
-      if (description.length > MAX_DESCRIPTION) next.description = "item.error.description";
+      if (description.length > MAX_DESCRIPTION2) next.description = "item.error.description";
       const priceValue = price.trim() === "" ? null : parseDecimal(price);
       if (price.trim() !== "" && (priceValue === null || priceValue >= MAX_PRICE)) next.price = "item.error.number";
       const trimmedUrl = url.trim();
-      if (trimmedUrl !== "" && (trimmedUrl.length > MAX_URL || !isHttpUrl(trimmedUrl))) next.url = "item.error.url";
+      if (trimmedUrl !== "" && (trimmedUrl.length > MAX_URL2 || !isHttpUrl2(trimmedUrl))) next.url = "item.error.url";
       setErrors(next);
       if (Object.keys(next).length > 0 || weightValue === null) return;
       const payload = {
@@ -1054,17 +1861,17 @@
     return /* @__PURE__ */ a3("form", { role: "form", class: "trek-stack", onSubmit: submit, noValidate: true, children: [
       /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
         t3("item.name"),
-        /* @__PURE__ */ a3("input", { class: "trek-input", value: name, maxLength: MAX_NAME, onInput: (e3) => setName(e3.currentTarget.value) }),
+        /* @__PURE__ */ a3("input", { class: "trek-input", value: name, maxLength: MAX_NAME2, onInput: (e3) => setName(e3.currentTarget.value) }),
         fieldError("name")
       ] }),
       /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
         /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
           t3("item.manufacturer"),
-          /* @__PURE__ */ a3("input", { class: "trek-input", value: manufacturer, maxLength: MAX_NAME, onInput: (e3) => setManufacturer(e3.currentTarget.value) })
+          /* @__PURE__ */ a3("input", { class: "trek-input", value: manufacturer, maxLength: MAX_NAME2, onInput: (e3) => setManufacturer(e3.currentTarget.value) })
         ] }),
         /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
           t3("item.product"),
-          /* @__PURE__ */ a3("input", { class: "trek-input", value: product, maxLength: MAX_NAME, onInput: (e3) => setProduct(e3.currentTarget.value) })
+          /* @__PURE__ */ a3("input", { class: "trek-input", value: product, maxLength: MAX_NAME2, onInput: (e3) => setProduct(e3.currentTarget.value) })
         ] })
       ] }),
       /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
@@ -1127,7 +1934,7 @@
       ] })
     ] });
   }
-  var UNITS, COMMON_CURRENCIES, MAX_NAME, MAX_URL, MAX_PRICE, MAX_DESCRIPTION, defaultUnit, decimals;
+  var UNITS, COMMON_CURRENCIES, MAX_NAME2, MAX_URL2, MAX_PRICE, MAX_DESCRIPTION2, defaultUnit, decimals;
   var init_ItemForm = __esm({
     "src/client/views/ItemForm.tsx"() {
       "use strict";
@@ -1137,10 +1944,10 @@
       init_jsxRuntime();
       UNITS = ["g", "kg", "oz", "lb"];
       COMMON_CURRENCIES = ["EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "SEK", "NOK", "DKK", "PLN", "CZK"];
-      MAX_NAME = 200;
-      MAX_URL = 2e3;
+      MAX_NAME2 = 200;
+      MAX_URL2 = 2e3;
       MAX_PRICE = 1e7;
-      MAX_DESCRIPTION = 1e4;
+      MAX_DESCRIPTION2 = 1e4;
       defaultUnit = (env) => env.system === "imperial" ? "oz" : "g";
       decimals = (unit) => unit === "g" || unit === "oz" ? 2 : 3;
     }
@@ -1155,7 +1962,7 @@
       /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => onOpen(c3.id), children: t3("common.open") })
     ] }, c3.id)) });
   }
-  function ClosetView({ ctx, closetId, onOpen }) {
+  function ClosetView({ ctx, closetId, targetListId: initialTargetListId, onOpen }) {
     const [closets, setClosets] = s2(null);
     const [lists, setLists] = s2([]);
     const [data, setData] = s2(null);
@@ -1164,7 +1971,8 @@
     const [search, setSearch] = s2("");
     const [page, setPage] = s2(0);
     const [showArchived, setShowArchived] = s2(false);
-    const [targetListId, setTargetListId] = s2("");
+    const [targetListId, setTargetListId] = s2(initialTargetListId ?? "");
+    const [importing, setImporting] = s2(false);
     const [form, setForm] = s2(null);
     const [formError, setFormError] = s2("");
     const [saving, setSaving] = s2(false);
@@ -1263,6 +2071,7 @@
             children: t3("closet.addItem")
           }
         ),
+        isOwn && canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => setImporting(!importing), children: t3("list.import") }),
         /* @__PURE__ */ a3(
           "input",
           {
@@ -1302,6 +2111,7 @@
           }
         )
       ] }),
+      importing && /* @__PURE__ */ a3(ImportDialog, { ctx, target: { kind: "closet" }, onDone: () => void load() }),
       form && /* @__PURE__ */ a3("section", { class: "trek-glass", style: "padding:12px", children: [
         /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: form.item ? t3("item.edit") : t3("item.new") }),
         /* @__PURE__ */ a3(
@@ -1364,6 +2174,7 @@
       init_i18n();
       init_CategoryManager();
       init_ItemTable();
+      init_ImportDialog();
       init_ItemForm();
       init_jsxRuntime();
       PAGE_SIZE = 200;
@@ -1372,11 +2183,402 @@
     }
   });
 
+  // src/client/views/ListsView.tsx
+  function Section({
+    title,
+    lists,
+    onOpen,
+    onDuplicate
+  }) {
+    return /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
+      /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: title }),
+      lists.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("lists.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: lists.map((l3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
+        /* @__PURE__ */ a3("span", { style: "flex:1", children: [
+          l3.name,
+          !l3.isOwn && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
+            " ",
+            t3("lists.ownedBy", { name: l3.ownerName })
+          ] })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("lists.entryCount", { count: l3.entryCount }) }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => onOpen(l3.id), children: t3("common.open") }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => onDuplicate(l3.id), children: t3("lists.duplicate") })
+      ] }, l3.id)) })
+    ] });
+  }
+  function ListsView({ onOpen }) {
+    const [lists, setLists] = s2(null);
+    const [name, setName] = s2("");
+    const [error, setError] = s2("");
+    const load = F2(async () => {
+      try {
+        setLists(await call("myLists", {}));
+      } catch (err) {
+        setError(errorMessage2(err));
+      }
+    }, []);
+    y2(() => {
+      void load();
+    }, [load]);
+    const create = async () => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      setError("");
+      try {
+        const { id } = await call("createList", { name: trimmed });
+        setName("");
+        onOpen(id);
+      } catch (err) {
+        setError(errorMessage2(err));
+      }
+    };
+    const duplicate = async (id) => {
+      setError("");
+      try {
+        await call("duplicateList", { id });
+        await load();
+      } catch (err) {
+        setError(errorMessage2(err));
+      }
+    };
+    return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
+      /* @__PURE__ */ a3("h1", { class: "trek-title", children: t3("view.lists") }),
+      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
+      /* @__PURE__ */ a3(
+        "form",
+        {
+          class: "trek-cluster",
+          onSubmit: (e3) => {
+            e3.preventDefault();
+            void create();
+          },
+          children: [
+            /* @__PURE__ */ a3(
+              "input",
+              {
+                class: "trek-input",
+                "aria-label": t3("lists.newName"),
+                placeholder: t3("lists.newName"),
+                maxLength: 200,
+                value: name,
+                onInput: (e3) => setName(e3.currentTarget.value)
+              }
+            ),
+            /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: !name.trim(), children: t3("lists.create") })
+          ]
+        }
+      ),
+      lists ? /* @__PURE__ */ a3($, { children: [
+        /* @__PURE__ */ a3(Section, { title: t3("lists.mine"), lists: lists.filter((l3) => l3.isOwn), onOpen, onDuplicate: duplicate }),
+        /* @__PURE__ */ a3(Section, { title: t3("lists.shared"), lists: lists.filter((l3) => !l3.isOwn), onOpen, onDuplicate: duplicate })
+      ] }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") })
+    ] });
+  }
+  var errorMessage2;
+  var init_ListsView = __esm({
+    "src/client/views/ListsView.tsx"() {
+      "use strict";
+      init_hooks();
+      init_api();
+      init_i18n();
+      init_jsxRuntime();
+      errorMessage2 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
+    }
+  });
+
+  // src/client/views/ListView.tsx
+  function Totals({ totals, ctx }) {
+    const lines = totals.converted ? [totals.converted] : totals.perCurrency;
+    return /* @__PURE__ */ a3($, { children: lines.map((m3) => /* @__PURE__ */ a3("div", { children: money(m3.cents, m3.currency, ctx.format) }, m3.currency)) });
+  }
+  function UnitPrice({ price, ctx }) {
+    if (!price) return null;
+    const original = money(price.original.cents, price.original.currency, ctx.format);
+    if (!price.converted) return /* @__PURE__ */ a3("span", { title: original, children: original });
+    return /* @__PURE__ */ a3("span", { title: original, children: money(price.converted.cents, price.converted.currency, ctx.format) });
+  }
+  function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }) {
+    const [quantity, setQuantity] = s2(String(entry.quantity));
+    y2(() => setQuantity(String(entry.quantity)), [entry.quantity]);
+    const commitQuantity = (raw) => {
+      const next = Math.round(Number(raw));
+      if (!Number.isFinite(next) || next < 1 || next > MAX_QUANTITY2) return setQuantity(String(entry.quantity));
+      if (next !== entry.quantity) onUpdate(entry, { quantity: next });
+    };
+    const wornToggle = () => {
+      const simple = entry.quantity === 1 || entry.wornQuantity <= 1;
+      onUpdate(entry, { wornQuantity: simple ? entry.wornQuantity === 0 ? 1 : 0 : 0 });
+    };
+    return /* @__PURE__ */ a3("tr", { style: entry.archived ? "opacity:0.6" : void 0, children: [
+      /* @__PURE__ */ a3("td", { children: [
+        entry.name,
+        entry.archived && /* @__PURE__ */ a3($, { children: [
+          " ",
+          /* @__PURE__ */ a3("span", { class: "trek-badge", children: t3("closet.archived") })
+        ] }),
+        entry.owner && /* @__PURE__ */ a3($, { children: [
+          " ",
+          /* @__PURE__ */ a3("span", { class: "trek-badge", title: t3("list.ownedByOther", { name: entry.owner.name }), children: entry.owner.name })
+        ] }),
+        (entry.manufacturer || entry.product) && /* @__PURE__ */ a3("div", { class: "trek-muted", children: [entry.manufacturer, entry.product].filter(Boolean).join(" / ") })
+      ] }),
+      /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(
+        "input",
+        {
+          type: "number",
+          class: "trek-input",
+          style: "width:5em",
+          min: 1,
+          max: MAX_QUANTITY2,
+          "aria-label": `${t3("list.quantity")}: ${entry.name}`,
+          value: quantity,
+          disabled: !canEdit,
+          onInput: (e3) => setQuantity(e3.currentTarget.value),
+          onChange: (e3) => commitQuantity(e3.currentTarget.value),
+          onBlur: (e3) => commitQuantity(e3.currentTarget.value)
+        }
+      ) }),
+      /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+        /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "trek-btn trek-btn--ghost",
+            "aria-label": t3("list.wornLess"),
+            disabled: !canEdit || entry.wornQuantity <= 0,
+            onClick: () => onUpdate(entry, { wornQuantity: entry.wornQuantity - 1 }),
+            children: "\u2212"
+          }
+        ),
+        /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: `trek-btn ${entry.wornQuantity > 0 ? "trek-btn--secondary" : "trek-btn--ghost"}`,
+            "aria-label": t3("list.worn", { count: entry.wornQuantity }),
+            "aria-pressed": entry.wornQuantity > 0,
+            disabled: !canEdit,
+            onClick: wornToggle,
+            children: entry.wornQuantity
+          }
+        ),
+        /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "trek-btn trek-btn--ghost",
+            "aria-label": t3("list.wornMore"),
+            disabled: !canEdit || entry.wornQuantity >= entry.quantity,
+            onClick: () => onUpdate(entry, { wornQuantity: entry.wornQuantity + 1 }),
+            children: "+"
+          }
+        )
+      ] }) }),
+      /* @__PURE__ */ a3("td", { children: weight(entry.lineWeightCg, ctx.format) }),
+      /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(UnitPrice, { price: entry.price, ctx }) }),
+      canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(
+        "button",
+        {
+          type: "button",
+          class: "trek-btn trek-btn--ghost",
+          "aria-label": `${t3("list.remove")}: ${entry.name}`,
+          onClick: () => onRemove(entry),
+          children: "\u2715"
+        }
+      ) })
+    ] });
+  }
+  function Group({ group, ctx, canEdit, onUpdate, onRemove }) {
+    return /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
+      /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: group.name ?? t3("list.uncategorized") }),
+      /* @__PURE__ */ a3("table", { class: "trek-table", style: "width:100%", children: [
+        /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.name") }),
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.quantity") }),
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.worn") }),
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.weight") }),
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.price") }),
+          canEdit && /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.actions") })
+        ] }) }),
+        /* @__PURE__ */ a3("tbody", { children: group.entries.map((entry) => /* @__PURE__ */ a3(
+          EntryRow,
+          {
+            entry,
+            ctx,
+            canEdit,
+            onUpdate,
+            onRemove
+          },
+          entry.itemId
+        )) }),
+        /* @__PURE__ */ a3("tfoot", { children: /* @__PURE__ */ a3("tr", { children: [
+          /* @__PURE__ */ a3("td", { colSpan: 3 }),
+          /* @__PURE__ */ a3("td", { children: weight(group.weightCg, ctx.format) }),
+          /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
+          canEdit && /* @__PURE__ */ a3("td", {})
+        ] }) })
+      ] })
+    ] });
+  }
+  function ListView({ ctx, listId, go }) {
+    const [view, setView] = s2(null);
+    const [error, setError] = s2("");
+    const [name, setName] = s2("");
+    const [importing, setImporting] = s2(false);
+    const load = F2(async () => {
+      try {
+        const next = await call("getListView", { listId });
+        setView(next);
+        setName(next.name);
+      } catch (err) {
+        setError(errorMessage3(err));
+      }
+    }, [listId]);
+    y2(() => {
+      void load();
+    }, [load]);
+    const run = async (action) => {
+      setError("");
+      try {
+        await action();
+        await load();
+      } catch (err) {
+        setError(errorMessage3(err));
+      }
+    };
+    const update = (entry, patch) => run(() => call("updateEntry", { listId, itemId: entry.itemId, ...patch }));
+    const remove = (entry) => run(() => call("removeEntry", { listId, itemId: entry.itemId }));
+    const rename = () => {
+      const next = name.trim();
+      if (view && next && next !== view.name) void run(() => call("updateList", { id: listId, name: next }));
+    };
+    const deleteList = async () => {
+      if (!view) return;
+      setError("");
+      try {
+        const usage = await call("listUsage", { listId });
+        const lines = [t3("list.deleteMessage", { name: view.name })];
+        if (usage.visibleTrips.length > 0) {
+          lines.push(t3("list.deleteTrips"));
+          for (const trip of usage.visibleTrips) {
+            lines.push(`- ${t3("list.deleteTripLine", { title: trip.title, members: trip.members.join(", ") })}`);
+          }
+        }
+        if (usage.otherTripCount > 0) lines.push(t3("list.deleteOthers", { count: usage.otherTripCount }));
+        const ok = await trek.confirm({
+          message: lines.join("\n"),
+          confirmLabel: t3("common.delete"),
+          cancelLabel: t3("common.cancel"),
+          danger: true
+        });
+        if (!ok) return;
+        await call("deleteList", { listId });
+        go({ view: "lists" });
+      } catch (err) {
+        setError(err.code === "forbidden" ? t3("list.deleteForbidden") : errorMessage3(err));
+      }
+    };
+    if (!view) {
+      return error ? /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") });
+    }
+    const { canEdit, isOwner, totals } = view;
+    const shareState = isOwner ? t3("list.owned") : t3(canEdit ? "list.sharedEdit" : "list.sharedRead", { name: view.ownerName });
+    return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
+      /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
+        /* @__PURE__ */ a3("h1", { class: "trek-title", children: view.name }),
+        /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
+        view.description && /* @__PURE__ */ a3("p", { children: view.description }),
+        /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+          canEdit && /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "trek-btn trek-btn--primary",
+              onClick: () => go({ view: "closet", target: listId }),
+              children: t3("list.fromCloset")
+            }
+          ),
+          isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => go({ view: "shares", id: listId }), children: t3("list.share") }),
+          canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => setImporting(!importing), children: t3("list.import") }),
+          isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => void deleteList(), children: t3("list.delete") })
+        ] }),
+        isOwner && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+          /* @__PURE__ */ a3(
+            "input",
+            {
+              class: "trek-input",
+              "aria-label": t3("list.rename"),
+              maxLength: 200,
+              value: name,
+              onInput: (e3) => setName(e3.currentTarget.value),
+              onKeyDown: (e3) => e3.key === "Enter" && rename()
+            }
+          ),
+          /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: rename, children: t3("list.rename") })
+        ] })
+      ] }),
+      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
+      importing && /* @__PURE__ */ a3(ImportDialog, { ctx, target: { kind: "list", listId }, onDone: () => void load() }),
+      view.groups.length === 0 && /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("list.empty") }),
+      view.groups.map((group) => /* @__PURE__ */ a3(
+        Group,
+        {
+          group,
+          ctx,
+          canEdit,
+          onUpdate: update,
+          onRemove: remove
+        },
+        group.name ?? ""
+      )),
+      /* @__PURE__ */ a3("footer", { class: "trek-glass trek-stack", style: "padding:12px", "data-testid": "list-totals", children: [
+        /* @__PURE__ */ a3("div", { children: [
+          t3("list.total"),
+          ": ",
+          weight(totals.weightCg, ctx.format)
+        ] }),
+        /* @__PURE__ */ a3("div", { children: [
+          t3("list.wornWeight"),
+          ": ",
+          weight(totals.wornCg, ctx.format)
+        ] }),
+        /* @__PURE__ */ a3("div", { children: [
+          t3("list.packWeight"),
+          ": ",
+          weight(totals.packCg, ctx.format)
+        ] }),
+        /* @__PURE__ */ a3("div", { children: [
+          t3("list.totalPrice"),
+          ": ",
+          /* @__PURE__ */ a3(Totals, { totals: totals.price, ctx })
+        ] })
+      ] })
+    ] });
+  }
+  var MAX_QUANTITY2, errorMessage3;
+  var init_ListView = __esm({
+    "src/client/views/ListView.tsx"() {
+      "use strict";
+      init_hooks();
+      init_api();
+      init_format();
+      init_i18n();
+      init_ImportDialog();
+      init_jsxRuntime();
+      MAX_QUANTITY2 = 1e3;
+      errorMessage3 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
+    }
+  });
+
   // src/client/app.tsx
   function parseNav(value) {
     const v3 = value;
     if (!v3 || !VIEWS.includes(v3.view)) return DEFAULT_NAV;
-    return typeof v3.id === "string" ? { view: v3.view, id: v3.id } : { view: v3.view };
+    const nav = { view: v3.view };
+    if (typeof v3.id === "string") nav.id = v3.id;
+    const target = value.target;
+    if (nav.view === "closet" && typeof target === "string") nav.target = target;
+    return nav;
   }
   function viewTitle(nav) {
     if (nav.view === "closet" && nav.id === SHARED_CLOSETS) return t3("view.sharedClosets");
@@ -1406,8 +2608,19 @@
   }
   function Content({ nav, ctx, go }) {
     if (nav.view === "closet") {
-      return /* @__PURE__ */ a3(ClosetView, { ctx, closetId: nav.id, onOpen: (id) => go({ view: "closet", id }) }, nav.id ?? "own");
+      return /* @__PURE__ */ a3(
+        ClosetView,
+        {
+          ctx,
+          closetId: nav.id,
+          targetListId: nav.target,
+          onOpen: (id) => go({ view: "closet", id })
+        },
+        `${nav.id ?? "own"}:${nav.target ?? ""}`
+      );
     }
+    if (nav.view === "lists") return /* @__PURE__ */ a3(ListsView, { onOpen: (id) => go({ view: "list", id }) });
+    if (nav.view === "list" && nav.id) return /* @__PURE__ */ a3(ListView, { ctx, listId: nav.id, go }, nav.id);
     return /* @__PURE__ */ a3("h1", { class: "trek-title", children: viewTitle(nav) });
   }
   function App() {
@@ -1449,6 +2662,8 @@
       init_context();
       init_i18n();
       init_ClosetView();
+      init_ListsView();
+      init_ListView();
       init_jsxRuntime();
       VIEWS = ["lists", "list", "closet", "shares", "redeem"];
       DEFAULT_NAV = { view: "lists" };
@@ -1462,7 +2677,7 @@
         { label: "nav.shares", nav: { view: "shares" } },
         { label: "nav.redeem", nav: { view: "redeem" } }
       ];
-      same = (a4, b) => a4.view === b.view && a4.id === b.id;
+      same = (a4, b) => a4.view === b.view && a4.id === b.id && a4.target === b.target;
     }
   });
 
@@ -1477,6 +2692,16 @@
   });
   require_main();
 })();
+/*! Bundled license information:
+
+papaparse/papaparse.min.js:
+  (* @license
+  Papa Parse
+  v5.7.1
+  https://github.com/mholt/PapaParse
+  License: MIT
+  *)
+*/
 </script>
 </body>
 </html>

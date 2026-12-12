@@ -6,6 +6,7 @@ import type { CategoryDto, ClosetSummary, ItemDto, SaveItemInput } from '../../s
 import type { ListSummary } from '../../server/lists/listService';
 import { CategoryManager } from './closet/CategoryManager';
 import { ItemTable } from './closet/ItemTable';
+import { ImportDialog } from './ImportDialog';
 import { ItemForm } from './ItemForm';
 
 const PAGE_SIZE = 200;
@@ -21,6 +22,8 @@ interface Props {
   ctx: TrekContext;
   /** `undefined` is the viewer's own closet, `'shared'` the closets shared with the viewer. */
   closetId?: string;
+  /** List preselected as target ("+ from closet" in the list view). */
+  targetListId?: string;
   onOpen(closetId: string): void;
 }
 
@@ -44,7 +47,7 @@ function SharedClosets({ closets, onOpen }: { closets: ClosetSummary[]; onOpen(i
   );
 }
 
-export function ClosetView({ ctx, closetId, onOpen }: Props) {
+export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, onOpen }: Props) {
   const [closets, setClosets] = useState<ClosetSummary[] | null>(null);
   const [lists, setLists] = useState<ListSummary[]>([]);
   const [data, setData] = useState<ClosetData | null>(null);
@@ -53,7 +56,8 @@ export function ClosetView({ ctx, closetId, onOpen }: Props) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [showArchived, setShowArchived] = useState(false);
-  const [targetListId, setTargetListId] = useState('');
+  const [targetListId, setTargetListId] = useState(initialTargetListId ?? '');
+  const [importing, setImporting] = useState(false);
   const [form, setForm] = useState<{ item?: ItemDto } | null>(null);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -177,6 +181,11 @@ export function ClosetView({ ctx, closetId, onOpen }: Props) {
             {t('closet.addItem')}
           </button>
         )}
+        {isOwn && canEdit && (
+          <button type="button" class="trek-btn trek-btn--secondary" onClick={() => setImporting(!importing)}>
+            {t('list.import')}
+          </button>
+        )}
         <input
           type="search"
           class="trek-input"
@@ -210,6 +219,8 @@ export function ClosetView({ ctx, closetId, onOpen }: Props) {
           ))}
         </select>
       </div>
+
+      {importing && <ImportDialog ctx={ctx} target={{ kind: 'closet' }} onDone={() => void load()} />}
 
       {form && (
         <section class="trek-glass" style="padding:12px">

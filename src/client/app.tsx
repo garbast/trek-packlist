@@ -3,11 +3,15 @@ import { setCurrency } from './api';
 import { normalizeContext, type TrekContext } from './context';
 import { setLanguage, t, type MessageKey } from './i18n';
 import { ClosetView } from './views/ClosetView';
+import { ListsView } from './views/ListsView';
+import { ListView } from './views/ListView';
 
 export type NavView = 'lists' | 'list' | 'closet' | 'shares' | 'redeem';
 export interface Nav {
   view: NavView;
   id?: string;
+  /** Closet view only: the list preselected as target for "+ from closet". */
+  target?: string;
 }
 
 const VIEWS: readonly NavView[] = ['lists', 'list', 'closet', 'shares', 'redeem'];
@@ -18,7 +22,11 @@ export const SHARED_CLOSETS = 'shared';
 export function parseNav(value: unknown): Nav {
   const v = value as { view?: unknown; id?: unknown } | null;
   if (!v || !VIEWS.includes(v.view as NavView)) return DEFAULT_NAV;
-  return typeof v.id === 'string' ? { view: v.view as NavView, id: v.id } : { view: v.view as NavView };
+  const nav: Nav = { view: v.view as NavView };
+  if (typeof v.id === 'string') nav.id = v.id;
+  const target = (value as { target?: unknown }).target;
+  if (nav.view === 'closet' && typeof target === 'string') nav.target = target;
+  return nav;
 }
 
 function viewTitle(nav: Nav): string {
@@ -41,7 +49,7 @@ const OTHER: Entry[] = [
   { label: 'nav.redeem', nav: { view: 'redeem' } },
 ];
 
-const same = (a: Nav, b: Nav) => a.view === b.view && a.id === b.id;
+const same = (a: Nav, b: Nav) => a.view === b.view && a.id === b.id && a.target === b.target;
 
 function Sidebar({ nav, go }: { nav: Nav; go: (next: Nav) => void }) {
   const link = (entry: Entry) => {
@@ -68,11 +76,21 @@ function Sidebar({ nav, go }: { nav: Nav; go: (next: Nav) => void }) {
   );
 }
 
-// Tasks 17-18 replace the remaining placeholders with the real views.
+// Task 18 replaces the remaining placeholders with the real views.
 function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav) => void }) {
   if (nav.view === 'closet') {
-    return <ClosetView key={nav.id ?? 'own'} ctx={ctx} closetId={nav.id} onOpen={(id) => go({ view: 'closet', id })} />;
+    return (
+      <ClosetView
+        key={`${nav.id ?? 'own'}:${nav.target ?? ''}`}
+        ctx={ctx}
+        closetId={nav.id}
+        targetListId={nav.target}
+        onOpen={(id) => go({ view: 'closet', id })}
+      />
+    );
   }
+  if (nav.view === 'lists') return <ListsView onOpen={(id) => go({ view: 'list', id })} />;
+  if (nav.view === 'list' && nav.id) return <ListView key={nav.id} ctx={ctx} listId={nav.id} go={go} />;
   return <h1 class="trek-title">{viewTitle(nav)}</h1>;
 }
 

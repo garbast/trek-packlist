@@ -1,0 +1,359 @@
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import type { Nav } from '../app';
+import { call } from '../api';
+import type { TrekContext } from '../context';
+import { money, weight } from '../format';
+import { t } from '../i18n';
+import type { ListUsage } from '../../server/lists/listService';
+import type { CategoryGroup, EntryView, ListView as ListViewModel, PriceTotals } from '../../shared/types';
+import { ImportDialog } from './ImportDialog';
+
+const MAX_QUANTITY = 1000;
+
+interface Props {
+  ctx: TrekContext;
+  listId: string;
+  go(next: Nav): void;
+}
+
+const errorMessage = (err: unknown): string =>
+  (err as { code?: string }).code === 'forbidden' ? t('error.forbidden') : (err as Error).message;
+
+function Totals({ totals, ctx }: { totals: PriceTotals; ctx: TrekContext }) {
+  const lines = totals.converted ? [totals.converted] : totals.perCurrency;
+  return (
+    <>
+      {lines.map((m) => (
+        <div key={m.currency}>{money(m.cents, m.currency, ctx.format)}</div>
+      ))}
+    </>
+  );
+}
+
+function UnitPrice({ price, ctx }: { price: EntryView['price']; ctx: TrekContext }) {
+  if (!price) return null;
+  const original = money(price.original.cents, price.original.currency, ctx.format);
+  if (!price.converted) return <span title={original}>{original}</span>;
+  return <span title={original}>{money(price.converted.cents, price.converted.currency, ctx.format)}</span>;
+}
+
+interface RowProps {
+  entry: EntryView;
+  ctx: TrekContext;
+  canEdit: boolean;
+  onUpdate(entry: EntryView, patch: { quantity?: number; wornQuantity?: number }): void;
+  onRemove(entry: EntryView): void;
+}
+
+function EntryRow({ entry, ctx, canEdit, onUpdate, onRemove }: RowProps) {
+  const [quantity, setQuantity] = useState(String(entry.quantity));
+  useEffect(() => setQuantity(String(entry.quantity)), [entry.quantity]);
+
+  const commitQuantity = (raw: string) => {
+    const next = Math.round(Number(raw));
+    if (!Number.isFinite(next) || next < 1 || next > MAX_QUANTITY) return setQuantity(String(entry.quantity));
+    if (next !== entry.quantity) onUpdate(entry, { quantity: next });
+  };
+  const wornToggle = () => {
+    const simple = entry.quantity === 1 || entry.wornQuantity <= 1;
+    onUpdate(entry, { wornQuantity: simple ? (entry.wornQuantity === 0 ? 1 : 0) : 0 });
+  };
+
+  return (
+    <tr style={entry.archived ? 'opacity:0.6' : undefined}>
+      <td>
+        {entry.name}
+        {entry.archived && (
+          <>
+            {' '}
+            <span class="trek-badge">{t('closet.archived')}</span>
+          </>
+        )}
+        {entry.owner && (
+          <>
+            {' '}
+            <span class="trek-badge" title={t('list.ownedByOther', { name: entry.owner.name })}>
+              {entry.owner.name}
+            </span>
+          </>
+        )}
+        {(entry.manufacturer || entry.product) && (
+          <div class="trek-muted">{[entry.manufacturer, entry.product].filter(Boolean).join(' / ')}</div>
+        )}
+      </td>
+      <td>
+        <input
+          type="number"
+          class="trek-input"
+          style="width:5em"
+          min={1}
+          max={MAX_QUANTITY}
+          aria-label={`${t('list.quantity')}: ${entry.name}`}
+          value={quantity}
+          disabled={!canEdit}
+          onInput={(e) => setQuantity(e.currentTarget.value)}
+          onChange={(e) => commitQuantity(e.currentTarget.value)}
+          onBlur={(e) => commitQuantity(e.currentTarget.value)}
+        />
+      </td>
+      <td>
+        <div class="trek-cluster">
+          <button
+            type="button"
+            class="trek-btn trek-btn--ghost"
+            aria-label={t('list.wornLess')}
+            disabled={!canEdit || entry.wornQuantity <= 0}
+            onClick={() => onUpdate(entry, { wornQuantity: entry.wornQuantity - 1 })}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            class={`trek-btn ${entry.wornQuantity > 0 ? 'trek-btn--secondary' : 'trek-btn--ghost'}`}
+            aria-label={t('list.worn', { count: entry.wornQuantity })}
+            aria-pressed={entry.wornQuantity > 0}
+            disabled={!canEdit}
+            onClick={wornToggle}
+          >
+            {entry.wornQuantity}
+          </button>
+          <button
+            type="button"
+            class="trek-btn trek-btn--ghost"
+            aria-label={t('list.wornMore')}
+            disabled={!canEdit || entry.wornQuantity >= entry.quantity}
+            onClick={() => onUpdate(entry, { wornQuantity: entry.wornQuantity + 1 })}
+          >
+            +
+          </button>
+        </div>
+      </td>
+      <td>{weight(entry.lineWeightCg, ctx.format)}</td>
+      <td>
+        <UnitPrice price={entry.price} ctx={ctx} />
+      </td>
+      {canEdit && (
+        <td>
+          <button
+            type="button"
+            class="trek-btn trek-btn--ghost"
+            aria-label={`${t('list.remove')}: ${entry.name}`}
+            onClick={() => onRemove(entry)}
+          >
+            ✕
+          </button>
+        </td>
+      )}
+    </tr>
+  );
+}
+
+function Group({ group, ctx, canEdit, onUpdate, onRemove }: Omit<RowProps, 'entry'> & { group: CategoryGroup }) {
+  return (
+    <section class="trek-stack">
+      <h2 class="trek-subtitle">{group.name ?? t('list.uncategorized')}</h2>
+      <table class="trek-table" style="width:100%">
+        <thead>
+          <tr>
+            <th scope="col">{t('list.col.name')}</th>
+            <th scope="col">{t('list.col.quantity')}</th>
+            <th scope="col">{t('list.col.worn')}</th>
+            <th scope="col">{t('list.col.weight')}</th>
+            <th scope="col">{t('list.col.price')}</th>
+            {canEdit && <th scope="col">{t('list.col.actions')}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {group.entries.map((entry) => (
+            <EntryRow
+              key={entry.itemId}
+              entry={entry}
+              ctx={ctx}
+              canEdit={canEdit}
+              onUpdate={onUpdate}
+              onRemove={onRemove}
+            />
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={3} />
+            <td>{weight(group.weightCg, ctx.format)}</td>
+            <td>
+              <Totals totals={group.price} ctx={ctx} />
+            </td>
+            {canEdit && <td />}
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  );
+}
+
+export function ListView({ ctx, listId, go }: Props) {
+  const [view, setView] = useState<ListViewModel | null>(null);
+  const [error, setError] = useState('');
+  const [name, setName] = useState('');
+  const [importing, setImporting] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await call<ListViewModel>('getListView', { listId });
+      setView(next);
+      setName(next.name);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }, [listId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const run = async (action: () => Promise<unknown>) => {
+    setError('');
+    try {
+      await action();
+      await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  const update = (entry: EntryView, patch: { quantity?: number; wornQuantity?: number }) =>
+    run(() => call('updateEntry', { listId, itemId: entry.itemId, ...patch }));
+  const remove = (entry: EntryView) => run(() => call('removeEntry', { listId, itemId: entry.itemId }));
+
+  const rename = () => {
+    const next = name.trim();
+    if (view && next && next !== view.name) void run(() => call('updateList', { id: listId, name: next }));
+  };
+
+  const deleteList = async () => {
+    if (!view) return;
+    setError('');
+    try {
+      const usage = await call<ListUsage>('listUsage', { listId });
+      const lines = [t('list.deleteMessage', { name: view.name })];
+      if (usage.visibleTrips.length > 0) {
+        lines.push(t('list.deleteTrips'));
+        for (const trip of usage.visibleTrips) {
+          lines.push(`- ${t('list.deleteTripLine', { title: trip.title, members: trip.members.join(', ') })}`);
+        }
+      }
+      if (usage.otherTripCount > 0) lines.push(t('list.deleteOthers', { count: usage.otherTripCount }));
+      const ok = await trek.confirm({
+        message: lines.join('\n'),
+        confirmLabel: t('common.delete'),
+        cancelLabel: t('common.cancel'),
+        danger: true,
+      });
+      if (!ok) return;
+      await call('deleteList', { listId });
+      go({ view: 'lists' });
+    } catch (err) {
+      setError((err as { code?: string }).code === 'forbidden' ? t('list.deleteForbidden') : errorMessage(err));
+    }
+  };
+
+  if (!view) {
+    return error ? (
+      <p class="trek-error" role="alert">
+        {error}
+      </p>
+    ) : (
+      <p class="trek-muted">{t('common.loading')}</p>
+    );
+  }
+
+  const { canEdit, isOwner, totals } = view;
+  const shareState = isOwner
+    ? t('list.owned')
+    : t(canEdit ? 'list.sharedEdit' : 'list.sharedRead', { name: view.ownerName });
+
+  return (
+    <div class="trek-stack">
+      <header class="trek-stack">
+        <h1 class="trek-title">{view.name}</h1>
+        <p class="trek-muted">{shareState}</p>
+        {view.description && <p>{view.description}</p>}
+        <div class="trek-cluster">
+          {canEdit && (
+            <button
+              type="button"
+              class="trek-btn trek-btn--primary"
+              onClick={() => go({ view: 'closet', target: listId })}
+            >
+              {t('list.fromCloset')}
+            </button>
+          )}
+          {isOwner && (
+            <button type="button" class="trek-btn trek-btn--secondary" onClick={() => go({ view: 'shares', id: listId })}>
+              {t('list.share')}
+            </button>
+          )}
+          {canEdit && (
+            <button type="button" class="trek-btn trek-btn--secondary" onClick={() => setImporting(!importing)}>
+              {t('list.import')}
+            </button>
+          )}
+          {isOwner && (
+            <button type="button" class="trek-btn trek-btn--ghost" onClick={() => void deleteList()}>
+              {t('list.delete')}
+            </button>
+          )}
+        </div>
+        {isOwner && (
+          <div class="trek-cluster">
+            <input
+              class="trek-input"
+              aria-label={t('list.rename')}
+              maxLength={200}
+              value={name}
+              onInput={(e) => setName(e.currentTarget.value)}
+              onKeyDown={(e) => e.key === 'Enter' && rename()}
+            />
+            <button type="button" class="trek-btn trek-btn--ghost" onClick={rename}>
+              {t('list.rename')}
+            </button>
+          </div>
+        )}
+      </header>
+
+      {error && (
+        <p class="trek-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {importing && <ImportDialog ctx={ctx} target={{ kind: 'list', listId }} onDone={() => void load()} />}
+
+      {view.groups.length === 0 && <p class="trek-muted">{t('list.empty')}</p>}
+      {view.groups.map((group) => (
+        <Group
+          key={group.name ?? ''}
+          group={group}
+          ctx={ctx}
+          canEdit={canEdit}
+          onUpdate={update}
+          onRemove={remove}
+        />
+      ))}
+
+      <footer class="trek-glass trek-stack" style="padding:12px" data-testid="list-totals">
+        <div>
+          {t('list.total')}: {weight(totals.weightCg, ctx.format)}
+        </div>
+        <div>
+          {t('list.wornWeight')}: {weight(totals.wornCg, ctx.format)}
+        </div>
+        <div>
+          {t('list.packWeight')}: {weight(totals.packCg, ctx.format)}
+        </div>
+        <div>
+          {t('list.totalPrice')}: <Totals totals={totals.price} ctx={ctx} />
+        </div>
+      </footer>
+    </div>
+  );
+}
