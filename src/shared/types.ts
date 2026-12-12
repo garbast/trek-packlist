@@ -43,3 +43,39 @@ export interface ListView {
   groups: CategoryGroup[];
   totals: { weightCg: number; wornCg: number; packCg: number; price: PriceTotals };
 }
+
+export interface BridgeAuth {
+  secret: string;
+  userId: number;
+  currency: string;
+}
+
+export interface MemberOverview {
+  userId: number;
+  name: string;
+  assignment: { listId: string; listName: string; available: boolean } | null;
+  progress: { packed: number; total: number } | null;
+}
+
+export interface PackViewResult {
+  memberId: number;
+  memberName: string;
+  canTick: boolean;
+  canChange: boolean;
+  state: 'none' | 'unavailable' | 'ok';
+  list: ListView | null;
+  packedItemIds: string[];
+}
+
+export interface ExportApi {
+  tripOverview(a: BridgeAuth & { tripId: number }): Promise<{ members: MemberOverview[] }>;
+  packView(a: BridgeAuth & { tripId: number; memberId: number }): Promise<PackViewResult>;
+  assignableLists(a: BridgeAuth): Promise<Array<{ id: string; name: string; ownerName: string }>>;
+  assignList(a: BridgeAuth & { tripId: number; listId: string }): Promise<{ ok: true }>;
+  setPacked(a: BridgeAuth & { tripId: number; itemId: string; packed: boolean }): Promise<{ ok: true }>;
+}
+
+export type BridgeError = {
+  error: 'bridge_not_configured' | 'bridge_secret_mismatch' | 'forbidden' | 'not_found' | 'bad_request';
+  message: string;
+};

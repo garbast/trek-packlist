@@ -185,20 +185,20 @@ var SqlFragment = class _SqlFragment {
   render(dialect) {
     const args = [];
     const walk = (f) => {
-      let text2 = f.strings[0] ?? "";
+      let text3 = f.strings[0] ?? "";
       f.values.forEach((value, i) => {
         if (value instanceof _SqlFragment) {
-          text2 += walk(value);
+          text3 += walk(value);
         } else {
           args.push(value);
-          text2 += dialect === "postgres" ? `$${args.length}` : "?";
+          text3 += dialect === "postgres" ? `$${args.length}` : "?";
         }
-        text2 += f.strings[i + 1] ?? "";
+        text3 += f.strings[i + 1] ?? "";
       });
-      return text2;
+      return text3;
     };
-    const text = walk(this);
-    return { text, args };
+    const text2 = walk(this);
+    return { text: text2, args };
   }
 };
 function sql(strings, ...values) {
@@ -223,15 +223,15 @@ var Db = class _Db {
     return new _Db(ctxDb, await ctxDb.engine());
   }
   async all(f) {
-    const { text, args } = f.render(this.dialect);
-    return this.ctxDb.query(text, ...args);
+    const { text: text2, args } = f.render(this.dialect);
+    return this.ctxDb.query(text2, ...args);
   }
   async one(f) {
     return (await this.all(f))[0] ?? null;
   }
   async run(f) {
-    const { text, args } = f.render(this.dialect);
-    return (await this.ctxDb.exec(text, ...args)).changes;
+    const { text: text2, args } = f.render(this.dialect);
+    return (await this.ctxDb.exec(text2, ...args)).changes;
   }
   async tx(fs) {
     if (fs.length > MAX_TX_STATEMENTS) {
@@ -240,13 +240,13 @@ var Db = class _Db {
     if (fs.length === 0) return;
     await this.ctxDb.tx(
       fs.map((f) => {
-        const { text, args } = f.render(this.dialect);
-        return { sql: text, args };
+        const { text: text2, args } = f.render(this.dialect);
+        return { sql: text2, args };
       })
     );
   }
-  async migrate(id4, f) {
-    await this.ctxDb.migrate(id4, f[this.dialect]);
+  async migrate(id5, f) {
+    await this.ctxDb.migrate(id5, f[this.dialect]);
   }
 };
 
@@ -290,7 +290,7 @@ async function displayNames(db, ids) {
     );
     for (const r of rows) names.set(Number(r.user_id), r.display_name ?? r.username);
   }
-  return new Map(ids.map((id4) => [id4, names.get(id4) ?? `#${id4}`]));
+  return new Map(ids.map((id5) => [id5, names.get(id5) ?? `#${id5}`]));
 }
 
 // src/server/http/ops.ts
@@ -3951,15 +3951,15 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     const syms = normalized.symbolKeys;
     const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
     const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
-    const prefixStr = (id4, k) => `
-          let ${id4}_ab = false;
-          for (let i = 0; i < ${id4}.issues.length; i++) {
-            const iss = ${id4}.issues[i];
+    const prefixStr = (id5, k) => `
+          let ${id5}_ab = false;
+          for (let i = 0; i < ${id5}.issues.length; i++) {
+            const iss = ${id5}.issues[i];
             iss.path = iss.path ? [${k}, ...iss.path] : [${k}];
             payload.issues.push(iss);
-            if (iss.continue !== true) ${id4}_ab = true;
+            if (iss.continue !== true) ${id5}_ab = true;
           }
-          if (${id4}_ab && ctx && ctx.abortEarly) {
+          if (${id5}_ab && ctx && ctx.abortEarly) {
             payload.value = newResult;
             return payload;
           }`;
@@ -3973,34 +3973,34 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     for (const key of normalized.allKeys) {
       if (key === "__proto__")
         continue;
-      const id4 = ids[key];
+      const id5 = ids[key];
       const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
       const isPresent = `${k} in input`;
       const schema = shape[key];
       const optin = schema?._zod?.optin;
       const isOptionalIn = optin !== void 0;
       const isOptionalOut = schema?._zod?.optout === "optional";
-      doc.write(`const ${id4} = ${parseStr(k)};`);
+      doc.write(`const ${id5} = ${parseStr(k)};`);
       if (isOptionalIn && isOptionalOut) {
-        const assign = optin === "optional" ? `${id4}_present` : `${id4}.value !== undefined || ${id4}_present`;
+        const assign = optin === "optional" ? `${id5}_present` : `${id5}.value !== undefined || ${id5}_present`;
         doc.write(`
-        const ${id4}_present = ${isPresent};
-        if (!${id4}.issues.length || ${id4}_present) {
-          if (${id4}.issues.length) {${prefixStr(id4, k)}
+        const ${id5}_present = ${isPresent};
+        if (!${id5}.issues.length || ${id5}_present) {
+          if (${id5}.issues.length) {${prefixStr(id5, k)}
           }
 
           if (${assign}) {
-            newResult[${k}] = ${id4}.value;
+            newResult[${k}] = ${id5}.value;
           }
         }
 
       `);
       } else if (!isOptionalIn) {
         doc.write(`
-        const ${id4}_present = ${isPresent};
-        if (${id4}.issues.length) {${prefixStr(id4, k)}
+        const ${id5}_present = ${isPresent};
+        if (${id5}.issues.length) {${prefixStr(id5, k)}
         }
-        if (!${id4}_present && !${id4}.issues.length) {
+        if (!${id5}_present && !${id5}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -4013,22 +4013,22 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
           }
         }
 
-        if (${id4}_present) {
-          newResult[${k}] = ${id4}.value;
+        if (${id5}_present) {
+          newResult[${k}] = ${id5}.value;
         }
 
       `);
       } else {
         doc.write(`
-        if (${id4}.issues.length) {${prefixStr(id4, k)}
+        if (${id5}.issues.length) {${prefixStr(id5, k)}
         }
       `);
         if (optin === "defaulted") {
-          doc.write(`newResult[${k}] = ${id4}.value;`);
+          doc.write(`newResult[${k}] = ${id5}.value;`);
         } else {
           doc.write(`
-        if (${id4}.value !== undefined || ${isPresent}) {
-          newResult[${k}] = ${id4}.value;
+        if (${id5}.value !== undefined || ${isPresent}) {
+          newResult[${k}] = ${id5}.value;
         }
       `);
         }
@@ -5565,14 +5565,14 @@ var memo = {
     var _a3;
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
-      const base = inst._zod.parse;
+      const base2 = inst._zod.parse;
       const wrapped = (payload, ctx) => {
         if (ctx.direction !== "backward" && isBackEdge(ctx, payload.value))
           throw new $ZodCyclicError();
-        return base(payload, ctx);
+        return base2(payload, ctx);
       };
       inst._zod.parse = wrapped;
-      if (inst._zod.run === base)
+      if (inst._zod.run === base2)
         inst._zod.run = wrapped;
     });
   },
@@ -5584,15 +5584,15 @@ var memo = {
     let lastBucket;
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
-      const base = inst._zod.parse;
+      const base2 = inst._zod.parse;
       const wrapped = (payload, ctx) => {
         if (isRecursiveInst === void 0) {
           const walked = isRecursive(inst, /* @__PURE__ */ new Set(), false);
           if (walked === NONE) {
-            inst._zod.parse = base;
+            inst._zod.parse = base2;
             if (inst._zod.run === wrapped)
-              inst._zod.run = base;
-            return base(payload, ctx);
+              inst._zod.run = base2;
+            return base2(payload, ctx);
           }
           if (walked === PROVEN || rechecked)
             isRecursiveInst = true;
@@ -5601,7 +5601,7 @@ var memo = {
         }
         const input2 = payload.value;
         if (!isRef(input2))
-          return base(payload, ctx);
+          return base2(payload, ctx);
         let state = ctx[STATE];
         if (!state) {
           state = { buckets: /* @__PURE__ */ new WeakMap(), backEdges: void 0 };
@@ -5630,7 +5630,7 @@ var memo = {
         }
         handoff = bucket;
         const depth = open.length;
-        const result = base(payload, ctx);
+        const result = base2(payload, ctx);
         handoff = void 0;
         const entry = open.length > depth ? open.pop() : void 0;
         if (result instanceof Promise) {
@@ -5645,7 +5645,7 @@ var memo = {
         return result;
       };
       inst._zod.parse = wrapped;
-      if (inst._zod.run === base)
+      if (inst._zod.run === base2)
         inst._zod.run = wrapped;
     });
   }
@@ -9683,8 +9683,8 @@ function ko_default() {
 }
 
 // node_modules/zod/v4/locales/lt.js
-var capitalizeFirstCharacter = (text) => {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+var capitalizeFirstCharacter = (text2) => {
+  return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
 function getUnitTypeFromNumber(number4) {
   const abs = Math.abs(number4);
@@ -16056,26 +16056,26 @@ function extractDefs(ctx, schema) {
     return;
   const idToSchema = /* @__PURE__ */ new Map();
   for (const entry of ctx.seen.entries()) {
-    const id4 = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id4) {
-      const existing = idToSchema.get(id4);
+    const id5 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id5) {
+      const existing = idToSchema.get(id5);
       if (existing && existing !== entry[0]) {
-        throw new Error(`Duplicate schema id "${id4}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+        throw new Error(`Duplicate schema id "${id5}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
       }
-      idToSchema.set(id4, entry[0]);
+      idToSchema.set(id5, entry[0]);
     }
   }
   const makeURI = (entry) => {
     const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
     if (ctx.external) {
       const externalId = ctx.external.registry.get(entry[0])?.id;
-      const uriGenerator = ctx.external.uri ?? ((id5) => id5);
+      const uriGenerator = ctx.external.uri ?? ((id6) => id6);
       if (externalId) {
         return { ref: uriGenerator(externalId) };
       }
-      const id4 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
-      entry[1].defId = id4;
-      return { defId: id4, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id4)}` };
+      const id5 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id5;
+      return { defId: id5, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id5)}` };
     }
     const uriPrefix = `#`;
     const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
@@ -16123,8 +16123,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         continue;
       }
     }
-    const id4 = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id4) {
+    const id5 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id5) {
       extractToDef(entry);
       continue;
     }
@@ -16357,10 +16357,10 @@ function finalize(ctx, schema) {
   } else {
   }
   if (ctx.external?.uri) {
-    const id4 = ctx.external.registry.get(schema)?.id;
-    if (!id4)
+    const id5 = ctx.external.registry.get(schema)?.id;
+    if (!id5)
       throw new Error("Schema is missing an `id` property");
-    result.$id = ctx.external.uri(id4);
+    result.$id = ctx.external.uri(id5);
   }
   assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
   const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
@@ -16966,7 +16966,7 @@ function stringifyKeyNames(bySchema, json3, visited) {
   const values = json3.enum ?? (json3.const !== void 0 ? [json3.const] : void 0);
   if (!numericType && !values?.some((v) => typeof v === "number"))
     return json3;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id4, ...rest } = json3;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id5, ...rest } = json3;
   if (rest.enum)
     rest.enum = rest.enum.map((v) => typeof v === "number" ? String(v) : v);
   else if (typeof rest.const === "number")
@@ -19210,7 +19210,7 @@ function resolveRef(ref, ctx) {
   throw new Error(`Reference not found: ${ref}`);
 }
 function checkObjectGuards(objectSchema, guards) {
-  const guard = z.transform((value) => value).check((payload) => {
+  const guard2 = z.transform((value) => value).check((payload) => {
     const value = payload.value;
     if (typeof value !== "object" || value === null || Array.isArray(value))
       return;
@@ -19255,7 +19255,7 @@ function checkObjectGuards(objectSchema, guards) {
       }
     }
   });
-  return guard.pipe(objectSchema);
+  return guard2.pipe(objectSchema);
 }
 function canonicalKey(value, seen) {
   if (value === null)
@@ -19339,7 +19339,7 @@ function plural(n) {
   return n === 1 ? "element" : "elements";
 }
 function checkArrayGuards(arraySchema, guards) {
-  const guard = z.transform((value) => value).check((payload) => {
+  const guard2 = z.transform((value) => value).check((payload) => {
     const items = payload.value;
     if (!Array.isArray(items))
       return;
@@ -19389,7 +19389,7 @@ function checkArrayGuards(arraySchema, guards) {
       }
     }
   });
-  return guard.pipe(arraySchema);
+  return guard2.pipe(arraySchema);
 }
 function getTupleRest(restSchema, ctx) {
   if (restSchema === false) {
@@ -20180,7 +20180,7 @@ async function listClosets(oc) {
   ];
   return [rows[0], ...rows.slice(1).sort((a, b) => a.ownerName.localeCompare(b.ownerName) || a.id.localeCompare(b.id))];
 }
-var likePattern = (text) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+var likePattern = (text2) => `%${text2.replace(/[\\%_]/g, "\\$&")}%`;
 async function toItemDtos(oc, rows) {
   if (rows.length === 0) return [];
   const { db, actor } = oc;
@@ -20243,8 +20243,8 @@ async function getCloset(oc, input2) {
     total: Number(count?.n ?? 0)
   };
 }
-async function categoryRow(db, id4) {
-  return db.one(sql`SELECT id, closet_id, name, sort_order FROM categories WHERE id = ${id4}`);
+async function categoryRow(db, id5) {
+  return db.one(sql`SELECT id, closet_id, name, sort_order FROM categories WHERE id = ${id5}`);
 }
 async function saveCategory(oc, input2) {
   const { db, actor } = oc;
@@ -20256,14 +20256,14 @@ async function saveCategory(oc, input2) {
     sql`SELECT 1 AS one FROM categories WHERE closet_id = ${input2.closetId} AND name = ${name2} AND id <> ${input2.id ?? ""}`
   );
   if (duplicate) throw new AppError("conflict", "A category with this name already exists");
-  const id4 = input2.id ?? crypto.randomUUID();
+  const id5 = input2.id ?? crypto.randomUUID();
   try {
     if (existing) {
-      await db.run(sql`UPDATE categories SET name = ${name2} WHERE id = ${id4}`);
+      await db.run(sql`UPDATE categories SET name = ${name2} WHERE id = ${id5}`);
     } else {
       await db.run(
         sql`INSERT INTO categories (id, closet_id, name, sort_order)
-            SELECT ${id4}, ${input2.closetId}, ${name2}, coalesce(max(sort_order), -1) + 1
+            SELECT ${id5}, ${input2.closetId}, ${name2}, coalesce(max(sort_order), -1) + 1
             FROM categories WHERE closet_id = ${input2.closetId}`
       );
     }
@@ -20273,7 +20273,7 @@ async function saveCategory(oc, input2) {
     }
     throw err;
   }
-  const row = await categoryRow(db, id4);
+  const row = await categoryRow(db, id5);
   if (!row) throw new Error("category missing after save");
   return { id: row.id, name: row.name, sortOrder: Number(row.sort_order) };
 }
@@ -20284,12 +20284,12 @@ async function reorderCategories(oc, input2) {
   if (rows.length > MAX_REORDER) throw new AppError("bad_request", `Cannot reorder more than ${MAX_REORDER} categories`);
   const known = new Set(rows.map((r) => r.id));
   const given = new Set(input2.orderedIds);
-  if (given.size !== input2.orderedIds.length || given.size !== known.size || input2.orderedIds.some((id4) => !known.has(id4))) {
+  if (given.size !== input2.orderedIds.length || given.size !== known.size || input2.orderedIds.some((id5) => !known.has(id5))) {
     throw new AppError("bad_request", "orderedIds must list every category of the closet exactly once");
   }
   await db.tx(
     input2.orderedIds.map(
-      (id4, position) => sql`UPDATE categories SET sort_order = ${position} WHERE id = ${id4} AND closet_id = ${input2.closetId}`
+      (id5, position) => sql`UPDATE categories SET sort_order = ${position} WHERE id = ${id5} AND closet_id = ${input2.closetId}`
     )
   );
 }
@@ -20302,8 +20302,8 @@ async function deleteCategory(oc, input2) {
     sql`DELETE FROM categories WHERE id = ${input2.id}`
   ]);
 }
-async function loadItem(oc, id4) {
-  const row = await oc.db.one(sql`SELECT ${ITEM_COLUMNS} FROM items WHERE id = ${id4}`);
+async function loadItem(oc, id5) {
+  const row = await oc.db.one(sql`SELECT ${ITEM_COLUMNS} FROM items WHERE id = ${id5}`);
   if (!row) throw new Error("item missing after save");
   return (await toItemDtos(oc, [row]))[0];
 }
@@ -20329,7 +20329,7 @@ async function saveItem(oc, raw) {
     const existing = await db.one(sql`SELECT closet_id FROM items WHERE id = ${input2.id}`);
     assert2(existing !== null && existing.closet_id === input2.closetId, "edit item");
   }
-  const id4 = input2.id ?? crypto.randomUUID();
+  const id5 = input2.id ?? crypto.randomUUID();
   const name2 = input2.name;
   const manufacturer = blankToNull(input2.manufacturer);
   const product = blankToNull(input2.product);
@@ -20345,20 +20345,20 @@ async function saveItem(oc, raw) {
             product = ${product}, weight_cg = ${weightCg}, price_cent = ${priceCent},
             price_currency = ${priceCurrency}, url = ${url2}, description = ${description},
             updated_at = ${timestamp}
-          WHERE id = ${id4}`
+          WHERE id = ${id5}`
     );
   } else {
     await db.run(
       sql`INSERT INTO items (id, closet_id, category_id, name, manufacturer, product, weight_cg, price_cent,
             price_currency, url, description, archived, created_at, updated_at)
-          VALUES (${id4}, ${input2.closetId}, ${categoryId}, ${name2}, ${manufacturer}, ${product}, ${weightCg},
+          VALUES (${id5}, ${input2.closetId}, ${categoryId}, ${name2}, ${manufacturer}, ${product}, ${weightCg},
             ${priceCent}, ${priceCurrency}, ${url2}, ${description}, ${bool(db, false)}, ${timestamp}, ${timestamp})`
     );
   }
-  return loadItem(oc, id4);
+  return loadItem(oc, id5);
 }
-async function itemCloset(db, id4) {
-  return (await db.one(sql`SELECT closet_id FROM items WHERE id = ${id4}`))?.closet_id ?? null;
+async function itemCloset(db, id5) {
+  return (await db.one(sql`SELECT closet_id FROM items WHERE id = ${id5}`))?.closet_id ?? null;
 }
 async function setArchived(oc, input2) {
   const { db, actor, now } = oc;
@@ -20470,12 +20470,12 @@ async function myLists(oc) {
 async function createList(oc, input2) {
   const { db, actor, now } = oc;
   const data = parse3(createListSchema, input2);
-  const id4 = crypto.randomUUID();
+  const id5 = crypto.randomUUID();
   await db.run(
     sql`INSERT INTO lists (id, owner_id, name, description, created_at, updated_at)
-        VALUES (${id4}, ${actor.userId}, ${data.name}, ${data.description ?? ""}, ${now()}, ${now()})`
+        VALUES (${id5}, ${actor.userId}, ${data.name}, ${data.description ?? ""}, ${now()}, ${now()})`
   );
-  return { id: id4 };
+  return { id: id5 };
 }
 async function updateList(oc, input2) {
   const { db, actor, now } = oc;
@@ -20496,20 +20496,20 @@ async function duplicateList(oc, input2) {
   const entries = await db.all(
     sql`SELECT item_id, quantity, worn_quantity FROM list_entries WHERE list_id = ${input2.id} ORDER BY item_id`
   );
-  const id4 = crypto.randomUUID();
+  const id5 = crypto.randomUUID();
   const name2 = `${source.name}${COPY_SUFFIX}`.slice(0, MAX_NAME);
   const statements = [
     sql`INSERT INTO lists (id, owner_id, name, description, created_at, updated_at)
-        VALUES (${id4}, ${actor.userId}, ${name2}, ${source.description ?? ""}, ${now()}, ${now()})`,
+        VALUES (${id5}, ${actor.userId}, ${name2}, ${source.description ?? ""}, ${now()}, ${now()})`,
     ...entries.map(
       (e) => sql`INSERT INTO list_entries (list_id, item_id, quantity, worn_quantity, added_at)
-            VALUES (${id4}, ${e.item_id}, ${Number(e.quantity)}, ${Number(e.worn_quantity)}, ${now()})`
+            VALUES (${id5}, ${e.item_id}, ${Number(e.quantity)}, ${Number(e.worn_quantity)}, ${now()})`
     )
   ];
   for (let i = 0; i < statements.length; i += TX_CHUNK) {
     await db.tx(statements.slice(i, i + TX_CHUNK));
   }
-  return { id: id4 };
+  return { id: id5 };
 }
 async function addEntry(oc, input2) {
   const { db, actor, now } = oc;
@@ -20666,7 +20666,7 @@ async function buildListView(oc, listId, viewer, rates) {
   for (const closetId of new Set(rows.map((r) => r.closet_id))) {
     editableByCloset.set(closetId, await canEditCloset(db, viewer.userId, closetId));
   }
-  const foreignIds = rows.map((r) => Number(r.closet_owner)).filter((id4) => id4 !== ownerId);
+  const foreignIds = rows.map((r) => Number(r.closet_owner)).filter((id5) => id5 !== ownerId);
   const names = await displayNames(db, [ownerId, ...foreignIds]);
   const lines = rows.map((r) => {
     const quantity = Number(r.quantity);
@@ -20782,15 +20782,15 @@ async function createShareCode(oc, input2) {
   );
   return { code: display(plain), expiresAt };
 }
-async function resourceInfo(oc, type, id4) {
+async function resourceInfo(oc, type, id5) {
   const { db } = oc;
   if (type === "list") {
     const row2 = await db.one(
-      sql`SELECT owner_id, name FROM lists WHERE id = ${id4}`
+      sql`SELECT owner_id, name FROM lists WHERE id = ${id5}`
     );
     return row2 && { ownerId: Number(row2.owner_id), name: row2.name };
   }
-  const row = await db.one(sql`SELECT owner_id FROM closets WHERE id = ${id4}`);
+  const row = await db.one(sql`SELECT owner_id FROM closets WHERE id = ${id5}`);
   if (!row) return null;
   const ownerId = Number(row.owner_id);
   return { ownerId, name: (await displayNames(db, [ownerId])).get(ownerId) ?? "" };
@@ -20844,7 +20844,7 @@ async function listShares(oc) {
     ...outRows.map((r) => Number(r.grantee_id)),
     ...inRows.map((r) => Number(r.owner_id))
   ]);
-  const nameOf = (id4) => names.get(Number(id4)) ?? "";
+  const nameOf = (id5) => names.get(Number(id5)) ?? "";
   const outgoing = outRows.map((r) => ({
     grantId: r.id,
     resourceType: r.resource_type,
@@ -20885,10 +20885,212 @@ var sharingOps = [
 // src/server/ops/index.ts
 var ops = [...closetOps, ...listOps, ...sharingOps];
 
+// src/server/trips/bridge.ts
+var import_node_crypto2 = require("node:crypto");
+
+// src/server/trips/tripService.ts
+async function tripMembers(oc, tripId) {
+  const { ctx, db, now } = oc;
+  let ownerId;
+  let rows;
+  try {
+    const trip = await ctx.trips.getById(tripId);
+    if (!trip || typeof trip.user_id !== "number") throw new Error("trip without owner");
+    ownerId = trip.user_id;
+    rows = await ctx.trips.members(tripId);
+  } catch {
+    throw new AppError("forbidden", "not allowed: access trip");
+  }
+  for (const m of rows) {
+    await rememberUser(db, { id: m.id, username: m.username ?? "", display_name: m.display_name ?? null }, now());
+  }
+  try {
+    const owner = await ctx.users.getById(ownerId);
+    if (owner) {
+      await rememberUser(db, { id: owner.id, username: owner.username ?? "", display_name: owner.display_name ?? null }, now());
+    }
+  } catch {
+  }
+  const others = rows.filter((m) => m.id !== ownerId).map((m) => m.id);
+  const names = await displayNames(db, [ownerId, ...others]);
+  const members2 = others.map((userId) => ({ userId, name: names.get(userId) ?? `#${userId}` })).sort((a, b) => a.name.localeCompare(b.name) || a.userId - b.userId);
+  return [{ userId: ownerId, name: names.get(ownerId) ?? `#${ownerId}` }, ...members2];
+}
+async function assertTripMember(oc, tripId, userId) {
+  const members2 = await tripMembers(oc, tripId);
+  assert2(members2.some((m) => m.userId === userId), "access trip");
+  return members2;
+}
+var assignmentsOf = async (oc, tripId) => {
+  const rows = await oc.db.all(
+    sql`SELECT a.user_id AS user_id, a.list_id AS list_id, l.name AS name
+        FROM assignments a JOIN lists l ON l.id = a.list_id
+        WHERE a.trip_id = ${tripId}`
+  );
+  return new Map(rows.map((r) => [Number(r.user_id), { listId: r.list_id, listName: r.name }]));
+};
+var packedItemIds = async (oc, tripId, userId, listId) => (await oc.db.all(
+  sql`SELECT p.item_id AS item_id
+          FROM packed p JOIN list_entries e ON e.item_id = p.item_id AND e.list_id = ${listId}
+          WHERE p.trip_id = ${tripId} AND p.user_id = ${userId}
+          ORDER BY p.item_id`
+)).map((r) => r.item_id);
+async function tripOverview(oc, tripId) {
+  const members2 = await assertTripMember(oc, tripId, oc.actor.userId);
+  const assignments = await assignmentsOf(oc, tripId);
+  const out = [];
+  for (const m of members2) {
+    const a = assignments.get(m.userId);
+    if (!a) {
+      out.push({ userId: m.userId, name: m.name, assignment: null, progress: null });
+      continue;
+    }
+    const available = await canEditList(oc.db, m.userId, a.listId);
+    let progress = null;
+    if (available) {
+      const total = await oc.db.one(
+        sql`SELECT count(*) AS n FROM list_entries WHERE list_id = ${a.listId}`
+      );
+      progress = {
+        packed: (await packedItemIds(oc, tripId, m.userId, a.listId)).length,
+        total: Number(total?.n ?? 0)
+      };
+    }
+    out.push({ userId: m.userId, name: m.name, assignment: { ...a, available }, progress });
+  }
+  return { members: out };
+}
+async function packView(oc, tripId, memberId) {
+  const viewer = oc.actor.userId;
+  const members2 = await assertTripMember(oc, tripId, viewer);
+  const member = members2.find((m) => m.userId === memberId);
+  if (!member) throw new AppError("not_found", "Trip member not found");
+  const base2 = { memberId, memberName: member.name, canChange: memberId === viewer };
+  const assignment = (await assignmentsOf(oc, tripId)).get(memberId);
+  if (!assignment) {
+    return { ...base2, canTick: false, state: "none", list: null, packedItemIds: [] };
+  }
+  if (!await canEditList(oc.db, memberId, assignment.listId)) {
+    return { ...base2, canTick: false, state: "unavailable", list: null, packedItemIds: [] };
+  }
+  const rates = await RateTable.load(oc.ctx, oc.actor.currency);
+  const list = await buildListView(oc, assignment.listId, { userId: viewer, currency: oc.actor.currency }, rates);
+  return {
+    ...base2,
+    canTick: memberId === viewer,
+    state: "ok",
+    list,
+    packedItemIds: await packedItemIds(oc, tripId, memberId, assignment.listId)
+  };
+}
+async function assignList(oc, tripId, listId) {
+  const { db, actor } = oc;
+  await assertTripMember(oc, tripId, actor.userId);
+  assert2(await canEditList(db, actor.userId, listId), "use list");
+  await db.run(
+    sql`INSERT INTO assignments (trip_id, user_id, list_id) VALUES (${tripId}, ${actor.userId}, ${listId})
+        ON CONFLICT (trip_id, user_id) DO UPDATE SET list_id = excluded.list_id`
+  );
+  return { ok: true };
+}
+async function setPacked(oc, tripId, itemId, packed) {
+  const { db, actor } = oc;
+  await assertTripMember(oc, tripId, actor.userId);
+  const assignment = (await assignmentsOf(oc, tripId)).get(actor.userId);
+  assert2(assignment !== void 0, "pack without an assigned list");
+  assert2(await canEditList(db, actor.userId, assignment.listId), "use assigned list");
+  const entry = await db.one(
+    sql`SELECT 1 AS one FROM list_entries WHERE list_id = ${assignment.listId} AND item_id = ${itemId}`
+  );
+  if (entry === null) throw new AppError("bad_request", "Item is not in the assigned list");
+  await db.run(
+    packed ? sql`INSERT INTO packed (trip_id, user_id, item_id) VALUES (${tripId}, ${actor.userId}, ${itemId})
+            ON CONFLICT (trip_id, user_id, item_id) DO NOTHING` : sql`DELETE FROM packed WHERE trip_id = ${tripId} AND user_id = ${actor.userId} AND item_id = ${itemId}`
+  );
+  return { ok: true };
+}
+async function assignableLists(oc) {
+  return (await myLists(oc)).map((l) => ({ id: l.id, name: l.name, ownerName: l.ownerName }));
+}
+
+// src/server/trips/bridge.ts
+var BridgeGuardError = class extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+  code;
+};
+var digest = (value) => (0, import_node_crypto2.createHash)("sha256").update(value).digest();
+function guard(ctx, args) {
+  const configured = ctx.config.bridgeSecret;
+  if (typeof configured !== "string" || configured === "") {
+    throw new BridgeGuardError("bridge_not_configured", "Bridge secret is not configured");
+  }
+  const a = typeof args === "object" && args !== null ? args : {};
+  const secret = typeof a.secret === "string" ? a.secret : "";
+  if (!(0, import_node_crypto2.timingSafeEqual)(digest(configured), digest(secret))) {
+    throw new BridgeGuardError("bridge_secret_mismatch", "Bridge secret mismatch");
+  }
+  const userId = external_exports.number().int().positive().safeParse(a.userId);
+  if (!userId.success) throw new AppError("bad_request", "userId must be a positive integer");
+  const currency = typeof a.currency === "string" && /^[A-Z]{3}$/.test(a.currency) ? a.currency : "EUR";
+  return { secret, userId: userId.data, currency };
+}
+var id4 = external_exports.number().int().positive();
+var text = external_exports.string().min(1);
+function define(schema, run) {
+  return async (args, ctx) => {
+    try {
+      const auth = guard(ctx, args);
+      const parsed = schema.safeParse(args);
+      if (!parsed.success) {
+        throw new AppError(
+          "bad_request",
+          parsed.error.issues.map((i) => `${i.path.join(".") || "args"}: ${i.message}`).join("; ")
+        );
+      }
+      const oc = {
+        ctx,
+        db: await Db.from(ctx.db),
+        actor: { userId: auth.userId, username: "", currency: auth.currency },
+        now: Date.now
+      };
+      return await run(oc, parsed.data);
+    } catch (err) {
+      if (err instanceof BridgeGuardError) return { error: err.code, message: err.message };
+      if (err instanceof AppError) return { error: err.code === "conflict" ? "bad_request" : err.code, message: err.message };
+      ctx.log.error(`bridge export failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+      return { error: "bad_request", message: "Internal error" };
+    }
+  };
+}
+var base = { secret: external_exports.string(), userId: external_exports.number(), currency: external_exports.string().optional() };
+var bridgeExports = {
+  tripOverview: define(external_exports.object({ ...base, tripId: id4 }), (oc, a) => tripOverview(oc, a.tripId)),
+  packView: define(external_exports.object({ ...base, tripId: id4, memberId: id4 }), (oc, a) => packView(oc, a.tripId, a.memberId)),
+  assignableLists: define(external_exports.object(base), (oc) => assignableLists(oc)),
+  assignList: define(
+    external_exports.object({ ...base, tripId: id4, listId: text }),
+    (oc, a) => assignList(oc, a.tripId, a.listId)
+  ),
+  setPacked: define(
+    external_exports.object({ ...base, tripId: id4, itemId: text, packed: external_exports.boolean() }),
+    (oc, a) => setPacked(oc, a.tripId, a.itemId, a.packed)
+  )
+};
+
 // src/server/index.ts
+var import_node_crypto3 = require("node:crypto");
 var index_default = (0, import_trek_plugin_sdk.definePlugin)({
   routes: toRoutes(ops),
-  exports: {},
+  exports: bridgeExports,
+  actions: {
+    generateBridgeSecret: () => ({
+      ok: true,
+      message: `Bridge secret: ${(0, import_node_crypto3.randomBytes)(32).toString("base64url")} \u2014 paste it into both plugins.`
+    })
+  },
   async onLoad(ctx) {
     await migrate(await Db.from(ctx.db));
   }
