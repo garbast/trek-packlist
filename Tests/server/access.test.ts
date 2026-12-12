@@ -115,6 +115,28 @@ describe.each(engines())('access rules ($name)', ({ name }) => {
     expect(await canAddItemToList(s.db, WIFE, s.list, s.strangerItem)).toBe(false);
   });
 
+  it('a list grant on another list does not open that owner closet as item source', async () => {
+    const s = await setup();
+    const strangerList = await insertList(s.db, STRANGER);
+    await insertGrant(s.db, 'list', s.list, WIFE);
+    await insertGrant(s.db, 'list', strangerList, WIFE);
+    expect(await canAddItemToList(s.db, WIFE, s.list, s.strangerItem)).toBe(false);
+    expect(await canAddItemToList(s.db, WIFE, s.list, s.item)).toBe(true);
+  });
+
+  it('a closet grant on a foreign closet makes its items addable to an own list', async () => {
+    const s = await setup();
+    await insertGrant(s.db, 'closet', s.wifeCloset, OWNER);
+    expect(await canAddItemToList(s.db, OWNER, s.list, s.wifeItem)).toBe(true);
+  });
+
+  it('a pure closet grantee cannot add to the closet owner list', async () => {
+    const s = await setup();
+    await insertGrant(s.db, 'closet', s.closet, WIFE);
+    expect(await canAddItemToList(s.db, WIFE, s.list, s.wifeItem)).toBe(false);
+    expect(await canAddItemToList(s.db, WIFE, s.list, s.item)).toBe(false);
+  });
+
   it('cannot add an item from a closet the user cannot view', async () => {
     const s = await setup();
     expect(await canAddItemToList(s.db, OWNER, s.list, s.strangerItem)).toBe(false);

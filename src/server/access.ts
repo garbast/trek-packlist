@@ -51,7 +51,8 @@ export async function canAddItemToList(
         FROM items i
         JOIN closets c ON c.id = i.closet_id
         JOIN lists l ON l.id = ${listId}
-        WHERE i.id = ${itemId} AND ${listEditable(userId)} AND ${closetVisible(userId)}`,
+        WHERE i.id = ${itemId} AND ${listEditable(userId)}
+          AND (c.owner_id = l.owner_id OR ${closetEditable(userId)})`,
   );
   return row !== null && !Boolean(row.archived);
 }
