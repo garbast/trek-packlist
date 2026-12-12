@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import { displayNames } from '../actor';
-import { assert, canAddItemToList, canEditList } from '../access';
+import { assert, canAddItemToList, canEditList, isListOwner } from '../access';
 import { sql, type SqlFragment } from '../db/sql';
 import { AppError } from '../http/errors';
 import type { OpContext } from '../http/ops';
@@ -146,4 +146,58 @@ export async function removeEntry(oc: OpContext, input: EntryRef): Promise<void>
   const { listId, itemId } = parse(entryRef, input);
   assert(await canEditList(db, actor.userId, listId), 'edit list');
   await db.run(sql`DELETE FROM list_entries WHERE list_id = ${listId} AND item_id = ${itemId}`);
+}
+
+export interface ListUsage {
+  visibleTrips: Array<{ tripId: number; title: string; members: string[] }>;
+  otherTripCount: number;
+}
+
+export async function listUsage(oc: OpContext, input: { listId: string }): Promise<ListUsage> {
+  const { db, ctx, actor } = oc;
+  const { listId } = input;
+  assert(await isListOwner(db, actor.userId, listId), 'delete list');
+  const rows = await db.all<{ trip_id: number | string; user_id: number | string }>(
+    sql`SELECT trip_id, user_id FROM assignments WHERE list_id = ${listId}`,
+  );
+  const usersByTrip = new Map<number, number[]>();
+  for (const r of rows) {
+    const tripId = Number(r.trip_id);
+    usersByTrip.set(tripId, [...(usersByTrip.get(tripId) ?? []), Number(r.user_id)]);
+  }
+  const names = await displayNames(db, rows.map((r) => Number(r.user_id)));
+  const visibleTrips: ListUsage['visibleTrips'] = [];
+  let otherTripCount = 0;
+  for (const [tripId, userIds] of [...usersByTrip].sort((a, b) => a[0] - b[0])) {
+    try {
+      const trip = (await ctx.trips.getById(tripId, actor.userId)) as { title?: unknown; name?: unknown } | null;
+      if (!trip) throw new Error('no trip');
+      const label = [trip.title, trip.name].find((v): v is string => typeof v === 'string' && v !== '');
+      visibleTrips.push({
+        tripId,
+        title: label ?? `#${tripId}`,
+        members: userIds.map((u) => names.get(u) ?? `#${u}`).sort((a, b) => a.localeCompare(b)),
+      });
+    } catch {
+      // Whatever the reason, the owner must not learn anything about this trip beyond its existence.
+      otherTripCount += 1;
+    }
+  }
+  return { visibleTrips, otherTripCount };
+}
+
+export async function deleteList(oc: OpContext, input: { listId: string }): Promise<void> {
+  const { db, actor } = oc;
+  const { listId } = input;
+  assert(await isListOwner(db, actor.userId, listId), 'delete list');
+  await db.tx([
+    sql`DELETE FROM packed WHERE EXISTS (
+          SELECT 1 FROM assignments a
+          WHERE a.list_id = ${listId} AND a.trip_id = packed.trip_id AND a.user_id = packed.user_id)`,
+    sql`DELETE FROM assignments WHERE list_id = ${listId}`,
+    sql`DELETE FROM list_entries WHERE list_id = ${listId}`,
+    sql`DELETE FROM grants WHERE resource_type = 'list' AND resource_id = ${listId}`,
+    sql`DELETE FROM share_codes WHERE resource_type = 'list' AND resource_id = ${listId}`,
+    sql`DELETE FROM lists WHERE id = ${listId}`,
+  ]);
 }

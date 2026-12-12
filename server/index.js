@@ -20091,6 +20091,7 @@ var canViewCloset = (db, userId, closetId) => exists(db, sql`SELECT 1 AS one FRO
 var canEditCloset = (db, userId, closetId) => exists(db, sql`SELECT 1 AS one FROM closets c WHERE c.id = ${closetId} AND ${closetEditable(userId)}`);
 var isClosetOwner = (db, userId, closetId) => exists(db, sql`SELECT 1 AS one FROM closets c WHERE c.id = ${closetId} AND c.owner_id = ${userId}`);
 var canEditList = (db, userId, listId) => exists(db, sql`SELECT 1 AS one FROM lists l WHERE l.id = ${listId} AND ${listEditable(userId)}`);
+var isListOwner = (db, userId, listId) => exists(db, sql`SELECT 1 AS one FROM lists l WHERE l.id = ${listId} AND l.owner_id = ${userId}`);
 async function canAddItemToList(db, userId, listId, itemId) {
   const row = await db.one(
     sql`SELECT i.archived AS archived
@@ -20544,6 +20545,52 @@ async function removeEntry(oc, input2) {
   assert2(await canEditList(db, actor.userId, listId), "edit list");
   await db.run(sql`DELETE FROM list_entries WHERE list_id = ${listId} AND item_id = ${itemId}`);
 }
+async function listUsage(oc, input2) {
+  const { db, ctx, actor } = oc;
+  const { listId } = input2;
+  assert2(await isListOwner(db, actor.userId, listId), "delete list");
+  const rows = await db.all(
+    sql`SELECT trip_id, user_id FROM assignments WHERE list_id = ${listId}`
+  );
+  const usersByTrip = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    const tripId = Number(r.trip_id);
+    usersByTrip.set(tripId, [...usersByTrip.get(tripId) ?? [], Number(r.user_id)]);
+  }
+  const names = await displayNames(db, rows.map((r) => Number(r.user_id)));
+  const visibleTrips = [];
+  let otherTripCount = 0;
+  for (const [tripId, userIds] of [...usersByTrip].sort((a, b) => a[0] - b[0])) {
+    try {
+      const trip = await ctx.trips.getById(tripId, actor.userId);
+      if (!trip) throw new Error("no trip");
+      const label = [trip.title, trip.name].find((v) => typeof v === "string" && v !== "");
+      visibleTrips.push({
+        tripId,
+        title: label ?? `#${tripId}`,
+        members: userIds.map((u) => names.get(u) ?? `#${u}`).sort((a, b) => a.localeCompare(b))
+      });
+    } catch {
+      otherTripCount += 1;
+    }
+  }
+  return { visibleTrips, otherTripCount };
+}
+async function deleteList(oc, input2) {
+  const { db, actor } = oc;
+  const { listId } = input2;
+  assert2(await isListOwner(db, actor.userId, listId), "delete list");
+  await db.tx([
+    sql`DELETE FROM packed WHERE EXISTS (
+          SELECT 1 FROM assignments a
+          WHERE a.list_id = ${listId} AND a.trip_id = packed.trip_id AND a.user_id = packed.user_id)`,
+    sql`DELETE FROM assignments WHERE list_id = ${listId}`,
+    sql`DELETE FROM list_entries WHERE list_id = ${listId}`,
+    sql`DELETE FROM grants WHERE resource_type = 'list' AND resource_id = ${listId}`,
+    sql`DELETE FROM share_codes WHERE resource_type = 'list' AND resource_id = ${listId}`,
+    sql`DELETE FROM lists WHERE id = ${listId}`
+  ]);
+}
 
 // src/server/money/rates.ts
 var RateTable = class _RateTable {
@@ -20698,6 +20745,8 @@ var listOps = [
   defineOp("addEntry", entryRef, (input2, oc) => addEntry(oc, input2)),
   defineOp("updateEntry", updateEntrySchema, (input2, oc) => updateEntry(oc, input2)),
   defineOp("removeEntry", entryRef, (input2, oc) => removeEntry(oc, input2)),
+  defineOp("listUsage", external_exports.object({ listId: external_exports.string().min(1) }), (input2, oc) => listUsage(oc, input2)),
+  defineOp("deleteList", external_exports.object({ listId: external_exports.string().min(1) }), (input2, oc) => deleteList(oc, input2)),
   defineOp("getListView", external_exports.object({ listId: external_exports.string().min(1) }), (input2, oc) => getListView(oc, input2))
 ];
 

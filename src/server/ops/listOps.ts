@@ -4,7 +4,9 @@ import { createListSchema, entryRef, updateEntrySchema, updateListSchema } from 
 import {
   addEntry,
   createList,
+  deleteList,
   duplicateList,
+  listUsage,
   myLists,
   removeEntry,
   updateEntry,
@@ -20,5 +22,7 @@ export const listOps = [
   defineOp('addEntry', entryRef, (input, oc) => addEntry(oc, input)),
   defineOp('updateEntry', updateEntrySchema, (input, oc) => updateEntry(oc, input)),
   defineOp('removeEntry', entryRef, (input, oc) => removeEntry(oc, input)),
+  defineOp('listUsage', z.object({ listId: z.string().min(1) }), (input, oc) => listUsage(oc, input)),
+  defineOp('deleteList', z.object({ listId: z.string().min(1) }), (input, oc) => deleteList(oc, input)),
   defineOp('getListView', z.object({ listId: z.string().min(1) }), (input, oc) => getListView(oc, input)),
 ];
