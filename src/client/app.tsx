@@ -5,6 +5,8 @@ import { setLanguage, t, type MessageKey } from './i18n';
 import { ClosetView } from './views/ClosetView';
 import { ListsView } from './views/ListsView';
 import { ListView } from './views/ListView';
+import { RedeemView } from './views/RedeemView';
+import { SharesView } from './views/SharesView';
 
 export type NavView = 'lists' | 'list' | 'closet' | 'shares' | 'redeem';
 export interface Nav {
@@ -76,7 +78,6 @@ function Sidebar({ nav, go }: { nav: Nav; go: (next: Nav) => void }) {
   );
 }
 
-// Task 18 replaces the remaining placeholders with the real views.
 function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav) => void }) {
   if (nav.view === 'closet') {
     return (
@@ -91,6 +92,8 @@ function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav)
   }
   if (nav.view === 'lists') return <ListsView onOpen={(id) => go({ view: 'list', id })} />;
   if (nav.view === 'list' && nav.id) return <ListView key={nav.id} ctx={ctx} listId={nav.id} go={go} />;
+  if (nav.view === 'shares') return <SharesView key={nav.id ?? ''} ctx={ctx} initialId={nav.id} />;
+  if (nav.view === 'redeem') return <RedeemView go={go} />;
   return <h1 class="trek-title">{viewTitle(nav)}</h1>;
 }
 

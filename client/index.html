@@ -604,7 +604,29 @@
         "import.failed": "Batch {n} of {total} failed ({reason}). So far: {created} created, {matched} matched.",
         "import.rejected": "this batch was rejected",
         "import.readFailed": "The file could not be read.",
-        "import.noRows": "No importable rows found."
+        "import.noRows": "No importable rows found.",
+        "shares.pick": "Resource to share",
+        "shares.myCloset": "My closet",
+        "shares.closetOf": "Closet of {name}",
+        "shares.create": "Create code",
+        "shares.code": "Share code",
+        "shares.expires": "Valid until {date}. The code works once.",
+        "shares.copy": "Copy",
+        "shares.copied": "Copied.",
+        "shares.copyManually": "Press Ctrl+C / \u2318C to copy the selected code.",
+        "shares.outgoing": "Shared by me",
+        "shares.incoming": "Shared with me",
+        "shares.none": "Nothing here yet.",
+        "shares.from": "from {name}",
+        "shares.revoke": "Revoke",
+        "shares.revokeConfirm": "Revoke access for {name}?",
+        "shares.forbidden": "Only the owner can share.",
+        "shares.noResources": "You have nothing to share yet.",
+        "redeem.title": "Redeem a share code",
+        "redeem.code": "Share code",
+        "redeem.submit": "Redeem",
+        "redeem.invalid": "This code is invalid or has expired.",
+        "redeem.success": "Share accepted."
       };
       de = {
         "app.title": "Ausr\xFCstung",
@@ -737,7 +759,29 @@
         "import.failed": "Block {n} von {total} fehlgeschlagen ({reason}). Bisher: {created} neu, {matched} zugeordnet.",
         "import.rejected": "der Block wurde abgelehnt",
         "import.readFailed": "Die Datei konnte nicht gelesen werden.",
-        "import.noRows": "Keine importierbaren Zeilen gefunden."
+        "import.noRows": "Keine importierbaren Zeilen gefunden.",
+        "shares.pick": "Zu teilende Ressource",
+        "shares.myCloset": "Mein Schrank",
+        "shares.closetOf": "Schrank von {name}",
+        "shares.create": "Code erstellen",
+        "shares.code": "Freigabecode",
+        "shares.expires": "G\xFCltig bis {date}. Der Code funktioniert einmal.",
+        "shares.copy": "Kopieren",
+        "shares.copied": "Kopiert.",
+        "shares.copyManually": "Zum Kopieren Strg+C / \u2318C dr\xFCcken; der Code ist markiert.",
+        "shares.outgoing": "Von mir geteilt",
+        "shares.incoming": "Mit mir geteilt",
+        "shares.none": "Noch nichts vorhanden.",
+        "shares.from": "von {name}",
+        "shares.revoke": "Entziehen",
+        "shares.revokeConfirm": "Zugriff f\xFCr {name} entziehen?",
+        "shares.forbidden": "Nur der Besitzer kann teilen.",
+        "shares.noResources": "Du hast noch nichts zum Teilen.",
+        "redeem.title": "Freigabecode einl\xF6sen",
+        "redeem.code": "Freigabecode",
+        "redeem.submit": "Einl\xF6sen",
+        "redeem.invalid": "Dieser Code ist ung\xFCltig oder abgelaufen.",
+        "redeem.success": "Freigabe angenommen."
       };
       messages = { de, en };
       language = "en";
@@ -2606,6 +2650,250 @@
     }
   });
 
+  // src/client/views/RedeemView.tsx
+  function RedeemView({ go }) {
+    const [code, setCode] = s2("");
+    const [busy, setBusy] = s2(false);
+    const [error, setError] = s2("");
+    const submit = async () => {
+      const trimmed = code.trim();
+      if (!trimmed || busy) return;
+      setBusy(true);
+      setError("");
+      try {
+        const shared = await call("redeemCode", { code: trimmed });
+        trek.notify("success", t3("redeem.success"));
+        go({ view: shared.resourceType, id: shared.resourceId });
+      } catch (err) {
+        setError(err.code === "bad_request" ? t3("redeem.invalid") : err.message);
+        setBusy(false);
+      }
+    };
+    return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
+      /* @__PURE__ */ a3("h1", { class: "trek-title", children: t3("redeem.title") }),
+      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
+      /* @__PURE__ */ a3(
+        "form",
+        {
+          class: "trek-cluster",
+          onSubmit: (e3) => {
+            e3.preventDefault();
+            void submit();
+          },
+          children: [
+            /* @__PURE__ */ a3(
+              "input",
+              {
+                class: "trek-input",
+                style: "font-family:monospace",
+                "aria-label": t3("redeem.code"),
+                autocomplete: "off",
+                maxLength: 100,
+                value: code,
+                onInput: (e3) => setCode(e3.currentTarget.value)
+              }
+            ),
+            /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: busy || !code.trim(), children: t3("redeem.submit") })
+          ]
+        }
+      )
+    ] });
+  }
+  var init_RedeemView = __esm({
+    "src/client/views/RedeemView.tsx"() {
+      "use strict";
+      init_hooks();
+      init_api();
+      init_i18n();
+      init_jsxRuntime();
+    }
+  });
+
+  // src/client/views/SharesView.tsx
+  function SharesView({ ctx, initialId }) {
+    const [resources, setResources] = s2([]);
+    const [selected, setSelected] = s2("");
+    const [shares, setShares] = s2(null);
+    const [created, setCreated] = s2(null);
+    const [copyState, setCopyState] = s2("idle");
+    const [busy, setBusy] = s2(false);
+    const [error, setError] = s2("");
+    const codeInput = _2(null);
+    const latest = _2(0);
+    const loadShares = F2(async () => {
+      const seq = ++latest.current;
+      try {
+        const next = await call("listShares", {});
+        if (seq === latest.current) setShares(next);
+      } catch (err) {
+        if (seq === latest.current) setError(errorMessage4(err));
+      }
+    }, []);
+    y2(() => {
+      let cancelled = false;
+      void (async () => {
+        try {
+          const [lists, closets] = await Promise.all([
+            call("myLists", {}),
+            call("listClosets", {})
+          ]);
+          if (cancelled) return;
+          const own = [
+            ...lists.filter((l3) => l3.isOwn).map((l3) => ({ key: `list:${l3.id}`, type: "list", id: l3.id, label: l3.name })),
+            ...closets.filter((c3) => c3.isOwn).map((c3) => ({ key: `closet:${c3.id}`, type: "closet", id: c3.id, label: t3("shares.myCloset") }))
+          ];
+          setResources(own);
+          setSelected((current) => current || own.find((r3) => r3.key === `list:${initialId}`)?.key || own[0]?.key || "");
+        } catch (err) {
+          if (!cancelled) setError(errorMessage4(err));
+        }
+      })();
+      void loadShares();
+      return () => {
+        cancelled = true;
+        latest.current++;
+      };
+    }, [initialId, loadShares]);
+    const create = async () => {
+      const resource = resources.find((r3) => r3.key === selected);
+      if (!resource || busy) return;
+      setBusy(true);
+      setError("");
+      try {
+        setCreated(await call("createShareCode", { resourceType: resource.type, resourceId: resource.id }));
+        setCopyState("idle");
+      } catch (err) {
+        setError(errorMessage4(err));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const copy = async () => {
+      if (!created) return;
+      try {
+        await navigator.clipboard.writeText(created.code);
+        setCopyState("copied");
+      } catch {
+        codeInput.current?.focus();
+        codeInput.current?.select();
+        setCopyState("manual");
+      }
+    };
+    const revoke = async (grantId, granteeName) => {
+      if (busy) return;
+      setBusy(true);
+      setError("");
+      try {
+        const ok = await trek.confirm({
+          message: t3("shares.revokeConfirm", { name: granteeName }),
+          confirmLabel: t3("shares.revoke"),
+          cancelLabel: t3("common.cancel"),
+          danger: true
+        });
+        if (!ok) return;
+        await call("revokeGrant", { grantId });
+        await loadShares();
+      } catch (err) {
+        setError(errorMessage4(err));
+      } finally {
+        setBusy(false);
+      }
+    };
+    const expiry = created ? new Intl.DateTimeFormat(ctx.locale, { dateStyle: "medium", timeStyle: "short" }).format(created.expiresAt) : "";
+    return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
+      /* @__PURE__ */ a3("h1", { class: "trek-title", children: t3("view.shares") }),
+      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
+      resources.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.noResources") }) : /* @__PURE__ */ a3(
+        "form",
+        {
+          class: "trek-cluster",
+          onSubmit: (e3) => {
+            e3.preventDefault();
+            void create();
+          },
+          children: [
+            /* @__PURE__ */ a3(
+              "select",
+              {
+                class: "trek-input",
+                "aria-label": t3("shares.pick"),
+                value: selected,
+                onChange: (e3) => {
+                  setSelected(e3.currentTarget.value);
+                  setCreated(null);
+                },
+                children: resources.map((r3) => /* @__PURE__ */ a3("option", { value: r3.key, children: r3.label }, r3.key))
+              }
+            ),
+            /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: busy || !selected, children: t3("shares.create") })
+          ]
+        }
+      ),
+      created && /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
+        /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+          /* @__PURE__ */ a3(
+            "input",
+            {
+              ref: codeInput,
+              class: "trek-input",
+              style: "font-family:monospace;letter-spacing:0.05em",
+              "aria-label": t3("shares.code"),
+              readOnly: true,
+              value: created.code,
+              onFocus: (e3) => e3.currentTarget.select()
+            }
+          ),
+          /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => void copy(), children: t3("shares.copy") })
+        ] }),
+        /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.expires", { date: expiry }) }),
+        copyState === "copied" && /* @__PURE__ */ a3("p", { role: "status", children: t3("shares.copied") }),
+        copyState === "manual" && /* @__PURE__ */ a3("p", { role: "status", children: t3("shares.copyManually") })
+      ] }),
+      shares ? /* @__PURE__ */ a3($, { children: [
+        /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
+          /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: t3("shares.outgoing") }),
+          shares.outgoing.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: shares.outgoing.map((g3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
+            /* @__PURE__ */ a3("span", { style: "flex:1", children: [
+              g3.resourceType === "closet" ? t3("shares.myCloset") : g3.resourceName,
+              /* @__PURE__ */ a3("span", { class: "trek-muted", children: " \u2192 " }),
+              /* @__PURE__ */ a3("span", { children: g3.granteeName })
+            ] }),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "trek-btn trek-btn--ghost",
+                "aria-label": `${t3("shares.revoke")}: ${g3.granteeName}`,
+                disabled: busy,
+                onClick: () => void revoke(g3.grantId, g3.granteeName),
+                children: t3("shares.revoke")
+              }
+            )
+          ] }, g3.grantId)) })
+        ] }),
+        /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
+          /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: t3("shares.incoming") }),
+          shares.incoming.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: shares.incoming.map((s3) => /* @__PURE__ */ a3("li", { children: s3.resourceType === "closet" ? t3("shares.closetOf", { name: s3.ownerName }) : /* @__PURE__ */ a3($, { children: [
+            s3.resourceName,
+            " ",
+            /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("shares.from", { name: s3.ownerName }) })
+          ] }) }, `${s3.resourceType}:${s3.resourceId}`)) })
+        ] })
+      ] }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") })
+    ] });
+  }
+  var errorMessage4;
+  var init_SharesView = __esm({
+    "src/client/views/SharesView.tsx"() {
+      "use strict";
+      init_hooks();
+      init_api();
+      init_i18n();
+      init_jsxRuntime();
+      errorMessage4 = (err) => err.code === "forbidden" ? t3("shares.forbidden") : err.message;
+    }
+  });
+
   // src/client/app.tsx
   function parseNav(value) {
     const v3 = value;
@@ -2657,6 +2945,8 @@
     }
     if (nav.view === "lists") return /* @__PURE__ */ a3(ListsView, { onOpen: (id) => go({ view: "list", id }) });
     if (nav.view === "list" && nav.id) return /* @__PURE__ */ a3(ListView, { ctx, listId: nav.id, go }, nav.id);
+    if (nav.view === "shares") return /* @__PURE__ */ a3(SharesView, { ctx, initialId: nav.id }, nav.id ?? "");
+    if (nav.view === "redeem") return /* @__PURE__ */ a3(RedeemView, { go });
     return /* @__PURE__ */ a3("h1", { class: "trek-title", children: viewTitle(nav) });
   }
   function App() {
@@ -2700,6 +2990,8 @@
       init_ClosetView();
       init_ListsView();
       init_ListView();
+      init_RedeemView();
+      init_SharesView();
       init_jsxRuntime();
       VIEWS = ["lists", "list", "closet", "shares", "redeem"];
       DEFAULT_NAV = { view: "lists" };
