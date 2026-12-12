@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Nav } from '../app';
 import { call } from '../api';
 import { t } from '../i18n';
@@ -10,11 +10,13 @@ interface Props {
 export function RedeemView({ go }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [error, setError] = useState('');
 
   const submit = async () => {
     const trimmed = code.trim();
-    if (!trimmed || busy) return;
+    if (!trimmed || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError('');
     try {
@@ -24,6 +26,7 @@ export function RedeemView({ go }: Props) {
     } catch (err) {
       // The server reports every redeem failure as bad_request, without revealing which.
       setError((err as { code?: string }).code === 'bad_request' ? t('redeem.invalid') : (err as Error).message);
+      inFlight.current = false;
       setBusy(false);
     }
   };

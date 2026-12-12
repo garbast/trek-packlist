@@ -2654,10 +2654,12 @@
   function RedeemView({ go }) {
     const [code, setCode] = s2("");
     const [busy, setBusy] = s2(false);
+    const inFlight = _2(false);
     const [error, setError] = s2("");
     const submit = async () => {
       const trimmed = code.trim();
-      if (!trimmed || busy) return;
+      if (!trimmed || inFlight.current) return;
+      inFlight.current = true;
       setBusy(true);
       setError("");
       try {
@@ -2666,6 +2668,7 @@
         go({ view: shared.resourceType, id: shared.resourceId });
       } catch (err) {
         setError(err.code === "bad_request" ? t3("redeem.invalid") : err.message);
+        inFlight.current = false;
         setBusy(false);
       }
     };
@@ -2714,7 +2717,9 @@
     const [resources, setResources] = s2([]);
     const [selected, setSelected] = s2("");
     const [shares, setShares] = s2(null);
-    const [created, setCreated] = s2(null);
+    const [createdFor, setCreatedFor] = s2(null);
+    const created = createdFor?.key === selected ? createdFor : null;
+    const inFlight = _2(false);
     const [copyState, setCopyState] = s2("idle");
     const [busy, setBusy] = s2(false);
     const [error, setError] = s2("");
@@ -2756,15 +2761,21 @@
     }, [initialId, loadShares]);
     const create = async () => {
       const resource = resources.find((r3) => r3.key === selected);
-      if (!resource || busy) return;
+      if (!resource || inFlight.current) return;
+      inFlight.current = true;
       setBusy(true);
       setError("");
       try {
-        setCreated(await call("createShareCode", { resourceType: resource.type, resourceId: resource.id }));
+        const code = await call("createShareCode", {
+          resourceType: resource.type,
+          resourceId: resource.id
+        });
+        setCreatedFor({ key: resource.key, ...code });
         setCopyState("idle");
       } catch (err) {
         setError(errorMessage4(err));
       } finally {
+        inFlight.current = false;
         setBusy(false);
       }
     };
@@ -2780,7 +2791,8 @@
       }
     };
     const revoke = async (grantId, granteeName) => {
-      if (busy) return;
+      if (inFlight.current) return;
+      inFlight.current = true;
       setBusy(true);
       setError("");
       try {
@@ -2796,6 +2808,7 @@
       } catch (err) {
         setError(errorMessage4(err));
       } finally {
+        inFlight.current = false;
         setBusy(false);
       }
     };
@@ -2818,9 +2831,10 @@
                 class: "trek-input",
                 "aria-label": t3("shares.pick"),
                 value: selected,
+                disabled: busy,
                 onChange: (e3) => {
                   setSelected(e3.currentTarget.value);
-                  setCreated(null);
+                  setCopyState("idle");
                 },
                 children: resources.map((r3) => /* @__PURE__ */ a3("option", { value: r3.key, children: r3.label }, r3.key))
               }

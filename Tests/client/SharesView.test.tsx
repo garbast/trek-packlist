@@ -104,6 +104,44 @@ describe('SharesView', () => {
     );
     await waitFor(() => expect(invoke.mock.calls.filter((c) => c[0] === '/listShares').length).toBe(2));
   });
+
+  it('does not show a late code for a different selection', async () => {
+    let resolve!: (v: unknown) => void;
+    const base = invoke.getMockImplementation() as (sub: string) => Promise<unknown>;
+    invoke.mockImplementation((sub: string) =>
+      sub === '/createShareCode' ? new Promise((r) => (resolve = r)) : base(sub),
+    );
+    render(<SharesView ctx={ctx} initialId="l1" />);
+    await screen.findByText('Anna');
+    fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
+    await waitFor(() => expect(invoke.mock.calls.some((c) => c[0] === '/createShareCode')).toBe(true));
+    expect((screen.getByLabelText('Resource to share') as HTMLSelectElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Resource to share'), { target: { value: 'list:l2' } });
+    resolve({ data: { code: 'ABCDE-FGHJK-MNPQR-STVWX', expiresAt: EXPIRES } });
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Create code' }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByLabelText('Share code')).toBeNull();
+  });
+
+  it('a double click on create sends one request', async () => {
+    render(<SharesView ctx={ctx} initialId="l1" />);
+    await screen.findByText('Anna');
+    const button = screen.getByRole('button', { name: 'Create code' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByLabelText('Share code');
+    expect(invoke.mock.calls.filter((c) => c[0] === '/createShareCode')).toHaveLength(1);
+  });
+
+  it('a double click on revoke asks once and revokes once', async () => {
+    render(<SharesView ctx={ctx} />);
+    await screen.findByText('Anna');
+    const button = screen.getByRole('button', { name: /Revoke.*Anna/ });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(invoke.mock.calls.filter((c) => c[0] === '/listShares').length).toBe(2));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(invoke.mock.calls.filter((c) => c[0] === '/revokeGrant')).toHaveLength(1);
+  });
 });
 
 describe('RedeemView', () => {
@@ -131,5 +169,19 @@ describe('RedeemView', () => {
     await waitFor(() => expect(go).toHaveBeenCalledWith({ view: 'closet', id: 'c9' }));
     expect(input('redeemCode')).toEqual({ code: 'abcde fghjk' });
     expect(notify).toHaveBeenCalledWith('success', expect.any(String));
+  });
+
+  it('a double click on redeem sends one request', async () => {
+    invoke.mockImplementation(async (sub: string) =>
+      sub === '/redeemCode' ? { data: { resourceType: 'list', resourceId: 'l1', name: 'Alps' } } : { data: null },
+    );
+    const go = vi.fn();
+    render(<RedeemView go={go} />);
+    fireEvent.input(screen.getByLabelText('Share code'), { target: { value: 'abcde' } });
+    const button = screen.getByRole('button', { name: 'Redeem' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(go).toHaveBeenCalledWith({ view: 'list', id: 'l1' }));
+    expect(invoke.mock.calls.filter((c) => c[0] === '/redeemCode')).toHaveLength(1);
   });
 });

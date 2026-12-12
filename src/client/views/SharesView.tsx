@@ -32,7 +32,9 @@ export function SharesView({ ctx, initialId }: Props) {
   const [resources, setResources] = useState<Resource[]>([]);
   const [selected, setSelected] = useState('');
   const [shares, setShares] = useState<Shares | null>(null);
-  const [created, setCreated] = useState<{ code: string; expiresAt: number } | null>(null);
+  const [createdFor, setCreatedFor] = useState<{ key: string; code: string; expiresAt: number } | null>(null);
+  const created = createdFor?.key === selected ? createdFor : null;
+  const inFlight = useRef(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -79,15 +81,21 @@ export function SharesView({ ctx, initialId }: Props) {
 
   const create = async () => {
     const resource = resources.find((r) => r.key === selected);
-    if (!resource || busy) return;
+    if (!resource || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError('');
     try {
-      setCreated(await call('createShareCode', { resourceType: resource.type, resourceId: resource.id }));
+      const code = await call<{ code: string; expiresAt: number }>('createShareCode', {
+        resourceType: resource.type,
+        resourceId: resource.id,
+      });
+      setCreatedFor({ key: resource.key, ...code });
       setCopyState('idle');
     } catch (err) {
       setError(errorMessage(err));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
@@ -106,7 +114,8 @@ export function SharesView({ ctx, initialId }: Props) {
   };
 
   const revoke = async (grantId: string, granteeName: string) => {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError('');
     try {
@@ -122,6 +131,7 @@ export function SharesView({ ctx, initialId }: Props) {
     } catch (err) {
       setError(errorMessage(err));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
@@ -151,9 +161,10 @@ export function SharesView({ ctx, initialId }: Props) {
             class="trek-input"
             aria-label={t('shares.pick')}
             value={selected}
+            disabled={busy}
             onChange={(e) => {
               setSelected(e.currentTarget.value);
-              setCreated(null);
+              setCopyState('idle');
             }}
           >
             {resources.map((r) => (
