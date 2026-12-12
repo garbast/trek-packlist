@@ -267,9 +267,9 @@ var AppError = class extends Error {
 };
 
 // src/server/actor.ts
-function actorFrom(req, body) {
+function actorFrom(req, body2) {
   if (!req.user) throw new AppError("forbidden", "Authentication required");
-  const currency = typeof body.currency === "string" && /^[A-Z]{3}$/.test(body.currency) ? body.currency : "EUR";
+  const currency = typeof body2.currency === "string" && /^[A-Z]{3}$/.test(body2.currency) ? body2.currency : "EUR";
   return { userId: req.user.id, username: req.user.username, currency };
 }
 async function rememberUser(db, user, now = Date.now()) {
@@ -298,10 +298,10 @@ function defineOp(name2, input2, run) {
   return {
     name: name2,
     async run(req, ctx, db, now) {
-      const body = req.body ?? {};
-      const actor = actorFrom(req, typeof body === "object" ? body : {});
+      const body2 = req.body ?? {};
+      const actor = actorFrom(req, typeof body2 === "object" ? body2 : {});
       await rememberUser(db, { id: actor.userId, username: actor.username }, now());
-      const parsed = input2.safeParse(body.input);
+      const parsed = input2.safeParse(body2.input);
       if (!parsed.success) {
         const message = parsed.error.issues.map((i) => i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message).join("; ");
         throw new AppError("bad_request", message);
@@ -14690,7 +14690,7 @@ function generateRecordCheck(doc, ctx, schema, accessor) {
   }, `return INVALID;`);
   return outputVar;
 }
-function emitOwnKeys(doc, ctx, accessor, kVar, body, onSymbol) {
+function emitOwnKeys(doc, ctx, accessor, kVar, body2, onSymbol) {
   const propIsEnumerableConst = addConstant(ctx, Object.prototype.propertyIsEnumerable);
   const symsVar = newVar(ctx);
   const keysVar = newVar(ctx);
@@ -14701,7 +14701,7 @@ function emitOwnKeys(doc, ctx, accessor, kVar, body, onSymbol) {
   doc.indented((d) => {
     d.write(`const ${kVar} = ${keysVar}[${iVar}];`);
     d.write(`if (${kVar} === "__proto__" || !${propIsEnumerableConst}.call(${accessor}, ${kVar})) continue;`);
-    body(d);
+    body2(d);
   });
   doc.write(`}`);
   doc.write(`for (let ${iVar} = 0; ${iVar} < ${symsVar}.length; ${iVar}++) {`);
@@ -14711,7 +14711,7 @@ function emitOwnKeys(doc, ctx, accessor, kVar, body, onSymbol) {
     if (onSymbol)
       d.write(onSymbol);
     else
-      body(d);
+      body2(d);
   });
   doc.write(`}`);
 }
@@ -20109,6 +20109,11 @@ function assert2(cond, what) {
 
 // src/server/closet/itemInput.ts
 var id = external_exports.string().min(1);
+var MAX_CG = 1e9;
+var MAX_PRICE_CENTS = 1e9;
+var itemName = external_exports.string().trim().min(1).max(200);
+var itemDescription = external_exports.string().max(1e4);
+var categoryName = external_exports.string().trim().min(1).max(200);
 var httpUrl2 = external_exports.string().trim().max(2e3).refine((value) => {
   if (value === "") return true;
   try {
@@ -20121,7 +20126,7 @@ var httpUrl2 = external_exports.string().trim().max(2e3).refine((value) => {
 var weight = external_exports.object({
   value: external_exports.number().finite().min(0),
   unit: external_exports.enum(["g", "kg", "oz", "lb"])
-}).refine((w) => toCentigrams(w.value, w.unit) < 1e9, { path: ["value"], message: "weight too large" });
+}).refine((w) => toCentigrams(w.value, w.unit) < MAX_CG, { path: ["value"], message: "weight too large" });
 var price = external_exports.object({
   amount: external_exports.number().finite().min(0).lt(1e7),
   currency: external_exports.string().regex(/^[A-Z]{3}$/)
@@ -20129,14 +20134,14 @@ var price = external_exports.object({
 var saveItemSchema = external_exports.object({
   closetId: id,
   id: id.optional(),
-  name: external_exports.string().trim().min(1).max(200),
+  name: itemName,
   manufacturer: external_exports.string().max(200).optional(),
   product: external_exports.string().max(200).optional(),
   categoryId: id.nullable().optional(),
   weight,
   price: price.nullable().optional(),
   url: httpUrl2.optional(),
-  description: external_exports.string().max(1e4).optional()
+  description: itemDescription.optional()
 });
 
 // src/server/closet/closetService.ts
@@ -20432,6 +20437,165 @@ var updateEntrySchema = entryRef.extend({
   path: ["wornQuantity"],
   message: "wornQuantity must not exceed quantity"
 });
+
+// src/server/import/importService.ts
+var MAX_BATCH_ROWS = 25;
+var importRow = external_exports.object({
+  line: external_exports.number().int().min(0),
+  name: itemName,
+  category: categoryName.or(external_exports.literal("")),
+  description: itemDescription,
+  quantity: external_exports.number().int().min(1).max(MAX_QUANTITY),
+  weightCg: external_exports.number().int().min(0).lt(MAX_CG),
+  url: httpUrl2,
+  priceCents: external_exports.number().int().min(0).lt(MAX_PRICE_CENTS).nullable(),
+  worn: external_exports.boolean()
+});
+var importBatchSchema = external_exports.object({
+  importId: external_exports.uuid(),
+  batchNo: external_exports.number().int().min(0).max(1e5),
+  currency: external_exports.string().regex(/^[A-Z]{3}$/),
+  rows: external_exports.array(importRow).max(MAX_BATCH_ROWS)
+});
+var importListBatchSchema = importBatchSchema.extend({ listId: external_exports.string().min(1) });
+function parseBatch(schema, raw) {
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    throw new AppError(
+      "bad_request",
+      parsed.error.issues.map((i) => i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message).join("; ")
+    );
+  }
+  return parsed.data;
+}
+var bool2 = (db, value) => db.dialect === "postgres" ? value : value ? 1 : 0;
+var matchKey = (name2, category) => `${name2.trim().toLowerCase()}\0${category.trim().toLowerCase()}`;
+async function closetIsEmpty(oc) {
+  const closet = await ensureCloset(oc);
+  const row = await oc.db.one(sql`SELECT 1 AS one FROM items WHERE closet_id = ${closet.id} LIMIT 1`);
+  return row === null;
+}
+async function resolveCategories(db, closetId, names) {
+  const wanted = [...new Set(names.filter((n) => n !== ""))];
+  const idByLowerName = /* @__PURE__ */ new Map();
+  if (wanted.length > 0) {
+    const existing = await db.all(
+      sql`SELECT id, name, sort_order FROM categories WHERE closet_id = ${closetId}`
+    );
+    for (const c of existing) idByLowerName.set(c.name.toLowerCase(), c.id);
+    let next = existing.reduce((max, c) => Math.max(max, Number(c.sort_order)), -1) + 1;
+    for (const name2 of wanted) {
+      if (idByLowerName.has(name2.toLowerCase())) continue;
+      await db.run(
+        sql`INSERT INTO categories (id, closet_id, name, sort_order)
+            VALUES (${crypto.randomUUID()}, ${closetId}, ${name2}, ${next++})
+            ON CONFLICT (closet_id, name) DO NOTHING`
+      );
+      const created = await db.one(
+        sql`SELECT id FROM categories WHERE closet_id = ${closetId} AND name = ${name2}`
+      );
+      if (!created) throw new Error("category missing after insert");
+      idByLowerName.set(name2.toLowerCase(), created.id);
+    }
+  }
+  return new Map(wanted.map((name2) => [name2, idByLowerName.get(name2.toLowerCase())]));
+}
+function insertItem(oc, closetId, row, currency, categoryId) {
+  const id5 = crypto.randomUUID();
+  const at = oc.now();
+  return {
+    id: id5,
+    statement: sql`INSERT INTO items (id, closet_id, category_id, name, manufacturer, product, weight_cg, price_cent,
+          price_currency, url, description, archived, created_at, updated_at)
+        VALUES (${id5}, ${closetId}, ${categoryId}, ${row.name}, NULL, NULL, ${row.weightCg}, ${row.priceCents},
+          ${row.priceCents === null ? null : currency}, ${row.url === "" ? null : row.url},
+          ${row.description === "" ? null : row.description}, ${bool2(oc.db, false)}, ${at}, ${at})`
+  };
+}
+async function withBatchClaim(oc, batch, write) {
+  const claimed = await oc.db.run(
+    sql`INSERT INTO import_batches (import_id, batch_no, user_id, created_at)
+        VALUES (${batch.importId}, ${batch.batchNo}, ${oc.actor.userId}, ${oc.now()})
+        ON CONFLICT (import_id, batch_no) DO NOTHING`
+  );
+  if (claimed !== 1) return { created: 0, matched: 0, duplicate: true };
+  try {
+    return { ...await write(), duplicate: false };
+  } catch (err) {
+    await oc.db.run(
+      sql`DELETE FROM import_batches WHERE import_id = ${batch.importId} AND batch_no = ${batch.batchNo}`
+    );
+    throw err;
+  }
+}
+async function importIntoCloset(oc, raw) {
+  const batch = parseBatch(importBatchSchema, raw);
+  const closet = await ensureCloset(oc);
+  return withBatchClaim(oc, batch, async () => {
+    const categories = await resolveCategories(oc.db, closet.id, batch.rows.map((r) => r.category));
+    const statements = batch.rows.map(
+      (row) => insertItem(oc, closet.id, row, batch.currency, categories.get(row.category) ?? null).statement
+    );
+    await oc.db.tx(statements);
+    return { created: statements.length, matched: 0 };
+  });
+}
+async function importIntoList(oc, raw) {
+  const batch = parseBatch(importListBatchSchema, raw);
+  const { db, actor } = oc;
+  assert2(await canEditList(db, actor.userId, batch.listId), "edit list");
+  const closet = await ensureCloset(oc);
+  return withBatchClaim(oc, batch, async () => {
+    const categories = await resolveCategories(db, closet.id, batch.rows.map((r) => r.category));
+    const known = /* @__PURE__ */ new Map();
+    const names = [...new Set(batch.rows.map((r) => r.name.trim().toLowerCase()))];
+    if (names.length > 0) {
+      const existing = await db.all(
+        sql`SELECT i.id AS id, i.name AS name, c.name AS category
+            FROM items i LEFT JOIN categories c ON c.id = i.category_id
+            WHERE i.closet_id = ${closet.id} AND i.archived = ${bool2(db, false)}
+              AND lower(trim(i.name)) IN ${sql.in(names)}
+            ORDER BY i.created_at, i.id`
+      );
+      for (const item of existing) {
+        const k = matchKey(item.name, item.category ?? "");
+        if (!known.has(k)) known.set(k, item.id);
+      }
+    }
+    const statements = [];
+    let created = 0;
+    let matched = 0;
+    for (const row of batch.rows) {
+      const k = matchKey(row.name, row.category);
+      let itemId = known.get(k);
+      if (itemId) {
+        matched++;
+      } else {
+        const item = insertItem(oc, closet.id, row, batch.currency, categories.get(row.category) ?? null);
+        itemId = item.id;
+        known.set(k, itemId);
+        statements.push(item.statement);
+        created++;
+      }
+      statements.push(
+        sql`INSERT INTO list_entries (list_id, item_id, quantity, worn_quantity, added_at)
+            VALUES (${batch.listId}, ${itemId}, ${row.quantity}, ${row.worn ? row.quantity : 0}, ${oc.now()})
+            ON CONFLICT (list_id, item_id)
+            DO UPDATE SET quantity = excluded.quantity, worn_quantity = excluded.worn_quantity`
+      );
+    }
+    await db.tx(statements);
+    return { created, matched };
+  });
+}
+
+// src/server/ops/importOps.ts
+var body = external_exports.unknown();
+var importOps = [
+  defineOp("importIntoCloset", body, (input2, oc) => importIntoCloset(oc, input2)),
+  defineOp("importIntoList", body, (input2, oc) => importIntoList(oc, input2)),
+  defineOp("closetIsEmpty", external_exports.object({}).optional(), (_input, oc) => closetIsEmpty(oc))
+];
 
 // src/server/lists/listService.ts
 var TX_CHUNK = 99;
@@ -20883,7 +21047,7 @@ var sharingOps = [
 ];
 
 // src/server/ops/index.ts
-var ops = [...closetOps, ...listOps, ...sharingOps];
+var ops = [...closetOps, ...importOps, ...listOps, ...sharingOps];
 
 // src/server/trips/bridge.ts
 var import_node_crypto2 = require("node:crypto");

@@ -3,7 +3,14 @@ import { toCentigrams } from '../../shared/units';
 
 const id = z.string().min(1);
 
-const httpUrl = z
+export const MAX_CG = 1e9;
+export const MAX_PRICE_CENTS = 1e9;
+
+export const itemName = z.string().trim().min(1).max(200);
+export const itemDescription = z.string().max(10000);
+export const categoryName = z.string().trim().min(1).max(200);
+
+export const httpUrl = z
   .string()
   .trim()
   .max(2000)
@@ -22,7 +29,7 @@ const weight = z
     value: z.number().finite().min(0),
     unit: z.enum(['g', 'kg', 'oz', 'lb']),
   })
-  .refine((w) => toCentigrams(w.value, w.unit) < 1e9, { path: ['value'], message: 'weight too large' });
+  .refine((w) => toCentigrams(w.value, w.unit) < MAX_CG, { path: ['value'], message: 'weight too large' });
 
 const price = z.object({
   amount: z.number().finite().min(0).lt(1e7),
@@ -33,14 +40,14 @@ const price = z.object({
 export const saveItemSchema = z.object({
   closetId: id,
   id: id.optional(),
-  name: z.string().trim().min(1).max(200),
+  name: itemName,
   manufacturer: z.string().max(200).optional(),
   product: z.string().max(200).optional(),
   categoryId: id.nullable().optional(),
   weight,
   price: price.nullable().optional(),
   url: httpUrl.optional(),
-  description: z.string().max(10000).optional(),
+  description: itemDescription.optional(),
 });
 
 export type SaveItemInput = z.input<typeof saveItemSchema>;
