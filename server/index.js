@@ -21082,6 +21082,94 @@ var bridgeExports = {
 
 // src/server/index.ts
 var import_node_crypto3 = require("node:crypto");
+
+// src/server/lifecycle.ts
+var ownedClosets = (userId) => sql`(SELECT id FROM closets WHERE owner_id = ${userId})`;
+var ownedLists = (userId) => sql`(SELECT id FROM lists WHERE owner_id = ${userId})`;
+var ownedItems = (userId) => sql`(SELECT id FROM items WHERE closet_id IN ${ownedClosets(userId)})`;
+async function deleteUserData(db, userId) {
+  await db.tx([
+    sql`DELETE FROM packed WHERE user_id = ${userId}`,
+    sql`DELETE FROM packed WHERE EXISTS (
+          SELECT 1 FROM assignments a
+          WHERE a.trip_id = packed.trip_id AND a.user_id = packed.user_id
+            AND a.list_id IN ${ownedLists(userId)})`,
+    sql`DELETE FROM packed WHERE item_id IN ${ownedItems(userId)}`,
+    sql`DELETE FROM assignments WHERE user_id = ${userId} OR list_id IN ${ownedLists(userId)}`,
+    sql`DELETE FROM list_entries WHERE list_id IN ${ownedLists(userId)} OR item_id IN ${ownedItems(userId)}`,
+    sql`DELETE FROM grants
+        WHERE grantee_id = ${userId}
+           OR (resource_type = 'list' AND resource_id IN ${ownedLists(userId)})
+           OR (resource_type = 'closet' AND resource_id IN ${ownedClosets(userId)})`,
+    sql`DELETE FROM share_codes
+        WHERE created_by = ${userId}
+           OR (resource_type = 'list' AND resource_id IN ${ownedLists(userId)})
+           OR (resource_type = 'closet' AND resource_id IN ${ownedClosets(userId)})`,
+    sql`DELETE FROM items WHERE closet_id IN ${ownedClosets(userId)}`,
+    sql`DELETE FROM categories WHERE closet_id IN ${ownedClosets(userId)}`,
+    sql`DELETE FROM lists WHERE owner_id = ${userId}`,
+    sql`DELETE FROM closets WHERE owner_id = ${userId}`,
+    sql`DELETE FROM import_batches WHERE user_id = ${userId}`,
+    sql`DELETE FROM users WHERE user_id = ${userId}`
+  ]);
+}
+var NUMERIC = /* @__PURE__ */ new Set([
+  "owner_id",
+  "created_at",
+  "updated_at",
+  "sort_order",
+  "weight_cg",
+  "price_cent",
+  "quantity",
+  "worn_quantity",
+  "added_at",
+  "grantee_id",
+  "trip_id",
+  "user_id"
+]);
+var BOOLEAN = /* @__PURE__ */ new Set(["archived"]);
+function normalize(row) {
+  const out = {};
+  for (const [key, value] of Object.entries(row)) {
+    if (value === null || value === void 0) out[key] = null;
+    else if (BOOLEAN.has(key)) out[key] = value === true || value === 1 || value === "1" || value === "t";
+    else if (NUMERIC.has(key)) out[key] = Number(value);
+    else out[key] = value;
+  }
+  return out;
+}
+async function exportUserData(db, userId) {
+  const all = async (f) => (await db.all(f)).map(normalize);
+  const closet = await all(sql`SELECT * FROM closets WHERE owner_id = ${userId}`);
+  return {
+    closet: closet[0] ?? null,
+    categories: await all(
+      sql`SELECT * FROM categories WHERE closet_id IN ${ownedClosets(userId)} ORDER BY sort_order, id`
+    ),
+    items: await all(sql`SELECT * FROM items WHERE closet_id IN ${ownedClosets(userId)} ORDER BY id`),
+    lists: await all(sql`SELECT * FROM lists WHERE owner_id = ${userId} ORDER BY id`),
+    entries: await all(
+      sql`SELECT * FROM list_entries WHERE list_id IN ${ownedLists(userId)} ORDER BY list_id, item_id`
+    ),
+    grants: await all(
+      sql`SELECT * FROM grants
+          WHERE grantee_id = ${userId}
+             OR (resource_type = 'list' AND resource_id IN ${ownedLists(userId)})
+             OR (resource_type = 'closet' AND resource_id IN ${ownedClosets(userId)})
+          ORDER BY id`
+    ),
+    assignments: await all(sql`SELECT * FROM assignments WHERE user_id = ${userId} ORDER BY trip_id`),
+    packed: await all(sql`SELECT * FROM packed WHERE user_id = ${userId} ORDER BY trip_id, item_id`)
+  };
+}
+async function onTripDeleted(db, tripId) {
+  await db.tx([
+    sql`DELETE FROM packed WHERE trip_id = ${tripId}`,
+    sql`DELETE FROM assignments WHERE trip_id = ${tripId}`
+  ]);
+}
+
+// src/server/index.ts
 var index_default = (0, import_trek_plugin_sdk.definePlugin)({
   routes: toRoutes(ops),
   exports: bridgeExports,
@@ -21091,6 +21179,16 @@ var index_default = (0, import_trek_plugin_sdk.definePlugin)({
       message: `Bridge secret: ${(0, import_node_crypto3.randomBytes)(32).toString("base64url")} \u2014 paste it into both plugins.`
     })
   },
+  async deleteUserData({ userId }, ctx) {
+    await deleteUserData(await Db.from(ctx.db), userId);
+  },
+  exportUserData: async ({ userId }, ctx) => exportUserData(await Db.from(ctx.db), userId),
+  events: [
+    {
+      on: "trip:deleted",
+      handler: async ({ tripId }, ctx) => onTripDeleted(await Db.from(ctx.db), tripId)
+    }
+  ],
   async onLoad(ctx) {
     await migrate(await Db.from(ctx.db));
   }
