@@ -70,10 +70,19 @@ describe.each(engines())('$name engine', ({ name }) => {
     const r = await call('/echo', { input: { n: 'x' } });
     expect(r.status).toBe(400);
     expect(r.json.error).toBe('bad_request');
-    expect(r.json.message).toContain('n');
-    expect(r.json.message).not.toContain('node_modules');
+    expect(r.json.message).toMatch(/^n: .+/);
+    expect(r.json.message).not.toMatch(/\n/);
+    expect(r.json.message).not.toMatch(/\bat \S+/);
     const missing = await call('/echo', null);
     expect(missing.status).toBe(400);
+  });
+
+  it('remembers the actor even when input validation fails', async () => {
+    const { call, h } = await setup();
+    const r = await call('/echo', { input: { n: 'x' } });
+    expect(r.status).toBe(400);
+    const row = await h.db.one<{ username: string }>(sql`SELECT username FROM users WHERE user_id = ${5}`);
+    expect(row?.username).toBe('eve');
   });
 
   it('returns 500 without leaking the message', async () => {

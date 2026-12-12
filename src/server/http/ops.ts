@@ -26,6 +26,7 @@ export function defineOp<S extends z.ZodTypeAny, R>(
     async run(req, ctx, db, now) {
       const body = (req.body ?? {}) as { currency?: string; input?: unknown };
       const actor = actorFrom(req, typeof body === 'object' ? body : {});
+      await rememberUser(db, { id: actor.userId, username: actor.username }, now());
       const parsed = input.safeParse(body.input);
       if (!parsed.success) {
         const message = parsed.error.issues
@@ -33,7 +34,6 @@ export function defineOp<S extends z.ZodTypeAny, R>(
           .join('; ');
         throw new AppError('bad_request', message);
       }
-      await rememberUser(db, { id: actor.userId, username: actor.username }, now());
       return run(parsed.data, { ctx, db, actor, now });
     },
   };
