@@ -1,0 +1,10 @@
+{
+  "users": {
+    "1": { "id": 1, "username": "sebastian", "display_name": "Sebastian", "avatar": null },
+    "2": { "id": 2, "username": "anna", "display_name": "Anna", "avatar": null }
+  },
+  "trips": {
+    "10": { "members": [1, 2], "data": { "id": 10, "title": "Alps traverse", "user_id": 1, "currency": "EUR" } }
+  },
+  "actingUserId": 1
+}
