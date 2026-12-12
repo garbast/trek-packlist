@@ -14,7 +14,7 @@ const ORDER = [
 
 /** Every deploy uploads both plugins (idempotent overwrite) and re-applies
  * activation and config, core first because the trip plugin depends on it. */
-export function planDeploy(_state) {
+export function planDeploy() {
   return ORDER.flatMap(([key]) => [`upload-${key}`, `activate-${key}`, `config-${key}`]);
 }
 
