@@ -63,6 +63,15 @@ describe.each(engines())('schema on $name', ({ name }) => {
     expect(item?.created_at).toBe(1_700_000_000_000);
   });
 
+  it('adds the share_codes claim_id column', async () => {
+    const { db } = await harness();
+    await db.run(
+      sql`INSERT INTO share_codes (code_hash, resource_type, resource_id, created_by, expires_at, claim_id)
+          VALUES (${'h'}, ${'list'}, ${'l1'}, ${1}, ${20}, ${'nonce'})`,
+    );
+    expect(await db.one(sql`SELECT claim_id FROM share_codes`)).toEqual({ claim_id: 'nonce' });
+  });
+
   it('is idempotent', async () => {
     const { db } = await harness();
     await expect(migrate(db)).resolves.toBeUndefined();

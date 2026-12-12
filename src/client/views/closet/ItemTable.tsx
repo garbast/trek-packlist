@@ -18,6 +18,12 @@ interface Props {
   onDelete(item: ItemDto): void;
 }
 
+/** The sandboxed frame has no allow-popups; the host opens http(s) URLs in a new tab instead. */
+const openExternal = (url: string) => (event: Event) => {
+  event.preventDefault();
+  trek.openExternal(url);
+};
+
 export function ItemTable(props: Props) {
   const { items, categories, env, canEdit, isOwn, targetListId } = props;
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
@@ -57,7 +63,11 @@ export function ItemTable(props: Props) {
               )}
               <td>
                 {item.url ? (
-                  <a href={item.url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={item.url}
+                    rel="noopener noreferrer"
+                    onClick={openExternal(item.url)}
+                  >
                     {item.name}
                   </a>
                 ) : (

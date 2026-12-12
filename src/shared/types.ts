@@ -69,12 +69,13 @@ export interface PackViewResult {
   packedItemIds: string[];
 }
 
+/** Exports return failures as values (never throw across the plugin boundary). */
 export interface ExportApi {
-  tripOverview(a: BridgeAuth & { tripId: number }): Promise<{ members: MemberOverview[] }>;
-  packView(a: BridgeAuth & { tripId: number; memberId: number }): Promise<PackViewResult>;
-  assignableLists(a: BridgeAuth): Promise<Array<{ id: string; name: string; ownerName: string }>>;
-  assignList(a: BridgeAuth & { tripId: number; listId: string }): Promise<{ ok: true }>;
-  setPacked(a: BridgeAuth & { tripId: number; itemId: string; packed: boolean }): Promise<{ ok: true }>;
+  tripOverview(a: BridgeAuth & { tripId: number }): Promise<{ members: MemberOverview[] } | BridgeError>;
+  packView(a: BridgeAuth & { tripId: number; memberId: number }): Promise<PackViewResult | BridgeError>;
+  assignableLists(a: BridgeAuth): Promise<Array<{ id: string; name: string; ownerName: string }> | BridgeError>;
+  assignList(a: BridgeAuth & { tripId: number; listId: string }): Promise<{ ok: true } | BridgeError>;
+  setPacked(a: BridgeAuth & { tripId: number; itemId: string; packed: boolean }): Promise<{ ok: true } | BridgeError>;
 }
 
 export type BridgeError = {

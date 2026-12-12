@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { canEditList } from '../../../src/server/access';
-import { sql } from '../../../src/server/db/sql';
+import { Db, sql } from '../../../src/server/db/sql';
 import type { OpContext } from '../../../src/server/http/ops';
 import {
   createShareCode,
@@ -45,7 +45,7 @@ describe.each(engines())('sharing ($name)', ({ name }) => {
     );
     const listId = await insertList(h.db, OWNER, 'Alps');
     const closetId = await insertCloset(h.db, OWNER);
-    return { db: h.db, as, listId, closetId, setClock: (t: number) => (clock = t) };
+    return { db: h.db, ctx: h.ctx, as, listId, closetId, setClock: (t: number) => (clock = t) };
   }
 
   const count = async (db: Awaited<ReturnType<typeof setup>>['db'], table: 'grants' | 'share_codes') =>
@@ -106,6 +106,22 @@ describe.each(engines())('sharing ($name)', ({ name }) => {
     const results = await Promise.allSettled([redeemCode(as(2), { code }), redeemCode(as(3), { code })]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(await count(db, 'grants')).toBe(1);
+  });
+
+  it('claims the code and grants access atomically: a failing grant insert leaves the code unused', async () => {
+    const { as, ctx, db, listId } = await setup();
+    const { code } = await createShareCode(as(OWNER), { resourceType: 'list', resourceId: listId });
+    // Same database, but the grant insert inside a transaction points at a missing table and fails.
+    const broken = await Db.from({
+      ...ctx.db,
+      tx: (ops) =>
+        ctx.db.tx(ops.map((op) => ({ ...op, sql: op.sql.replace('INSERT INTO grants', 'INSERT INTO grants_missing') }))),
+    });
+    await expect(redeemCode({ ...as(2), db: broken }, { code })).rejects.toBeDefined();
+    expect(await count(db, 'grants')).toBe(0);
+    expect(await db.one(sql`SELECT code_hash FROM share_codes WHERE redeemed_at IS NOT NULL`)).toBeNull();
+    await expect(redeemCode(as(2), { code })).resolves.toMatchObject({ resourceId: listId });
+    expect(await canEditList(db, 2, listId)).toBe(true);
   });
 
   it('expires after 7 days', async () => {

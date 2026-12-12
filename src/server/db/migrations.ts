@@ -158,4 +158,7 @@ export async function migrate(db: Db): Promise<void> {
       await db.migrate(`001_${table.name}_${column}_idx`, { sqlite: script, postgres: script });
     }
   }
+  // Random per-redemption token: decides which redemption claimed a code, even within the same millisecond.
+  const claimId = 'ALTER TABLE share_codes ADD COLUMN claim_id TEXT';
+  await db.migrate('002_share_codes_claim_id', { sqlite: claimId, postgres: claimId });
 }

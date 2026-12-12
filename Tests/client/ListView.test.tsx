@@ -150,6 +150,23 @@ describe('ListView', () => {
     expect(go).toHaveBeenCalledWith({ view: 'closet', target: 'l1' });
   });
 
+  it('shows the line price (quantity x unit price) with the unit price in the tooltip', async () => {
+    const plain = entry({ itemId: 'i1', name: 'Tent', quantity: 3 });
+    const converted = entry({
+      itemId: 'i2',
+      name: 'Stove',
+      quantity: 2,
+      price: { original: { cents: 10000, currency: 'CHF' }, converted: { cents: 10500, currency: 'EUR' } },
+    });
+    current = view({ groups: [{ ...view().groups[0]!, entries: [plain, converted] }] });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    // Intl separates the currency code with a no-break space.
+    const title = (el: HTMLElement) => el.getAttribute('title')?.replace(/\u00a0/g, ' ');
+    expect(title(screen.getByText('CHF 300.00'))).toBe('Unit price: CHF 100.00');
+    expect(title(screen.getByText('€210.00'))).toBe('Unit price: €105.00 (CHF 100.00)');
+  });
+
   it('flags foreign and archived entries', async () => {
     current = view({
       groups: [{ ...view().groups[0]!, entries: [entry({ owner: { userId: 2, name: 'Ann' }, archived: true, itemEditable: false })] }],
@@ -219,6 +236,31 @@ describe('ListView', () => {
     await waitFor(() => expect(body('updateEntry')).toBeTruthy());
     await waitFor(() => expect((screen.getByRole('button', { name: /^Worn: 0/ }) as HTMLButtonElement).disabled).toBe(false));
     expect((screen.getByLabelText('Rename list') as HTMLInputElement).value).toBe('New name');
+  });
+
+  it('lets a list grantee rename the list and edit its description', async () => {
+    current = view({ isOwner: false, ownerId: 2, ownerName: 'Ann', description: 'Old' });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    fireEvent.input(screen.getByLabelText('Rename list'), { target: { value: 'Dolomites' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
+    await waitFor(() => expect(body('updateList')).toEqual({ id: 'l1', name: 'Dolomites' }));
+
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Save description' }) as HTMLButtonElement).disabled).toBe(false));
+    invoke.mockClear();
+    const description = screen.getByLabelText('List description') as HTMLTextAreaElement;
+    expect(description.value).toBe('Old');
+    fireEvent.input(description, { target: { value: 'Three days, two huts' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save description' }));
+    await waitFor(() => expect(body('updateList')).toEqual({ id: 'l1', description: 'Three days, two huts' }));
+  });
+
+  it('hides rename and description editing without edit access', async () => {
+    current = view({ isOwner: false, canEdit: false, ownerId: 2, ownerName: 'Ann' });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    expect(screen.queryByLabelText('Rename list')).toBeNull();
+    expect(screen.queryByLabelText('List description')).toBeNull();
   });
 
   it('resets the quantity input after a failed update', async () => {

@@ -94,19 +94,22 @@ export async function redeemCode(
   // Checked before claiming so an owner trying their own code does not burn it.
   if (!info || info.ownerId === actor.userId) throw invalid();
 
-  // Single conditional UPDATE: of two concurrent redemptions exactly one sees changes = 1.
-  const claimed = await db.run(
-    sql`UPDATE share_codes SET redeemed_at = ${at}
+  // Claim and grant in one transaction. The grant is tied to this redemption's claim token, so of
+  // two concurrent redemptions exactly one wins, even when both run in the same millisecond.
+  const claimId = crypto.randomUUID();
+  await db.tx([
+    sql`UPDATE share_codes SET redeemed_at = ${at}, claim_id = ${claimId}
         WHERE code_hash = ${codeHash} AND redeemed_at IS NULL AND expires_at > ${at}`,
-  );
-  if (claimed !== 1) throw invalid();
-
-  // Not atomic with the claim: if this insert fails, the code stays burned and the owner must issue a new one.
-  await db.run(
     sql`INSERT INTO grants (id, resource_type, resource_id, grantee_id, created_at)
-        VALUES (${crypto.randomUUID()}, ${row.resource_type}, ${row.resource_id}, ${actor.userId}, ${at})
+        SELECT ${crypto.randomUUID()}, resource_type, resource_id, ${actor.userId}, ${at}
+        FROM share_codes WHERE code_hash = ${codeHash} AND claim_id = ${claimId}
         ON CONFLICT (resource_type, resource_id, grantee_id) DO NOTHING`,
+  ]);
+  const claimed = await db.one<{ code_hash: string }>(
+    sql`SELECT code_hash FROM share_codes WHERE code_hash = ${codeHash} AND claim_id = ${claimId}`,
   );
+  if (!claimed) throw invalid();
+
   return { resourceType: row.resource_type, resourceId: row.resource_id, name: info.name };
 }
 

@@ -22,6 +22,8 @@ export interface TrekBridge {
     set(key: string, value: unknown): Promise<unknown>;
   };
   notify(kind: string, text: string): void;
+  /** Asks the host to open an http(s) URL in a new tab (the frame itself may not open popups). */
+  openExternal(url: string): void;
   confirm(
     opts: string | { title?: string; message?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean },
   ): Promise<boolean>;

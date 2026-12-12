@@ -566,6 +566,8 @@
         "list.import": "Import",
         "list.delete": "Delete list",
         "list.rename": "Rename list",
+        "list.description": "List description",
+        "list.saveDescription": "Save description",
         "list.owned": "Your list",
         "list.sharedEdit": "Shared by {name} (you can edit)",
         "list.sharedRead": "Shared by {name} (read only)",
@@ -587,6 +589,7 @@
         "list.wornWeight": "Worn weight",
         "list.packWeight": "Pack weight",
         "list.totalPrice": "Total price",
+        "list.unitPrice": "Unit price: {price}",
         "list.deleteMessage": 'Delete list "{name}" permanently?',
         "list.deleteTrips": "It is assigned in these trips:",
         "list.deleteTripLine": "{title} ({members})",
@@ -722,6 +725,8 @@
         "list.import": "Importieren",
         "list.delete": "Liste l\xF6schen",
         "list.rename": "Liste umbenennen",
+        "list.description": "Listenbeschreibung",
+        "list.saveDescription": "Beschreibung speichern",
         "list.owned": "Deine Liste",
         "list.sharedEdit": "Geteilt von {name} (du kannst bearbeiten)",
         "list.sharedRead": "Geteilt von {name} (nur lesen)",
@@ -743,6 +748,7 @@
         "list.wornWeight": "Getragenes Gewicht",
         "list.packWeight": "Packgewicht",
         "list.totalPrice": "Gesamtpreis",
+        "list.unitPrice": "St\xFCckpreis: {price}",
         "list.deleteMessage": "Liste \u201E{name}\u201C endg\xFCltig l\xF6schen?",
         "list.deleteTrips": "Sie ist in diesen Reisen zugewiesen:",
         "list.deleteTripLine": "{title} ({members})",
@@ -1165,7 +1171,15 @@
             }
           ) }),
           /* @__PURE__ */ a3("td", { children: [
-            item.url ? /* @__PURE__ */ a3("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", children: item.name }) : item.name,
+            item.url ? /* @__PURE__ */ a3(
+              "a",
+              {
+                href: item.url,
+                rel: "noopener noreferrer",
+                onClick: openExternal(item.url),
+                children: item.name
+              }
+            ) : item.name,
             item.archived && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
               " (",
               t3("closet.archived"),
@@ -1186,12 +1200,17 @@
       }) })
     ] });
   }
+  var openExternal;
   var init_ItemTable = __esm({
     "src/client/views/closet/ItemTable.tsx"() {
       "use strict";
       init_format();
       init_i18n();
       init_jsxRuntime();
+      openExternal = (url) => (event) => {
+        event.preventDefault();
+        trek.openExternal(url);
+      };
     }
   });
 
@@ -1966,8 +1985,9 @@
         /* @__PURE__ */ a3("label", { class: "trek-stack", children: [
           t3("item.weightUnit"),
           /* @__PURE__ */ a3("select", { class: "trek-select", value: unit, onChange: (e3) => {
-            setUnit(e3.currentTarget.value);
-            setWeightTouched(true);
+            const next = e3.currentTarget.value;
+            setUnit(next);
+            if (item && !weightTouched) setWeight(weightText(item.weightCg, next));
           }, children: UNITS.map((u3) => /* @__PURE__ */ a3("option", { value: u3, children: u3 }, u3)) })
         ] })
       ] }),
@@ -2374,11 +2394,12 @@
     const lines = totals.converted ? [totals.converted] : totals.perCurrency;
     return /* @__PURE__ */ a3($, { children: lines.map((m3) => /* @__PURE__ */ a3("div", { children: money(m3.cents, m3.currency, ctx.format) }, m3.currency)) });
   }
-  function UnitPrice({ price, ctx }) {
+  function LinePrice({ price, quantity, ctx }) {
     if (!price) return null;
-    const original = money(price.original.cents, price.original.currency, ctx.format);
-    if (!price.converted) return /* @__PURE__ */ a3("span", { title: original, children: original });
-    return /* @__PURE__ */ a3("span", { title: original, children: money(price.converted.cents, price.converted.currency, ctx.format) });
+    const shown = price.converted ?? price.original;
+    const unit = money(shown.cents, shown.currency, ctx.format);
+    const original = price.converted ? ` (${money(price.original.cents, price.original.currency, ctx.format)})` : "";
+    return /* @__PURE__ */ a3("span", { title: t3("list.unitPrice", { price: `${unit}${original}` }), children: money(shown.cents * quantity, shown.currency, ctx.format) });
   }
   function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
     const [quantity, setQuantity] = s2(String(entry.quantity));
@@ -2458,7 +2479,7 @@
         )
       ] }) }),
       /* @__PURE__ */ a3("td", { children: weight(entry.lineWeightCg, ctx.format) }),
-      /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(UnitPrice, { price: entry.price, ctx }) }),
+      /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(LinePrice, { price: entry.price, quantity: entry.quantity, ctx }) }),
       canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(
         "button",
         {
@@ -2509,11 +2530,13 @@
     const [view, setView] = s2(null);
     const [error, setError] = s2("");
     const [name, setName] = s2("");
+    const [description, setDescription] = s2("");
     const [importing, setImporting] = s2(false);
     const [busy, setBusy] = s2(false);
     const [rev, setRev] = s2(0);
     const latest = _2(0);
     const serverName = _2(null);
+    const serverDescription = _2(null);
     const load = F2(async () => {
       const request = ++latest.current;
       try {
@@ -2524,6 +2547,10 @@
         if (next.name !== serverName.current) {
           serverName.current = next.name;
           setName(next.name);
+        }
+        if (next.description !== serverDescription.current) {
+          serverDescription.current = next.description;
+          setDescription(next.description);
         }
       } catch (err) {
         setError(errorMessage3(err));
@@ -2550,6 +2577,11 @@
     const rename = () => {
       const next = name.trim();
       if (view && next && next !== view.name) void run(() => call("updateList", { id: listId, name: next }));
+    };
+    const saveDescription = () => {
+      if (view && description !== view.description) {
+        void run(() => call("updateList", { id: listId, description }));
+      }
     };
     const deleteList = async () => {
       if (!view) return;
@@ -2587,7 +2619,7 @@
       /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
         /* @__PURE__ */ a3("h1", { class: "trek-title", children: view.name }),
         /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
-        view.description && /* @__PURE__ */ a3("p", { children: view.description }),
+        !canEdit && view.description && /* @__PURE__ */ a3("p", { children: view.description }),
         /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
           canEdit && /* @__PURE__ */ a3(
             "button",
@@ -2602,7 +2634,7 @@
           canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => setImporting(!importing), children: t3("list.import") }),
           isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => void deleteList(), children: t3("list.delete") })
         ] }),
-        isOwner && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+        canEdit && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
           /* @__PURE__ */ a3(
             "input",
             {
@@ -2614,7 +2646,21 @@
               onKeyDown: (e3) => e3.key === "Enter" && rename()
             }
           ),
-          /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: rename, children: t3("list.rename") })
+          /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: busy, onClick: rename, children: t3("list.rename") })
+        ] }),
+        canEdit && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+          /* @__PURE__ */ a3(
+            "textarea",
+            {
+              class: "trek-input",
+              rows: 2,
+              "aria-label": t3("list.description"),
+              maxLength: MAX_DESCRIPTION3,
+              value: description,
+              onInput: (e3) => setDescription(e3.currentTarget.value)
+            }
+          ),
+          /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: busy, onClick: saveDescription, children: t3("list.saveDescription") })
         ] })
       ] }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
@@ -2657,7 +2703,7 @@
       ] })
     ] });
   }
-  var MAX_QUANTITY2, errorMessage3;
+  var MAX_QUANTITY2, MAX_DESCRIPTION3, errorMessage3;
   var init_ListView = __esm({
     "src/client/views/ListView.tsx"() {
       "use strict";
@@ -2668,6 +2714,7 @@
       init_ImportDialog();
       init_jsxRuntime();
       MAX_QUANTITY2 = 1e3;
+      MAX_DESCRIPTION3 = 2e3;
       errorMessage3 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
     }
   });

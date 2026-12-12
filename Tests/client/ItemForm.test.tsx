@@ -108,6 +108,30 @@ describe('ItemForm', () => {
     expect(toCentigrams(weight.value, weight.unit)).toBe(2834);
   });
 
+  it('converts the untouched stored weight when the unit changes', () => {
+    const onSubmit = setup(metric, 'CHF', { ...potItem, weightCg: 28800 });
+    const unit = () => screen.getByLabelText('Weight unit');
+    const shown = () => (screen.getByLabelText('Weight') as HTMLInputElement).value;
+    expect(shown()).toBe('288');
+    fireEvent.change(unit(), { target: { value: 'oz' } });
+    expect(shown()).toBe('10.16');
+    fireEvent.change(unit(), { target: { value: 'kg' } });
+    expect(shown()).toBe('0.288');
+    submit();
+    const { weight } = onSubmit.mock.calls[0]![0];
+    expect(toCentigrams(weight.value, weight.unit)).toBe(28800);
+  });
+
+  it('keeps a typed weight and submits it in the newly chosen unit', () => {
+    const onSubmit = setup();
+    type('Name', 'Pot');
+    type('Weight', '288');
+    fireEvent.change(screen.getByLabelText('Weight unit'), { target: { value: 'oz' } });
+    expect((screen.getByLabelText('Weight') as HTMLInputElement).value).toBe('288');
+    submit();
+    expect(onSubmit.mock.calls[0]![0].weight).toEqual({ value: 288, unit: 'oz' });
+  });
+
   it('rejects an oversized weight', () => {
     const onSubmit = setup();
     type('Name', 'Anvil');

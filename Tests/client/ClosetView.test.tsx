@@ -22,6 +22,7 @@ const item = (id: string, name: string, inLists: Array<{ id: string; name: strin
 
 const ctx = normalizeContext({ userId: '1', user: { name: 'Me' }, locale: 'en-US', formats: { currency: 'EUR' } });
 let invoke: ReturnType<typeof vi.fn>;
+let openExternal: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   invoke = vi.fn(async (sub: string) => {
@@ -36,7 +37,8 @@ beforeEach(() => {
     };
     return { data: data[sub] ?? null };
   });
-  (globalThis as { trek?: unknown }).trek = { invoke };
+  openExternal = vi.fn();
+  (globalThis as { trek?: unknown }).trek = { invoke, openExternal };
 });
 
 afterEach(() => {
@@ -128,5 +130,23 @@ describe('ClosetView', () => {
     expect(await screen.findByText('This closet is not available.')).toBeTruthy();
     expect(screen.queryByText('Loading…')).toBeNull();
     expect(invoke).not.toHaveBeenCalledWith('/getCloset', expect.anything());
+  });
+
+  it('opens item links through the host instead of a blocked popup', async () => {
+    invoke.mockImplementation(async (sub: string) => {
+      const data: Record<string, unknown> = {
+        '/listClosets': [{ id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true }],
+        '/myLists': [],
+        '/getCloset': { categories: [], items: [{ ...item('a', 'Alpha'), url: 'https://example.com/tent' }], total: 1 },
+      };
+      return { data: data[sub] ?? null };
+    });
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    const link = await screen.findByRole('link', { name: 'Alpha' });
+    expect(link.getAttribute('target')).toBeNull();
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(openExternal).toHaveBeenCalledWith('https://example.com/tent');
   });
 });

@@ -148,8 +148,11 @@ export function ItemForm({ closetId, categories, env, currency, item, busy, erro
         <label class="trek-stack">
           {t('item.weightUnit')}
           <select class="trek-select" value={unit} onChange={(e) => {
-              setUnit(e.currentTarget.value as WeightUnit);
-              setWeightTouched(true);
+              const next = e.currentTarget.value as WeightUnit;
+              setUnit(next);
+              // An untouched stored weight is re-expressed in the new unit (from the exact centigrams);
+              // a typed value is the user's number for the unit they pick and stays as typed.
+              if (item && !weightTouched) setWeight(weightText(item.weightCg, next));
             }}>
             {UNITS.map((u) => (
               <option key={u} value={u}>

@@ -167,6 +167,8 @@ async function migrate(db) {
       await db.migrate(`001_${table.name}_${column}_idx`, { sqlite: script, postgres: script });
     }
   }
+  const claimId = "ALTER TABLE share_codes ADD COLUMN claim_id TEXT";
+  await db.migrate("002_share_codes_claim_id", { sqlite: claimId, postgres: claimId });
 }
 
 // src/server/db/sql.ts
@@ -20987,16 +20989,19 @@ async function redeemCode(oc, input2) {
   if (!row) throw invalid();
   const info = await resourceInfo(oc, row.resource_type, row.resource_id);
   if (!info || info.ownerId === actor.userId) throw invalid();
-  const claimed = await db.run(
-    sql`UPDATE share_codes SET redeemed_at = ${at}
-        WHERE code_hash = ${codeHash} AND redeemed_at IS NULL AND expires_at > ${at}`
-  );
-  if (claimed !== 1) throw invalid();
-  await db.run(
+  const claimId = crypto.randomUUID();
+  await db.tx([
+    sql`UPDATE share_codes SET redeemed_at = ${at}, claim_id = ${claimId}
+        WHERE code_hash = ${codeHash} AND redeemed_at IS NULL AND expires_at > ${at}`,
     sql`INSERT INTO grants (id, resource_type, resource_id, grantee_id, created_at)
-        VALUES (${crypto.randomUUID()}, ${row.resource_type}, ${row.resource_id}, ${actor.userId}, ${at})
+        SELECT ${crypto.randomUUID()}, resource_type, resource_id, ${actor.userId}, ${at}
+        FROM share_codes WHERE code_hash = ${codeHash} AND claim_id = ${claimId}
         ON CONFLICT (resource_type, resource_id, grantee_id) DO NOTHING`
+  ]);
+  const claimed = await db.one(
+    sql`SELECT code_hash FROM share_codes WHERE code_hash = ${codeHash} AND claim_id = ${claimId}`
   );
+  if (!claimed) throw invalid();
   return { resourceType: row.resource_type, resourceId: row.resource_id, name: info.name };
 }
 var byName2 = (a, b) => a.localeCompare(b);

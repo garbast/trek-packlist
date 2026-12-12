@@ -9,6 +9,7 @@ import type { CategoryGroup, EntryView, ListView as ListViewModel, PriceTotals }
 import { ImportDialog } from './ImportDialog';
 
 const MAX_QUANTITY = 1000;
+const MAX_DESCRIPTION = 2000;
 
 interface Props {
   ctx: TrekContext;
@@ -30,11 +31,17 @@ function Totals({ totals, ctx }: { totals: PriceTotals; ctx: TrekContext }) {
   );
 }
 
-function UnitPrice({ price, ctx }: { price: EntryView['price']; ctx: TrekContext }) {
+/** Line price (quantity x unit price, converted when a rate exists) so rows add up to the group sums; unit price in the tooltip. */
+function LinePrice({ price, quantity, ctx }: { price: EntryView['price']; quantity: number; ctx: TrekContext }) {
   if (!price) return null;
-  const original = money(price.original.cents, price.original.currency, ctx.format);
-  if (!price.converted) return <span title={original}>{original}</span>;
-  return <span title={original}>{money(price.converted.cents, price.converted.currency, ctx.format)}</span>;
+  const shown = price.converted ?? price.original;
+  const unit = money(shown.cents, shown.currency, ctx.format);
+  const original = price.converted ? ` (${money(price.original.cents, price.original.currency, ctx.format)})` : '';
+  return (
+    <span title={t('list.unitPrice', { price: `${unit}${original}` })}>
+      {money(shown.cents * quantity, shown.currency, ctx.format)}
+    </span>
+  );
 }
 
 interface RowProps {
@@ -132,7 +139,7 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
       </td>
       <td>{weight(entry.lineWeightCg, ctx.format)}</td>
       <td>
-        <UnitPrice price={entry.price} ctx={ctx} />
+        <LinePrice price={entry.price} quantity={entry.quantity} ctx={ctx} />
       </td>
       {canEdit && (
         <td>
@@ -198,11 +205,13 @@ export function ListView({ ctx, listId, go }: Props) {
   const [view, setView] = useState<ListViewModel | null>(null);
   const [error, setError] = useState('');
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rev, setRev] = useState(0);
   const latest = useRef(0);
   const serverName = useRef<string | null>(null);
+  const serverDescription = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const request = ++latest.current;
@@ -211,9 +220,14 @@ export function ListView({ ctx, listId, go }: Props) {
       if (request !== latest.current) return;
       setView(next);
       setRev((r) => r + 1);
+      // Drafts survive reloads; they only follow the server when the server value itself changed.
       if (next.name !== serverName.current) {
         serverName.current = next.name;
         setName(next.name);
+      }
+      if (next.description !== serverDescription.current) {
+        serverDescription.current = next.description;
+        setDescription(next.description);
       }
     } catch (err) {
       setError(errorMessage(err));
@@ -245,6 +259,12 @@ export function ListView({ ctx, listId, go }: Props) {
   const rename = () => {
     const next = name.trim();
     if (view && next && next !== view.name) void run(() => call('updateList', { id: listId, name: next }));
+  };
+
+  const saveDescription = () => {
+    if (view && description !== view.description) {
+      void run(() => call('updateList', { id: listId, description }));
+    }
   };
 
   const deleteList = async () => {
@@ -299,7 +319,7 @@ export function ListView({ ctx, listId, go }: Props) {
       <header class="trek-stack">
         <h1 class="trek-title">{view.name}</h1>
         <p class="trek-muted">{shareState}</p>
-        {view.description && <p>{view.description}</p>}
+        {!canEdit && view.description && <p>{view.description}</p>}
         <div class="trek-cluster">
           {canEdit && (
             <button
@@ -326,7 +346,7 @@ export function ListView({ ctx, listId, go }: Props) {
             </button>
           )}
         </div>
-        {isOwner && (
+        {canEdit && (
           <div class="trek-cluster">
             <input
               class="trek-input"
@@ -336,8 +356,23 @@ export function ListView({ ctx, listId, go }: Props) {
               onInput={(e) => setName(e.currentTarget.value)}
               onKeyDown={(e) => e.key === 'Enter' && rename()}
             />
-            <button type="button" class="trek-btn trek-btn--ghost" onClick={rename}>
+            <button type="button" class="trek-btn trek-btn--ghost" disabled={busy} onClick={rename}>
               {t('list.rename')}
+            </button>
+          </div>
+        )}
+        {canEdit && (
+          <div class="trek-cluster">
+            <textarea
+              class="trek-input"
+              rows={2}
+              aria-label={t('list.description')}
+              maxLength={MAX_DESCRIPTION}
+              value={description}
+              onInput={(e) => setDescription(e.currentTarget.value)}
+            />
+            <button type="button" class="trek-btn trek-btn--ghost" disabled={busy} onClick={saveDescription}>
+              {t('list.saveDescription')}
             </button>
           </div>
         )}
