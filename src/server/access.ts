@@ -19,7 +19,7 @@ const closetEditable = (userId: number) => sql`(
              WHERE g.resource_type = 'closet' AND g.resource_id = c.id AND g.grantee_id = ${userId})
 )`;
 
-const listEditable = (userId: number) => sql`(
+export const listEditable = (userId: number) => sql`(
   l.owner_id = ${userId}
   OR EXISTS (SELECT 1 FROM grants g
              WHERE g.resource_type = 'list' AND g.resource_id = l.id AND g.grantee_id = ${userId})
