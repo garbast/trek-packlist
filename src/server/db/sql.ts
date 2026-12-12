@@ -58,19 +58,35 @@ sql.in = (values: unknown[]): SqlFragment => {
   return makeFragment(['(', ...values.slice(1).map(() => ', '), ')'], values);
 };
 
+/** The host refuses ctx.* calls past its per-plugin RPC budget (burst 60, 20/s)
+ * before running them, so a refused call can safely be retried after a pause. */
+const RATE_LIMITED = /rate limit exceeded/i;
+const DEFAULT_RETRY_DELAYS_MS = [100, 250, 500, 1000];
+
+export interface DbOptions {
+  retryDelaysMs?: number[];
+}
+
 export class Db {
   private constructor(
     private readonly ctxDb: CtxDb,
     readonly dialect: Dialect,
+    private readonly retryDelaysMs: number[],
   ) {}
 
-  static async from(ctxDb: CtxDb): Promise<Db> {
-    return new Db(ctxDb, await ctxDb.engine());
+  static async from(ctxDb: CtxDb, options: DbOptions = {}): Promise<Db> {
+    const delays = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
+    const dialect = await withRetry(() => ctxDb.engine(), delays);
+    return new Db(ctxDb, dialect, delays);
+  }
+
+  private retry<T>(call: () => Promise<T>): Promise<T> {
+    return withRetry(call, this.retryDelaysMs);
   }
 
   async all<T>(f: SqlFragment): Promise<T[]> {
     const { text, args } = f.render(this.dialect);
-    return this.ctxDb.query<T>(text, ...args);
+    return this.retry(() => this.ctxDb.query<T>(text, ...args));
   }
 
   async one<T>(f: SqlFragment): Promise<T | null> {
@@ -79,7 +95,7 @@ export class Db {
 
   async run(f: SqlFragment): Promise<number> {
     const { text, args } = f.render(this.dialect);
-    return (await this.ctxDb.exec(text, ...args)).changes;
+    return (await this.retry(() => this.ctxDb.exec(text, ...args))).changes;
   }
 
   async tx(fs: SqlFragment[]): Promise<void> {
@@ -87,15 +103,26 @@ export class Db {
       throw new Error(`tx limited to ${MAX_TX_STATEMENTS} statements, got ${fs.length}`);
     }
     if (fs.length === 0) return;
-    await this.ctxDb.tx(
-      fs.map((f) => {
-        const { text, args } = f.render(this.dialect);
-        return { sql: text, args };
-      }),
-    );
+    const ops = fs.map((f) => {
+      const { text, args } = f.render(this.dialect);
+      return { sql: text, args };
+    });
+    await this.retry(() => this.ctxDb.tx(ops));
   }
 
   async migrate(id: string, f: { sqlite: string; postgres: string }): Promise<void> {
-    await this.ctxDb.migrate(id, f[this.dialect]);
+    await this.retry(() => this.ctxDb.migrate(id, f[this.dialect]));
+  }
+}
+
+async function withRetry<T>(call: () => Promise<T>, delaysMs: number[]): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (err) {
+      const delay = delaysMs[attempt];
+      if (delay === undefined || !RATE_LIMITED.test(String((err as Error)?.message ?? err))) throw err;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
   }
 }

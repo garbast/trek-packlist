@@ -214,43 +214,62 @@ sql.in = (values) => {
   if (values.length === 0) return makeFragment(["(NULL)"], []);
   return makeFragment(["(", ...values.slice(1).map(() => ", "), ")"], values);
 };
+var RATE_LIMITED = /rate limit exceeded/i;
+var DEFAULT_RETRY_DELAYS_MS = [100, 250, 500, 1e3];
 var Db = class _Db {
-  constructor(ctxDb, dialect) {
+  constructor(ctxDb, dialect, retryDelaysMs) {
     this.ctxDb = ctxDb;
     this.dialect = dialect;
+    this.retryDelaysMs = retryDelaysMs;
   }
   ctxDb;
   dialect;
-  static async from(ctxDb) {
-    return new _Db(ctxDb, await ctxDb.engine());
+  retryDelaysMs;
+  static async from(ctxDb, options = {}) {
+    const delays = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
+    const dialect = await withRetry(() => ctxDb.engine(), delays);
+    return new _Db(ctxDb, dialect, delays);
+  }
+  retry(call) {
+    return withRetry(call, this.retryDelaysMs);
   }
   async all(f) {
     const { text: text2, args } = f.render(this.dialect);
-    return this.ctxDb.query(text2, ...args);
+    return this.retry(() => this.ctxDb.query(text2, ...args));
   }
   async one(f) {
     return (await this.all(f))[0] ?? null;
   }
   async run(f) {
     const { text: text2, args } = f.render(this.dialect);
-    return (await this.ctxDb.exec(text2, ...args)).changes;
+    return (await this.retry(() => this.ctxDb.exec(text2, ...args))).changes;
   }
   async tx(fs) {
     if (fs.length > MAX_TX_STATEMENTS) {
       throw new Error(`tx limited to ${MAX_TX_STATEMENTS} statements, got ${fs.length}`);
     }
     if (fs.length === 0) return;
-    await this.ctxDb.tx(
-      fs.map((f) => {
-        const { text: text2, args } = f.render(this.dialect);
-        return { sql: text2, args };
-      })
-    );
+    const ops2 = fs.map((f) => {
+      const { text: text2, args } = f.render(this.dialect);
+      return { sql: text2, args };
+    });
+    await this.retry(() => this.ctxDb.tx(ops2));
   }
   async migrate(id5, f) {
-    await this.ctxDb.migrate(id5, f[this.dialect]);
+    await this.retry(() => this.ctxDb.migrate(id5, f[this.dialect]));
   }
 };
+async function withRetry(call, delaysMs) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (err) {
+      const delay = delaysMs[attempt];
+      if (delay === void 0 || !RATE_LIMITED.test(String(err?.message ?? err))) throw err;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
 
 // src/server/http/errors.ts
 var STATUS = {

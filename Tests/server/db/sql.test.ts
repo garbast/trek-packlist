@@ -111,3 +111,43 @@ describe.each(engines())('$name engine', ({ name, make }) => {
     await h.close();
   });
 });
+
+describe('Db rate-limit retry', () => {
+  const rateLimited = () => new Error('HOST_ERROR: rate limit exceeded — slow down ctx.* calls');
+  const fakeDb = (failures: number, error: () => Error = rateLimited) => {
+    let calls = 0;
+    const db = {
+      engine: async () => 'sqlite' as const,
+      query: async () => {
+        calls++;
+        if (calls <= failures) throw error();
+        return [{ ok: 1 }];
+      },
+      exec: async () => ({ changes: 1 }),
+      migrate: async () => ({ applied: true }),
+      tx: async () => ({ results: [] }),
+    };
+    return { db, calls: () => calls };
+  };
+
+  it('retries a rate-limited call and then succeeds', async () => {
+    const f = fakeDb(2);
+    const db = await Db.from(f.db as never, { retryDelaysMs: [0, 0, 0] });
+    expect(await db.all(sql`SELECT 1`)).toEqual([{ ok: 1 }]);
+    expect(f.calls()).toBe(3);
+  });
+
+  it('gives up after the configured retries', async () => {
+    const f = fakeDb(10);
+    const db = await Db.from(f.db as never, { retryDelaysMs: [0, 0] });
+    await expect(db.all(sql`SELECT 1`)).rejects.toThrow(/rate limit exceeded/);
+    expect(f.calls()).toBe(3);
+  });
+
+  it('does not retry other errors', async () => {
+    const f = fakeDb(1, () => new Error('SQLITE_CONSTRAINT'));
+    const db = await Db.from(f.db as never, { retryDelaysMs: [0, 0] });
+    await expect(db.all(sql`SELECT 1`)).rejects.toThrow(/SQLITE_CONSTRAINT/);
+    expect(f.calls()).toBe(1);
+  });
+});
