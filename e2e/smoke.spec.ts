@@ -1,0 +1,138 @@
+import { expect, request as apiRequest, test, type FrameLocator, type Page } from '@playwright/test';
+import { join } from 'node:path';
+import { BASE, env, open, pluginFrame, prepareSessions, sessionFile } from './seed';
+
+test.describe.configure({ mode: 'serial' });
+
+const LIST = `Alps ${Date.now().toString(36)}`;
+let tripId = 0;
+let shareCode = '';
+
+// The design kit replaces native <select>s with its own dropdown and keeps the
+// native element hidden; select on it directly (the kit mirrors the change).
+async function pickByLabel(select: ReturnType<FrameLocator['locator']>, text: string) {
+  const value = await select.locator('option', { hasText: text }).first().getAttribute('value');
+  await select.selectOption(value ?? '', { force: true });
+}
+async function pickList(frame: FrameLocator, text: string) {
+  // With an existing assignment the picker sits behind "Change list".
+  const change = frame.getByRole('button', { name: 'Change list' });
+  await expect(change.or(frame.getByRole('button', { name: 'Assign' })).first()).toBeVisible({ timeout: 15_000 });
+  if (await change.isVisible()) await change.click();
+  await pickByLabel(frame.locator('select').first(), text);
+}
+
+async function openTripTab(page: Page) {
+  await open(page, `/trips/${tripId}`);
+  await page.getByRole('tab', { name: 'Gear' }).or(page.getByRole('button', { name: 'Gear', exact: true })).first().click();
+  return pluginFrame(page);
+}
+
+let as: (user: 'admin' | 'anna') => Promise<Page>;
+
+test.beforeAll(async ({ browser }) => {
+  ({ tripId, as } = await prepareSessions(browser));
+});
+
+test('imports the LighterPack fixture into the closet', async () => {
+  const page = await as('admin');
+  await open(page, '/plugins/trek-packlist');
+  const app = pluginFrame(page);
+  await app.getByRole('button', { name: 'My closet' }).click();
+  await app.getByRole('button', { name: /^Import/ }).click();
+  await app.locator('input[type="file"]').setInputFiles(join(__dirname, '../Tests/Fixtures/inventory.csv'));
+  await expect(app.getByText(/60 rows/)).toBeVisible();
+  await app.getByRole('button', { name: /^Import$/ }).last().click();
+  await expect(app.getByText(/60 created/)).toBeVisible({ timeout: 30_000 });
+});
+
+test('builds a list and sees totals', async () => {
+  const page = await as('admin');
+  await open(page, '/plugins/trek-packlist');
+  const app = pluginFrame(page);
+  await app.getByPlaceholder('New list name').fill(LIST);
+  await app.getByRole('button', { name: 'Create list' }).click();
+  await app.getByRole('button', { name: '+ from closet' }).click();
+  const boxes = app.getByRole('checkbox', { name: /^In target list:/ });
+  await expect(boxes.first()).toBeVisible();
+  for (let i = 0; i < 5; i++) {
+    await boxes.nth(i).click();
+    await expect(boxes.nth(i)).toBeChecked();
+  }
+  await app.getByRole('button', { name: 'My lists' }).click();
+  await app.getByRole('listitem').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
+  await expect(app.getByText(/Pack weight/i)).toBeVisible();
+  await expect(app.getByText(/^Total/i).first()).toBeVisible();
+});
+
+test('assigns the list in the trip and ticks an item', async () => {
+  const page = await as('admin');
+  const tab = await openTripTab(page);
+  await pickList(tab, LIST);
+  await tab.getByRole('button', { name: 'Assign' }).click();
+  // Wait for the new list: the previously assigned one stays in the pack view until it loads.
+  await expect(tab.getByRole('checkbox')).toHaveCount(5, { timeout: 15_000 });
+  const first = tab.getByRole('checkbox').first();
+  await expect(first).not.toBeChecked();
+  await first.check();
+  await expect(first).toBeChecked();
+  await expect(tab.getByRole('progressbar', { name: '1 of 5 packed' }).first()).toBeVisible({ timeout: 15_000 });
+});
+
+test('shares the list with anna by code', async () => {
+  let page = await as('admin');
+  await open(page, '/plugins/trek-packlist');
+  let app = pluginFrame(page);
+  await app.getByRole('button', { name: 'Shares' }).click();
+  await pickByLabel(app.getByLabel('Resource to share'), LIST);
+  await app.getByRole('button', { name: 'Create code' }).click();
+  shareCode = await app.getByLabel('Share code').inputValue();
+  expect(shareCode).toMatch(/^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$/);
+
+  page = await as('anna');
+  await open(page, '/plugins/trek-packlist');
+  app = pluginFrame(page);
+  await app.getByRole('button', { name: 'Redeem code' }).click();
+  await app.getByLabel('Share code').fill(shareCode.toLowerCase().replace(/-/g, ' '));
+  await app.getByRole('button', { name: 'Redeem', exact: true }).click();
+  await expect(app.getByText(LIST).first()).toBeVisible();
+});
+
+test('revocation shows list no longer available', async () => {
+  let page = await as('anna');
+  let tab = await openTripTab(page);
+  await pickList(tab, LIST);
+  await tab.getByRole('button', { name: 'Assign' }).click();
+  await expect(tab.getByRole('checkbox').first()).toBeVisible();
+
+  page = await as('admin');
+  await open(page, '/plugins/trek-packlist');
+  const app = pluginFrame(page);
+  await app.getByRole('button', { name: 'Shares' }).click();
+  // Only share rows carry a Revoke button (the design kit's dropdown also renders list items).
+  const row = app.getByRole('listitem').filter({ hasText: LIST }).filter({ has: app.getByRole('button', { name: /^Revoke/ }) });
+  await row.getByRole('button', { name: 'Revoke' }).click();
+  // trek.confirm renders a host dialog outside the plugin frame.
+  await page.getByRole('button', { name: 'Revoke', exact: true }).click();
+  await expect(row).toHaveCount(0);
+
+  page = await as('anna');
+  tab = await openTripTab(page);
+  await expect(tab.getByText('list no longer available').first()).toBeVisible();
+  // The member gets the picker again; anna has no lists of her own here, so it shows the empty hint.
+  await expect(tab.locator('select').or(tab.getByText(/You have no lists yet/)).first()).toBeAttached();
+});
+
+test('wrong secret shows the setup notice', async () => {
+  const headers = { origin: BASE };
+  const request = await apiRequest.newContext({ baseURL: BASE, ignoreHTTPSErrors: true, storageState: sessionFile('admin') });
+  const put = (value: string) => request.put('/api/admin/plugins/trek-packlist-trip/config', { data: { bridgeSecret: value }, headers });
+  expect((await put('definitely-not-the-secret')).ok()).toBe(true);
+  try {
+    const page = await as('admin');
+    const tab = await openTripTab(page);
+    await expect(tab.getByText(/same bridge secret/)).toBeVisible({ timeout: 15_000 });
+  } finally {
+    expect((await put(env().BRIDGE_SECRET)).ok()).toBe(true);
+  }
+});

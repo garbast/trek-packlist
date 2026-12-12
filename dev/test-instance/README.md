@@ -16,16 +16,29 @@ CA is not trusted, run `mkcert -install` once and restart the browser.
 ## PostgreSQL instead of SQLite
 
 ```bash
-npm run test-instance:down
-mv data data.sqlite && mv uploads uploads.sqlite && mkdir data uploads   # fresh state per engine
+npm run test-instance:reset -- --yes   # fresh state per engine
 npm run test-instance:up:postgres
 ```
 
 TREK connects as the non-superuser role `trek` (created by `postgres-init.sh` on the
 database's first start); TREK refuses plugin databases on privileged roles.
 
+## Deploy and end-to-end tests
+
+```bash
+npm run deploy:test-instance   # builds, packs, uploads and activates both plugins, sets the bridge secret
+npm run e2e                    # Playwright smoke suite (seeds user anna and trip "Alps 2027")
+npm run e2e:screenshots        # store screenshots; run once after the smoke suite on a fresh instance
+```
+
+The trip plugin repo is expected next to this one (`../TREK-packlist-trip`, override
+with `TRIP_REPO`). `e2e:screenshots` writes `docs/screenshot.png` in both repos.
+TREK rate-limits logins, so the suites keep their sessions in `.sessions/`; a reset
+deletes them.
+
 ## Files
 
 - `compose.yaml` — Traefik + TREK; `compose.postgres.yaml` — overlay adding Postgres.
 - `traefik/dynamic.yaml` — router and TLS certificate.
-- Ignored: `.env`, `certs/`, `data/`, `uploads/`, `pgdata/`.
+- `reset.sh` (`npm run test-instance:reset`) — stops the instance and deletes its state.
+- Ignored: `.env`, `certs/`, `data/`, `uploads/`, `pgdata/`, `.sessions/`.

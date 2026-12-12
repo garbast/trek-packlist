@@ -16,7 +16,10 @@
     "test-instance:up:postgres": "docker compose -f dev/test-instance/compose.yaml -f dev/test-instance/compose.postgres.yaml up -d",
     "test-instance:down": "docker compose -f dev/test-instance/compose.yaml -f dev/test-instance/compose.postgres.yaml down",
     "test-instance:logs": "docker compose -f dev/test-instance/compose.yaml logs -f trek",
-    "deploy:test-instance": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" node scripts/deploy-test-instance.mjs"
+    "deploy:test-instance": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" node scripts/deploy-test-instance.mjs",
+    "e2e": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" playwright test -c e2e/playwright.config.ts smoke",
+    "e2e:screenshots": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" playwright test -c e2e/playwright.config.ts screenshots",
+    "test-instance:reset": "bash dev/test-instance/reset.sh"
   },
   "dependencies": {
     "papaparse": "^5.7.1",
@@ -24,6 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@testing-library/preact": "^3.2.6",
     "@types/node": "^26.6.12",
     "@types/papaparse": "^5.5.2",
