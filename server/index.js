@@ -250,9 +250,52 @@ var Db = class _Db {
   }
 };
 
+// src/server/http/errors.ts
+var STATUS = {
+  bad_request: 400,
+  forbidden: 403,
+  not_found: 404,
+  conflict: 409
+};
+var AppError = class extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+    this.name = "AppError";
+  }
+  code;
+};
+
+// src/server/http/ops.ts
+var json = (status, payload) => ({
+  status,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(payload)
+});
+function toRoutes(ops2, getDb = (ctx) => Db.from(ctx.db), now = Date.now) {
+  return ops2.map((op) => ({
+    method: "POST",
+    path: `/${op.name}`,
+    auth: true,
+    async handler(req, ctx) {
+      try {
+        const data = await op.run(req, ctx, await getDb(ctx), now);
+        return json(200, { data });
+      } catch (err) {
+        if (err instanceof AppError) return json(STATUS[err.code], { error: err.code, message: err.message });
+        ctx.log.error(`op ${op.name} failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+        return json(500, { error: "internal", message: "Internal error" });
+      }
+    }
+  }));
+}
+
+// src/server/ops/index.ts
+var ops = [];
+
 // src/server/index.ts
 var index_default = (0, import_trek_plugin_sdk.definePlugin)({
-  routes: [],
+  routes: toRoutes(ops),
   exports: {},
   async onLoad(ctx) {
     await migrate(await Db.from(ctx.db));
