@@ -150,20 +150,17 @@ export async function importIntoList(oc: OpContext, raw: unknown): Promise<Impor
   return withBatchClaim(oc, batch, async () => {
     const categories = await resolveCategories(db, closet.id, batch.rows.map((r) => r.category));
 
+    // All matching happens in JS: SQL lower() differs per engine for non-ASCII letters.
     const known = new Map<string, string>();
-    const names = [...new Set(batch.rows.map((r) => r.name.trim().toLowerCase()))];
-    if (names.length > 0) {
-      const existing = await db.all<{ id: string; name: string; category: string | null }>(
-        sql`SELECT i.id AS id, i.name AS name, c.name AS category
-            FROM items i LEFT JOIN categories c ON c.id = i.category_id
-            WHERE i.closet_id = ${closet.id} AND i.archived = ${bool(db, false)}
-              AND lower(trim(i.name)) IN ${sql.in(names)}
-            ORDER BY i.created_at, i.id`,
-      );
-      for (const item of existing) {
-        const k = matchKey(item.name, item.category ?? '');
-        if (!known.has(k)) known.set(k, item.id);
-      }
+    const existing = await db.all<{ id: string; name: string; category: string | null }>(
+      sql`SELECT i.id AS id, i.name AS name, c.name AS category
+          FROM items i LEFT JOIN categories c ON c.id = i.category_id
+          WHERE i.closet_id = ${closet.id} AND i.archived = ${bool(db, false)}
+          ORDER BY i.created_at, i.id`,
+    );
+    for (const item of existing) {
+      const k = matchKey(item.name, item.category ?? '');
+      if (!known.has(k)) known.set(k, item.id);
     }
 
     const statements: SqlFragment[] = [];

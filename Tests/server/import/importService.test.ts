@@ -144,6 +144,31 @@ describe.each(engines())('import ($name)', ({ name }) => {
     expect(await count('list_entries', sql`list_id = ${listId}`)).toBe(2);
   });
 
+  it('matches existing items and categories with non-ASCII letters case-insensitively', async () => {
+    const { h, as, count } = await setup();
+    const oc = as(1);
+    const closetId = await insertCloset(h.db, 1);
+    const outside = crypto.randomUUID();
+    const oil = crypto.randomUUID();
+    await h.db.run(sql`INSERT INTO categories (id, closet_id, name, sort_order) VALUES (${outside}, ${closetId}, 'Außen', 0)`);
+    await h.db.run(sql`INSERT INTO categories (id, closet_id, name, sort_order) VALUES (${oil}, ${closetId}, 'Öl', 1)`);
+    await h.db.run(
+      sql`INSERT INTO items (id, closet_id, category_id, name, created_at, updated_at)
+          VALUES (${crypto.randomUUID()}, ${closetId}, ${outside}, 'Überjacke', 1, 1)`,
+    );
+    const listId = await insertList(h.db, 1);
+    const result = await importIntoList(oc, {
+      ...batch([row({ name: 'Überjacke', category: 'Außen' }), row({ name: 'Flasche', category: 'öl' })]),
+      listId,
+    });
+    expect(result).toMatchObject({ created: 1, matched: 1 });
+    expect(await count('items')).toBe(2);
+    const cats = await h.db.all<{ name: string }>(sql`SELECT name FROM categories ORDER BY name`);
+    expect(cats.map((c) => c.name)).toEqual(['Außen', 'Öl']);
+    const bottle = await h.db.one<{ category_id: string }>(sql`SELECT category_id FROM items WHERE name = 'Flasche'`);
+    expect(bottle!.category_id).toBe(oil);
+  });
+
   it('repeated batch is not applied twice', async () => {
     const { as, count } = await setup();
     const oc = as(1);

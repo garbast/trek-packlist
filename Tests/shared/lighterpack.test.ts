@@ -49,6 +49,19 @@ describe('parseLighterPack', () => {
     expect(rows[0]).toMatchObject({ weightCg: 1250, priceCents: 13190, quantity: 1 });
   });
 
+  it('reports an unterminated quote as a file-level error without rows', () => {
+    const { rows, errors } = parseLighterPack(`${HEADER}\nA,C,"never closed,1,1,g,,,,\nB,C,,1,1,g,,,,`);
+    expect(rows).toEqual([]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]!.line).toBe(0);
+  });
+
+  it('excludes a row with too many fields and reports its line', () => {
+    const { rows, errors } = parseLighterPack(`${HEADER}\nA,C,,1,1,g,,,,\nB,C,,1,1,g,,,,,extra\nD,C,,1,1,g,,,,`);
+    expect(rows.map((r) => r.name)).toEqual(['A', 'D']);
+    expect(errors.map((e) => e.line)).toEqual([2]);
+  });
+
   it('excludes rows with errors and drops non-http urls with a warning', () => {
     const { rows, errors } = parseLighterPack(
       `${HEADER}\n,C,,1,1,g,,,,\nA,C,,1,1,stone,,,,\nB,C,,1,x,g,,,,\nOk,C,,1,,g,ftp://x,0,,`,

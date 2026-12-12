@@ -20548,19 +20548,15 @@ async function importIntoList(oc, raw) {
   return withBatchClaim(oc, batch, async () => {
     const categories = await resolveCategories(db, closet.id, batch.rows.map((r) => r.category));
     const known = /* @__PURE__ */ new Map();
-    const names = [...new Set(batch.rows.map((r) => r.name.trim().toLowerCase()))];
-    if (names.length > 0) {
-      const existing = await db.all(
-        sql`SELECT i.id AS id, i.name AS name, c.name AS category
-            FROM items i LEFT JOIN categories c ON c.id = i.category_id
-            WHERE i.closet_id = ${closet.id} AND i.archived = ${bool2(db, false)}
-              AND lower(trim(i.name)) IN ${sql.in(names)}
-            ORDER BY i.created_at, i.id`
-      );
-      for (const item of existing) {
-        const k = matchKey(item.name, item.category ?? "");
-        if (!known.has(k)) known.set(k, item.id);
-      }
+    const existing = await db.all(
+      sql`SELECT i.id AS id, i.name AS name, c.name AS category
+          FROM items i LEFT JOIN categories c ON c.id = i.category_id
+          WHERE i.closet_id = ${closet.id} AND i.archived = ${bool2(db, false)}
+          ORDER BY i.created_at, i.id`
+    );
+    for (const item of existing) {
+      const k = matchKey(item.name, item.category ?? "");
+      if (!known.has(k)) known.set(k, item.id);
     }
     const statements = [];
     let created = 0;

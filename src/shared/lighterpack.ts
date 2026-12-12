@@ -43,6 +43,10 @@ export function parseLighterPack(csv: string): { rows: ImportRow[]; errors: Impo
     skipEmptyLines: 'greedy',
     transformHeader: (header) => header.trim().toLowerCase(),
   });
+  const structural = parsed.errors.find((e) => e.type === 'Quotes' || e.type === 'Delimiter');
+  if (structural) {
+    return { rows: [], errors: [{ line: 0, message: `Malformed CSV: ${structural.message}` }] };
+  }
   const missing = REQUIRED.filter((h) => !parsed.meta.fields?.includes(h));
   if (missing.length > 0) {
     return { rows: [], errors: [{ line: 0, message: `Missing columns: ${missing.join(', ')}` }] };
@@ -50,8 +54,15 @@ export function parseLighterPack(csv: string): { rows: ImportRow[]; errors: Impo
 
   const rows: ImportRow[] = [];
   const errors: ImportError[] = [];
+  const malformed = new Set<number>();
+  for (const e of parsed.errors) {
+    if (e.type !== 'FieldMismatch' || e.row === undefined) continue;
+    malformed.add(e.row);
+    errors.push({ line: e.row + 1, message: `Row has the wrong number of fields (${e.code})` });
+  }
   parsed.data.forEach((record, index) => {
     const line = index + 1;
+    if (malformed.has(index)) return;
     const field = (key: string): string => (record[key] ?? '').trim();
     const fail = (message: string) => errors.push({ line, message });
 
