@@ -20750,8 +20750,140 @@ var listOps = [
   defineOp("getListView", external_exports.object({ listId: external_exports.string().min(1) }), (input2, oc) => getListView(oc, input2))
 ];
 
+// src/server/sharing/sharingService.ts
+var import_node_crypto = require("node:crypto");
+var ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+var CODE_LENGTH = 20;
+var CODE_TTL_MS = 6048e5;
+var INVALID_CODE = "invalid_or_expired_code";
+var hashCode = (normalized) => (0, import_node_crypto.createHash)("sha256").update(normalized).digest("hex");
+function normalizeCode(raw) {
+  return raw.toUpperCase().replace(/[\s-]+/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+}
+function generateCode() {
+  let plain = "";
+  for (let i = 0; i < CODE_LENGTH; i++) plain += ALPHABET[(0, import_node_crypto.randomInt)(ALPHABET.length)];
+  return plain;
+}
+var display = (plain) => plain.match(/.{5}/g).join("-");
+async function assertOwner(oc, resourceType, resourceId) {
+  const { db, actor } = oc;
+  const owner = resourceType === "list" ? await isListOwner(db, actor.userId, resourceId) : await isClosetOwner(db, actor.userId, resourceId);
+  assert2(owner, `share ${resourceType}`);
+}
+async function createShareCode(oc, input2) {
+  const { db, actor, now } = oc;
+  await assertOwner(oc, input2.resourceType, input2.resourceId);
+  const plain = generateCode();
+  const expiresAt = now() + CODE_TTL_MS;
+  await db.run(
+    sql`INSERT INTO share_codes (code_hash, resource_type, resource_id, created_by, expires_at)
+        VALUES (${hashCode(plain)}, ${input2.resourceType}, ${input2.resourceId}, ${actor.userId}, ${expiresAt})`
+  );
+  return { code: display(plain), expiresAt };
+}
+async function resourceInfo(oc, type, id4) {
+  const { db } = oc;
+  if (type === "list") {
+    const row2 = await db.one(
+      sql`SELECT owner_id, name FROM lists WHERE id = ${id4}`
+    );
+    return row2 && { ownerId: Number(row2.owner_id), name: row2.name };
+  }
+  const row = await db.one(sql`SELECT owner_id FROM closets WHERE id = ${id4}`);
+  if (!row) return null;
+  const ownerId = Number(row.owner_id);
+  return { ownerId, name: (await displayNames(db, [ownerId])).get(ownerId) ?? "" };
+}
+async function redeemCode(oc, input2) {
+  const { db, actor, now } = oc;
+  const invalid = () => new AppError("bad_request", INVALID_CODE);
+  const normalized = normalizeCode(input2.code);
+  if (normalized.length !== CODE_LENGTH || [...normalized].some((c) => !ALPHABET.includes(c))) throw invalid();
+  const codeHash = hashCode(normalized);
+  const at = now();
+  const row = await db.one(
+    sql`SELECT resource_type, resource_id FROM share_codes
+        WHERE code_hash = ${codeHash} AND redeemed_at IS NULL AND expires_at > ${at}`
+  );
+  if (!row) throw invalid();
+  const info = await resourceInfo(oc, row.resource_type, row.resource_id);
+  if (!info || info.ownerId === actor.userId) throw invalid();
+  const claimed = await db.run(
+    sql`UPDATE share_codes SET redeemed_at = ${at}
+        WHERE code_hash = ${codeHash} AND redeemed_at IS NULL AND expires_at > ${at}`
+  );
+  if (claimed !== 1) throw invalid();
+  await db.run(
+    sql`INSERT INTO grants (id, resource_type, resource_id, grantee_id, created_at)
+        VALUES (${crypto.randomUUID()}, ${row.resource_type}, ${row.resource_id}, ${actor.userId}, ${at})
+        ON CONFLICT (resource_type, resource_id, grantee_id) DO NOTHING`
+  );
+  return { resourceType: row.resource_type, resourceId: row.resource_id, name: info.name };
+}
+var byName2 = (a, b) => a.localeCompare(b);
+async function listShares(oc) {
+  const { db, actor } = oc;
+  const listGrants = (side) => db.all(
+    sql`SELECT g.id AS id, g.resource_type AS resource_type, g.resource_id AS resource_id,
+                 g.grantee_id AS grantee_id, l.name AS resource_name, l.owner_id AS owner_id
+          FROM grants g JOIN lists l ON l.id = g.resource_id
+          WHERE g.resource_type = 'list'
+            AND ${side === "owner" ? sql`l.owner_id = ${actor.userId}` : sql`g.grantee_id = ${actor.userId}`}`
+  );
+  const closetGrants = (side) => db.all(
+    sql`SELECT g.id AS id, g.resource_type AS resource_type, g.resource_id AS resource_id,
+                 g.grantee_id AS grantee_id, NULL AS resource_name, c.owner_id AS owner_id
+          FROM grants g JOIN closets c ON c.id = g.resource_id
+          WHERE g.resource_type = 'closet'
+            AND ${side === "owner" ? sql`c.owner_id = ${actor.userId}` : sql`g.grantee_id = ${actor.userId}`}`
+  );
+  const outRows = [...await listGrants("owner"), ...await closetGrants("owner")];
+  const inRows = [...await listGrants("grantee"), ...await closetGrants("grantee")];
+  const names = await displayNames(db, [
+    ...outRows.map((r) => Number(r.grantee_id)),
+    ...inRows.map((r) => Number(r.owner_id))
+  ]);
+  const nameOf = (id4) => names.get(Number(id4)) ?? "";
+  const outgoing = outRows.map((r) => ({
+    grantId: r.id,
+    resourceType: r.resource_type,
+    resourceId: r.resource_id,
+    resourceName: r.resource_name ?? "closet",
+    granteeName: nameOf(r.grantee_id)
+  })).sort((a, b) => byName2(a.resourceName, b.resourceName) || byName2(a.granteeName, b.granteeName));
+  const incoming = inRows.map((r) => ({
+    resourceType: r.resource_type,
+    resourceId: r.resource_id,
+    resourceName: r.resource_name ?? "closet",
+    ownerName: nameOf(r.owner_id)
+  })).sort((a, b) => byName2(a.resourceName, b.resourceName) || byName2(a.ownerName, b.ownerName));
+  return { outgoing, incoming };
+}
+async function revokeGrant(oc, input2) {
+  const { db } = oc;
+  const grant = await db.one(
+    sql`SELECT resource_type, resource_id FROM grants WHERE id = ${input2.grantId}`
+  );
+  assert2(grant !== null, "revoke grant");
+  await assertOwner(oc, grant.resource_type, grant.resource_id);
+  await db.run(sql`DELETE FROM grants WHERE id = ${input2.grantId}`);
+}
+
+// src/server/ops/sharingOps.ts
+var sharingOps = [
+  defineOp(
+    "createShareCode",
+    external_exports.object({ resourceType: external_exports.enum(["list", "closet"]), resourceId: external_exports.string().min(1) }),
+    (input2, oc) => createShareCode(oc, input2)
+  ),
+  defineOp("redeemCode", external_exports.object({ code: external_exports.string().max(100) }), (input2, oc) => redeemCode(oc, input2)),
+  defineOp("listShares", external_exports.object({}).optional(), (_input, oc) => listShares(oc)),
+  defineOp("revokeGrant", external_exports.object({ grantId: external_exports.string().min(1) }), (input2, oc) => revokeGrant(oc, input2))
+];
+
 // src/server/ops/index.ts
-var ops = [...closetOps, ...listOps];
+var ops = [...closetOps, ...listOps, ...sharingOps];
 
 // src/server/index.ts
 var index_default = (0, import_trek_plugin_sdk.definePlugin)({
