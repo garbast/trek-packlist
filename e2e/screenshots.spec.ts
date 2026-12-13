@@ -1,6 +1,6 @@
-import { expect, test, type FrameLocator } from '@playwright/test';
+import { expect, test, type FrameLocator, type Page } from '@playwright/test';
 import { join } from 'node:path';
-import { open, pluginFrame, prepareSessions } from './seed';
+import { BASE, open, pluginFrame, prepareSessions } from './seed';
 
 // Store screenshots (1600x900, light theme). Run on a freshly reset instance after
 // the smoke suite has imported the fixture once: builds a representative list from
@@ -25,7 +25,21 @@ test('captures the store screenshots', async ({ browser }) => {
   test.setTimeout(180_000);
   const { tripId, as } = await prepareSessions(browser);
   const page = await as('admin');
+  // The shots are in the light theme; new TREK accounts start in dark mode. The
+  // admin's own choice is restored at the end.
+  const settings = await (await page.request.get('/api/settings')).json();
+  const theme = settings?.settings?.dark_mode ?? 'auto';
+  const setTheme = (value: unknown) =>
+    page.request.put('/api/settings', { data: { key: 'dark_mode', value }, headers: { origin: BASE } });
+  await setTheme('light');
+  try {
+    await capture(page, tripId);
+  } finally {
+    await setTheme(theme);
+  }
+});
 
+async function capture(page: Page, tripId: number) {
   await open(page, '/plugins/trek-packlist');
   const app = pluginFrame(page);
   const existing = app.getByRole('listitem').filter({ hasText: LIST });
@@ -73,8 +87,8 @@ test('captures the store screenshots', async ({ browser }) => {
     await expect(box).toBeChecked();
   }
   await expect(tab.getByRole('progressbar', { name: `${TICKED.length} of ${ITEMS.length} packed` }).first()).toBeVisible({ timeout: 15_000 });
-  await tab.locator('body').evaluate(() => window.scrollTo(0, 0));
-  await page.evaluate(() => window.scrollTo(0, 0));
+  // Ticking scrolled the tab; it scrolls in its own .trek-scroll container, not the window.
+  await tab.locator('.trek-scroll').evaluate((el) => el.scrollTo(0, 0));
   await page.waitForTimeout(1000);
   await page.screenshot({ path: join(TRIP_REPO, 'docs/screenshot.png') });
-});
+}
