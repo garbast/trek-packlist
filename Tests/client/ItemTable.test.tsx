@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
 import { ItemTable } from '../../src/client/views/closet/ItemTable';
-import type { ItemDto } from '../../src/server/closet/closetService';
+import type { ClosetGroup, ItemDto } from '../../src/server/closet/closetService';
 
 const env = normalizeContext({ userId: '1', locale: 'en-US', formats: { currency: 'EUR' } } as never).format;
 
@@ -28,13 +28,26 @@ const categories = [
   { id: 'k1', name: 'Clothing', sortOrder: 1 },
   { id: 'k3', name: 'Empty', sortOrder: 2 },
 ];
-const items = [item('a', 'Buff', 'k1'), item('b', 'Hat', null), item('c', 'Tent', 'k2'), item('d', 'Jacket', 'k1')];
+const group = (categoryId: string | null, items: ItemDto[], over: Partial<ClosetGroup> = {}): ClosetGroup => ({
+  categoryId,
+  total: items.length,
+  offset: 0,
+  items,
+  ...over,
+});
+const groups = [
+  group('k2', [item('c', 'Tent', 'k2')]),
+  group('k1', [item('a', 'Buff', 'k1'), item('d', 'Jacket', 'k1')]),
+  group(null, [item('b', 'Hat', null)]),
+];
 
 const renderTable = (over: Partial<Parameters<typeof ItemTable>[0]> = {}) =>
   render(
     <ItemTable
-      items={items}
+      groups={groups}
       categories={categories}
+      pageSize={50}
+      onPage={vi.fn()}
       env={env}
       canEdit
       isOwn
@@ -52,10 +65,14 @@ const renderTable = (over: Partial<Parameters<typeof ItemTable>[0]> = {}) =>
 afterEach(cleanup);
 
 describe('ItemTable', () => {
-  it('groups items into one card per category in category order, uncategorized last', () => {
+  it('renders one card per group with the category name as heading, uncategorized last', () => {
     renderTable();
     const cards = screen.getAllByRole('region');
-    expect(cards.map((c) => within(c).getByRole('heading').textContent)).toEqual(['Shelter', 'Clothing', 'Uncategorized']);
+    expect(cards.map((c) => within(c).getByRole('heading', { level: 3 }).textContent)).toEqual([
+      'Shelter',
+      'Clothing',
+      'Uncategorized',
+    ]);
     const names = (card: HTMLElement) => within(card).getAllByRole('row').slice(1).map((r) => r.querySelector('td')!.textContent);
     expect(names(cards[1]!)).toEqual(['Buff', 'Jacket']);
     expect(screen.queryByRole('columnheader', { name: 'Category' })).toBeNull();
@@ -72,12 +89,48 @@ describe('ItemTable', () => {
   });
 
   it('shows the row actions as icon buttons with accessible names', () => {
-    renderTable({ items: [item('a', 'Buff', 'k1', { archived: true })] });
+    renderTable({ groups: [group('k1', [item('a', 'Buff', 'k1', { archived: true })])] });
     for (const name of ['Edit', 'Unarchive', 'Delete item']) {
       const button = screen.getByRole('button', { name });
       expect(button.getAttribute('title')).toBe(name);
       expect(button.querySelector('svg')).not.toBeNull();
       expect(button.textContent).toBe('');
     }
+  });
+
+  it('heads the target column "added"', () => {
+    renderTable({ targetListId: 'l1' });
+    expect(screen.getAllByRole('columnheader', { name: 'added' })).toHaveLength(3);
+    expect(screen.getByRole('checkbox', { name: 'In target list: Tent' })).toBeTruthy();
+  });
+
+  it('pages a card on its own', () => {
+    const onPage = vi.fn();
+    const many = group('k1', [item('a', 'Buff', 'k1')], { total: 120, offset: 50 });
+    renderTable({ groups: [group('k2', [item('c', 'Tent', 'k2')]), many], onPage });
+    const card = screen.getByRole('region', { name: 'Clothing' });
+    expect(within(card).getByText('51–100 of 120')).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Previous' }));
+    expect(onPage).toHaveBeenLastCalledWith('k1', 0);
+    fireEvent.click(within(card).getByRole('button', { name: 'Next' }));
+    expect(onPage).toHaveBeenLastCalledWith('k1', 100);
+    expect(within(screen.getByRole('region', { name: 'Shelter' })).queryByRole('button', { name: 'Next' })).toBeNull();
+  });
+
+  it('shows how many lists hold an item and names them only on click', () => {
+    const lists = [
+      { id: 'l1', name: 'Alps' },
+      { id: 'l2', name: 'Coast' },
+    ];
+    renderTable({ groups: [group('k1', [item('a', 'Buff', 'k1', { inLists: lists }), item('d', 'Jacket', 'k1')])] });
+    const count = screen.getByRole('button', { name: 'In 2 lists' });
+    expect(count.textContent).toBe('2');
+    expect(screen.queryByText('Alps, Coast')).toBeNull();
+    fireEvent.click(count);
+    expect(screen.getByRole('tooltip').textContent).toBe('Alps, Coast');
+    expect(count.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(count);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^In 0 lists$/ })).toBeNull();
   });
 });

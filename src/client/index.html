@@ -15,15 +15,22 @@
     .gc-table th, .gc-table td { overflow-wrap: anywhere; padding-inline: 8px; text-align: start; }
     .gc-table .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .gc-table .trek-cluster { flex-wrap: nowrap; }
-    .gc-table col.col-target { width: 5.5em; }
+    .gc-table col.col-target { width: 7.5em; }
     .gc-table col.col-product { width: 22%; }
-    .gc-table col.col-lists { width: 20%; }
+    .gc-table col.col-lists { width: 6em; }
     .gc-table col.col-weight { width: 6.5em; }
     .gc-table col.col-price { width: 7.5em; }
     .gc-table col.col-actions { width: 8em; }
     .gc-table col.col-qty { width: 7em; }
     .gc-table col.col-worn { width: 11em; }
     .gc-table col.col-remove { width: 6em; }
+    .gc-group-title { margin-block: 0 0.5rem; }
+    .gc-popover-anchor { position: relative; display: inline-block; }
+    .gc-count-btn { padding: 2px 8px; min-width: 2em; }
+    .gc-popover {
+      position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 10;
+      padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
+    }
     .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
 </head>

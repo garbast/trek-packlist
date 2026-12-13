@@ -27,6 +27,8 @@ export const closetOps = [
       closetId: id,
       search: z.string().max(200).optional(),
       includeArchived: flag.optional(),
+      // A category id or null (uncategorized) pages one group; absent returns every group's first page.
+      categoryId: id.nullable().optional(),
       offset: z.number().int().min(0).optional(),
       limit: z.number().int().min(1).max(500).default(200),
     }),

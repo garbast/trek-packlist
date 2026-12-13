@@ -15,15 +15,22 @@
     .gc-table th, .gc-table td { overflow-wrap: anywhere; padding-inline: 8px; text-align: start; }
     .gc-table .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .gc-table .trek-cluster { flex-wrap: nowrap; }
-    .gc-table col.col-target { width: 5.5em; }
+    .gc-table col.col-target { width: 7.5em; }
     .gc-table col.col-product { width: 22%; }
-    .gc-table col.col-lists { width: 20%; }
+    .gc-table col.col-lists { width: 6em; }
     .gc-table col.col-weight { width: 6.5em; }
     .gc-table col.col-price { width: 7.5em; }
     .gc-table col.col-actions { width: 8em; }
     .gc-table col.col-qty { width: 7em; }
     .gc-table col.col-worn { width: 11em; }
     .gc-table col.col-remove { width: 6em; }
+    .gc-group-title { margin-block: 0 0.5rem; }
+    .gc-popover-anchor { position: relative; display: inline-block; }
+    .gc-count-btn { padding: 2px 8px; min-width: 2em; }
+    .gc-popover {
+      position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 10;
+      padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
+    }
     .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
 </head>
@@ -548,7 +555,9 @@
         "closet.col.price": "Price",
         "closet.col.lists": "In lists",
         "closet.col.actions": "Actions",
-        "closet.col.inTarget": "In target list",
+        "closet.col.inTarget": "added",
+        "closet.inTargetLabel": "In target list",
+        "closet.inListsCount": "In {count} lists",
         "closet.empty": "No items found.",
         "closet.archived": "archived",
         "closet.uncategorized": "Uncategorized",
@@ -708,7 +717,9 @@
         "closet.col.price": "Preis",
         "closet.col.lists": "In Listen",
         "closet.col.actions": "Aktionen",
-        "closet.col.inTarget": "In Zielliste",
+        "closet.col.inTarget": "hinzugef\xFCgt",
+        "closet.inTargetLabel": "In Zielliste",
+        "closet.inListsCount": "In {count} Listen",
         "closet.empty": "Keine Gegenst\xE4nde gefunden.",
         "closet.archived": "archiviert",
         "closet.uncategorized": "Ohne Kategorie",
@@ -1236,23 +1247,62 @@
   });
 
   // src/client/views/closet/ItemTable.tsx
-  function groupByCategory(items, categories) {
-    const known = new Set(categories.map((c3) => c3.id));
-    const groups = categories.map((c3) => ({ id: c3.id, name: c3.name, items: [] }));
-    const other = { id: "", name: t3("closet.uncategorized"), items: [] };
-    const byId = new Map(groups.map((g3) => [g3.id, g3]));
-    for (const item of items) {
-      (item.categoryId && known.has(item.categoryId) ? byId.get(item.categoryId) : other).items.push(item);
-    }
-    return [...groups, other].filter((g3) => g3.items.length > 0);
-  }
   function ItemTable(props) {
-    const { items, categories } = props;
-    if (items.length === 0) return /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("closet.empty") });
-    return /* @__PURE__ */ a3($, { children: groupByCategory(items, categories).map((group) => /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack", style: "padding:12px", "aria-label": group.name, children: [
-      /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: group.name }),
-      /* @__PURE__ */ a3(CategoryTable, { ...props, items: group.items })
-    ] }, group.id)) });
+    const { groups, categories, pageSize, onPage } = props;
+    if (groups.length === 0) return /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("closet.empty") });
+    const categoryName = new Map(categories.map((c3) => [c3.id, c3.name]));
+    return /* @__PURE__ */ a3($, { children: groups.map((group) => {
+      const name = group.categoryId && categoryName.get(group.categoryId) || t3("closet.uncategorized");
+      const from = group.offset + 1;
+      const to = Math.min(group.offset + pageSize, group.total);
+      return /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack", style: "padding:12px", "aria-label": name, children: [
+        /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-group-title", children: name }),
+        /* @__PURE__ */ a3(CategoryTable, { ...props, items: group.items }),
+        group.total > pageSize && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "trek-btn trek-btn--ghost",
+              disabled: group.offset === 0,
+              onClick: () => onPage(group.categoryId, Math.max(group.offset - pageSize, 0)),
+              children: t3("common.previous")
+            }
+          ),
+          /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("common.page", { from, to, total: group.total }) }),
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "trek-btn trek-btn--ghost",
+              disabled: to >= group.total,
+              onClick: () => onPage(group.categoryId, group.offset + pageSize),
+              children: t3("common.next")
+            }
+          )
+        ] })
+      ] }, group.categoryId ?? "");
+    }) });
+  }
+  function InLists({ lists }) {
+    const [open, setOpen] = s2(false);
+    if (lists.length === 0) return null;
+    return /* @__PURE__ */ a3("span", { class: "gc-popover-anchor", children: [
+      /* @__PURE__ */ a3(
+        "button",
+        {
+          type: "button",
+          class: "trek-btn trek-btn--ghost gc-count-btn",
+          "aria-label": t3("closet.inListsCount", { count: lists.length }),
+          "aria-expanded": open,
+          onClick: () => setOpen(!open),
+          onBlur: () => setOpen(false),
+          onKeyDown: (e3) => e3.key === "Escape" && setOpen(false),
+          children: lists.length
+        }
+      ),
+      open && /* @__PURE__ */ a3("span", { role: "tooltip", class: "trek-glass gc-popover", children: lists.map((l3) => l3.name).join(", ") })
+    ] });
   }
   function CategoryTable(props) {
     const { items, env, canEdit, isOwn, targetListId } = props;
@@ -1272,7 +1322,7 @@
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.product") }),
         /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("closet.col.weight") }),
         /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("closet.col.price") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.lists") }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("closet.col.lists") }),
         canEdit && /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.actions") })
       ] }) }),
       /* @__PURE__ */ a3("tbody", { children: items.map((item) => {
@@ -1283,7 +1333,7 @@
             "input",
             {
               type: "checkbox",
-              "aria-label": `${t3("closet.col.inTarget")}: ${item.name}`,
+              "aria-label": `${t3("closet.inTargetLabel")}: ${item.name}`,
               checked: inTarget,
               disabled: inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget,
               onChange: (e3) => props.onToggleTarget(item, e3.currentTarget.checked)
@@ -1300,7 +1350,7 @@
           /* @__PURE__ */ a3("td", { children: [item.manufacturer, item.product].filter(Boolean).join(" / ") }),
           /* @__PURE__ */ a3("td", { class: "num", children: weight(item.weightCg, env) }),
           /* @__PURE__ */ a3("td", { class: "num", title: price, children: price }),
-          /* @__PURE__ */ a3("td", { children: item.inLists.map((l3) => l3.name).join(", ") }),
+          /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(InLists, { lists: item.inLists }) }),
           canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:2px;flex-wrap:nowrap", children: [
             /* @__PURE__ */ a3(IconButton, { label: t3("common.edit"), onClick: () => props.onEdit(item), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
             /* @__PURE__ */ a3(
@@ -1324,6 +1374,7 @@
       init_format();
       init_icons();
       init_i18n();
+      init_hooks();
       init_jsxRuntime();
       openExternal = (url) => (event) => {
         event.preventDefault();
@@ -2174,7 +2225,6 @@
     const [error, setError] = s2("");
     const [searchText, setSearchText] = s2("");
     const [search, setSearch] = s2("");
-    const [page, setPage] = s2(0);
     const [showArchived, setShowArchived] = s2(false);
     const [targetListId, setTargetListId] = s2(initialTargetListId ?? "");
     const [importing, setImporting] = s2(false);
@@ -2197,27 +2247,41 @@
     y2(() => {
       const timer = setTimeout(() => {
         setSearch(searchText.trim());
-        setPage(0);
       }, SEARCH_DEBOUNCE_MS);
       return () => clearTimeout(timer);
     }, [searchText]);
     const loadSeq = _2(0);
+    const offsets = _2(/* @__PURE__ */ new Map());
+    const filter = { search: search || void 0, includeArchived: showArchived, limit: PAGE_SIZE };
+    const loadGroup = async (categoryId, offset) => {
+      if (!summary) return;
+      const seq = loadSeq.current;
+      try {
+        const next = await call("getCloset", { closetId: summary.id, ...filter, categoryId, offset });
+        const group = next.groups[0];
+        if (seq !== loadSeq.current || !group) return;
+        offsets.current.set(groupKey(categoryId), offset);
+        setData((d2) => d2 && { ...d2, groups: d2.groups.map((g3) => g3.categoryId === categoryId ? group : g3) });
+      } catch (err) {
+        if (seq === loadSeq.current) fail(err);
+      }
+    };
     const load = F2(async () => {
       if (!summary) return;
       const seq = ++loadSeq.current;
       try {
-        const next = await call("getCloset", {
-          closetId: summary.id,
-          search: search || void 0,
-          includeArchived: showArchived,
-          offset: page * PAGE_SIZE,
-          limit: PAGE_SIZE
-        });
-        if (seq === loadSeq.current) setData(next);
+        const next = await call("getCloset", { closetId: summary.id, ...filter });
+        if (seq !== loadSeq.current) return;
+        setData(next);
+        for (const g3 of next.groups) {
+          const offset = offsets.current.get(groupKey(g3.categoryId)) ?? 0;
+          if (offset > 0 && offset < g3.total) void loadGroup(g3.categoryId, offset);
+        }
       } catch (err) {
         if (seq === loadSeq.current) fail(err);
       }
-    }, [summary?.id, search, showArchived, page]);
+    }, [summary?.id, search, showArchived]);
+    y2(() => offsets.current.clear(), [search, showArchived]);
     y2(() => {
       void load();
     }, [load]);
@@ -2237,17 +2301,11 @@
         await call(checked ? "addEntry" : "removeEntry", { listId, itemId });
         const listName = lists.find((l3) => l3.id === listId)?.name ?? "";
         loadSeq.current++;
-        setData(
-          (d2) => d2 && {
-            ...d2,
-            items: d2.items.map(
-              (i3) => i3.id !== itemId ? i3 : {
-                ...i3,
-                inLists: checked ? [...i3.inLists.filter((l3) => l3.id !== listId), { id: listId, name: listName }] : i3.inLists.filter((l3) => l3.id !== listId)
-              }
-            )
-          }
-        );
+        const patch = (i3) => i3.id !== itemId ? i3 : {
+          ...i3,
+          inLists: checked ? [...i3.inLists.filter((l3) => l3.id !== listId), { id: listId, name: listName }] : i3.inLists.filter((l3) => l3.id !== listId)
+        };
+        setData((d2) => d2 && { ...d2, groups: d2.groups.map((g3) => ({ ...g3, items: g3.items.map(patch) })) });
       } catch (err) {
         setError(errorMessage(err));
       }
@@ -2290,8 +2348,6 @@
     const target = lists.find((l3) => l3.id === targetListId);
     const canRemoveFromTarget = target !== void 0;
     const canAddToTarget = target !== void 0 && (canEdit || target.ownerId === summary.ownerId);
-    const from = data.total === 0 ? 0 : page * PAGE_SIZE + 1;
-    const to = Math.min((page + 1) * PAGE_SIZE, data.total);
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
       /* @__PURE__ */ a3("h1", { class: "trek-title", children: isOwn ? t3("view.closet") : t3("closet.owner", { name: summary.ownerName }) }),
       !canEdit && /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("closet.readOnly") }),
@@ -2329,7 +2385,6 @@
               checked: showArchived,
               onChange: (e3) => {
                 setShowArchived(e3.currentTarget.checked);
-                setPage(0);
               }
             }
           ),
@@ -2371,8 +2426,10 @@
       /* @__PURE__ */ a3(
         ItemTable,
         {
-          items: data.items,
+          groups: data.groups,
           categories: data.categories,
+          pageSize: PAGE_SIZE,
+          onPage: (categoryId, offset) => void loadGroup(categoryId, offset),
           env: ctx.format,
           canEdit,
           isOwn,
@@ -2388,11 +2445,6 @@
           onDelete: remove
         }
       ),
-      data.total > PAGE_SIZE && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: page === 0, onClick: () => setPage(page - 1), children: t3("common.previous") }),
-        /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("common.page", { from, to, total: data.total }) }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: to >= data.total, onClick: () => setPage(page + 1), children: t3("common.next") })
-      ] }),
       /* @__PURE__ */ a3(
         CategoryManager,
         {
@@ -2405,7 +2457,7 @@
       )
     ] });
   }
-  var PAGE_SIZE, SEARCH_DEBOUNCE_MS, errorMessage, isUnavailable;
+  var PAGE_SIZE, SEARCH_DEBOUNCE_MS, groupKey, errorMessage, isUnavailable;
   var init_ClosetView = __esm({
     "src/client/views/ClosetView.tsx"() {
       "use strict";
@@ -2417,8 +2469,9 @@
       init_ImportDialog();
       init_ItemForm();
       init_jsxRuntime();
-      PAGE_SIZE = 200;
+      PAGE_SIZE = 50;
       SEARCH_DEBOUNCE_MS = 250;
+      groupKey = (categoryId) => categoryId ?? "";
       errorMessage = (err) => err.code === "forbidden" ? t3("closet.forbidden") : err.message;
       isUnavailable = (err) => {
         const code = err.code;
@@ -2625,8 +2678,8 @@
     ] });
   }
   function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
-    return /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
-      /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: group.name ?? t3("list.uncategorized") }),
+    return /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack", style: "padding:12px", "aria-label": group.name ?? t3("list.uncategorized"), children: [
+      /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-group-title", children: group.name ?? t3("list.uncategorized") }),
       /* @__PURE__ */ a3("table", { class: "trek-table gc-table", children: [
         /* @__PURE__ */ a3("colgroup", { children: [
           /* @__PURE__ */ a3("col", { class: "col-name" }),

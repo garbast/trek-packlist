@@ -68,6 +68,13 @@ const body = (op: string) => {
 };
 
 describe('ListView', () => {
+  it('renders each category group as a card headed by the category name', async () => {
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    const card = await screen.findByRole('region', { name: 'Shelter' });
+    expect(card.classList.contains('trek-glass')).toBe(true);
+    expect(card.querySelector('h3')?.textContent).toBe('Shelter');
+  });
+
   it('gives every group table the same fixed column layout', async () => {
     current = view({
       groups: [

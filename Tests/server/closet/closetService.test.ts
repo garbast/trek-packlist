@@ -24,6 +24,10 @@ const STRANGER = 3;
 
 const grams = (value: number) => ({ value, unit: 'g' as const });
 
+type ClosetPage = Awaited<ReturnType<typeof getCloset>>;
+const itemsOf = (page: ClosetPage) => page.groups.flatMap((g) => g.items);
+const totalOf = (page: ClosetPage) => page.groups.reduce((n, g) => n + g.total, 0);
+
 describe.each(engines())('closet service ($name)', ({ name }) => {
   const closers: Array<() => Promise<void>> = [];
   afterEach(async () => {
@@ -109,7 +113,7 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     const item = await saveItem(wife, { closetId, name: 'Stove', weight: grams(80) });
     await setArchived(wife, { id: item.id, archived: true });
     const view = await getCloset(owner, { closetId, includeArchived: true });
-    expect(view.items[0]).toMatchObject({ id: item.id, archived: true });
+    expect(itemsOf(view)[0]).toMatchObject({ id: item.id, archived: true });
     await rejects(deleteItem(wife, { id: item.id }), 'forbidden');
     await deleteItem(owner, { id: item.id });
   });
@@ -131,7 +135,7 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     await deleteCategory(owner, { id: cat.id });
     const view = await getCloset(owner, { closetId });
     expect(view.categories).toEqual([]);
-    expect(view.items[0]?.categoryId).toBeNull();
+    expect(itemsOf(view)[0]?.categoryId).toBeNull();
   });
 
   it('categories: unique names, appended order, reorder', async () => {
@@ -174,19 +178,53 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     await saveItem(owner, { closetId, name: 'Pad', product: 'NeoAir', weight: grams(1) });
     await saveItem(owner, { closetId, name: '100% Wool', weight: grams(1) });
     const hit = await getCloset(owner, { closetId, search: 'HILLE' });
-    expect(hit.items.map((i) => i.name)).toEqual(['Tent']);
-    expect(hit.total).toBe(1);
-    expect((await getCloset(owner, { closetId, search: 'neoair' })).items.map((i) => i.name)).toEqual(['Pad']);
-    expect((await getCloset(owner, { closetId, search: '%' })).items.map((i) => i.name)).toEqual(['100% Wool']);
-    expect((await getCloset(owner, { closetId, search: '_' })).total).toBe(0);
+    expect(itemsOf(hit).map((i) => i.name)).toEqual(['Tent']);
+    expect(totalOf(hit)).toBe(1);
+    expect(itemsOf(await getCloset(owner, { closetId, search: 'neoair' })).map((i) => i.name)).toEqual(['Pad']);
+    expect(itemsOf(await getCloset(owner, { closetId, search: '%' })).map((i) => i.name)).toEqual(['100% Wool']);
+    expect(totalOf(await getCloset(owner, { closetId, search: '_' }))).toBe(0);
   });
 
-  it('paginates with total and orders by name', async () => {
+  it('returns the first page of every category with its total, in category order, uncategorized last', async () => {
     const { owner, closetId } = await setup();
-    for (const n of ['b', 'C', 'a']) await saveItem(owner, { closetId, name: n, weight: grams(1) });
-    const page = await getCloset(owner, { closetId, limit: 2, offset: 1 });
-    expect(page.items.map((i) => i.name)).toEqual(['b', 'C']);
-    expect(page.total).toBe(3);
+    const shelter = await saveCategory(owner, { closetId, name: 'Shelter' });
+    const clothing = await saveCategory(owner, { closetId, name: 'Clothing' });
+    await saveCategory(owner, { closetId, name: 'Empty' });
+    for (const n of ['b', 'C', 'a']) await saveItem(owner, { closetId, categoryId: clothing.id, name: n, weight: grams(1) });
+    await saveItem(owner, { closetId, categoryId: shelter.id, name: 'Tent', weight: grams(1) });
+    await saveItem(owner, { closetId, name: 'Loose', weight: grams(1) });
+    const page = await getCloset(owner, { closetId, limit: 2 });
+    expect(page.groups.map((g) => [g.categoryId, g.total, g.offset, g.items.map((i) => i.name)])).toEqual([
+      [shelter.id, 1, 0, ['Tent']],
+      [clothing.id, 3, 0, ['a', 'b']],
+      [null, 1, 0, ['Loose']],
+    ]);
+  });
+
+  it('pages within one category, or within the uncategorized items', async () => {
+    const { owner, closetId } = await setup();
+    const clothing = await saveCategory(owner, { closetId, name: 'Clothing' });
+    for (const n of ['b', 'C', 'a']) await saveItem(owner, { closetId, categoryId: clothing.id, name: n, weight: grams(1) });
+    for (const n of ['y', 'x']) await saveItem(owner, { closetId, name: n, weight: grams(1) });
+    const page = await getCloset(owner, { closetId, categoryId: clothing.id, limit: 2, offset: 1 });
+    expect(page.groups.map((g) => [g.categoryId, g.total, g.offset, g.items.map((i) => i.name)])).toEqual([
+      [clothing.id, 3, 1, ['b', 'C']],
+    ]);
+    const loose = await getCloset(owner, { closetId, categoryId: null, limit: 1, offset: 1 });
+    expect(loose.groups.map((g) => [g.categoryId, g.total, g.items.map((i) => i.name)])).toEqual([[null, 2, ['y']]]);
+  });
+
+  it('applies search and the archive filter to every category', async () => {
+    const { owner, closetId } = await setup();
+    const clothing = await saveCategory(owner, { closetId, name: 'Clothing' });
+    await saveItem(owner, { closetId, categoryId: clothing.id, name: 'Wool shirt', weight: grams(1) });
+    await saveItem(owner, { closetId, categoryId: clothing.id, name: 'Cap', weight: grams(1) });
+    await saveItem(owner, { closetId, name: 'Wool socks', weight: grams(1) });
+    const hit = await getCloset(owner, { closetId, search: 'wool' });
+    expect(hit.groups.map((g) => [g.categoryId, g.total])).toEqual([
+      [clothing.id, 1],
+      [null, 1],
+    ]);
   });
 
   it('archived items are hidden unless includeArchived', async () => {
@@ -195,11 +233,11 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     await saveItem(owner, { closetId, name: 'New', weight: grams(1) });
     await setArchived(owner, { id: item.id, archived: true });
     const hidden = await getCloset(owner, { closetId });
-    expect(hidden.items.map((i) => i.name)).toEqual(['New']);
-    expect(hidden.total).toBe(1);
+    expect(itemsOf(hidden).map((i) => i.name)).toEqual(['New']);
+    expect(totalOf(hidden)).toBe(1);
     const all = await getCloset(owner, { closetId, includeArchived: true });
-    expect(all.items.map((i) => i.name)).toEqual(['New', 'Old']);
-    expect(all.total).toBe(2);
+    expect(itemsOf(all).map((i) => i.name)).toEqual(['New', 'Old']);
+    expect(totalOf(all)).toBe(2);
   });
 
   it('inLists only shows lists the viewer can edit', async () => {
@@ -216,9 +254,9 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
       );
     }
     const own = await getCloset(owner, { closetId });
-    expect(own.items[0]?.inLists.map((l) => l.name)).toEqual(['Alpha', 'Hidden', 'Zeta']);
+    expect(itemsOf(own)[0]?.inLists.map((l) => l.name)).toEqual(['Alpha', 'Hidden', 'Zeta']);
     const wife = await getCloset(as(WIFE), { closetId });
-    expect(wife.items[0]?.inLists).toEqual([{ id: shared, name: 'Alpha' }]);
+    expect(itemsOf(wife)[0]?.inLists).toEqual([{ id: shared, name: 'Alpha' }]);
   });
 
   it('enforces price and weight boundaries in the service', async () => {
@@ -242,10 +280,10 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     await rejects(getCloset(fresh, { closetId: 'unknown' }), 'forbidden');
     expect(await db.all(sql`SELECT id FROM closets WHERE owner_id = 42`)).toHaveLength(1);
     const { id } = await ensureCloset(fresh);
-    expect((await getCloset(fresh, { closetId: id })).total).toBe(0);
+    expect(totalOf(await getCloset(fresh, { closetId: id }))).toBe(0);
     const other = as(43);
     const closets = await listClosets(other);
-    expect((await getCloset(other, { closetId: closets[0]!.id })).items).toEqual([]);
+    expect(itemsOf(await getCloset(other, { closetId: closets[0]!.id }))).toEqual([]);
   });
   it('getClosetSummary works for every closet the viewer can view', async () => {
     const { db, as, owner, closetId } = await setup();

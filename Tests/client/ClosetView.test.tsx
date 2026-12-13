@@ -20,6 +20,12 @@ const item = (id: string, name: string, inLists: Array<{ id: string; name: strin
   inLists,
 });
 
+/** A getCloset answer whose items are all uncategorized. */
+const loose = (items: unknown[], over: Record<string, unknown> = {}) => ({
+  categories: [],
+  groups: [{ categoryId: null, total: items.length, offset: 0, items, ...over }],
+});
+
 const ctx = normalizeContext({ userId: '1', user: { name: 'Me' }, locale: 'en-US', formats: { currency: 'EUR' } });
 let invoke: ReturnType<typeof vi.fn>;
 let openExternal: ReturnType<typeof vi.fn>;
@@ -29,11 +35,7 @@ beforeEach(() => {
     const data: Record<string, unknown> = {
       '/listClosets': [{ id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true }],
       '/myLists': [{ id: 'l1', name: 'Trip', ownerId: 1, ownerName: 'Me', isOwn: true, entryCount: 1 }],
-      '/getCloset': {
-        categories: [],
-        items: [item('a', 'Alpha', [{ id: 'l1', name: 'Trip' }]), item('b', 'Beta')],
-        total: 2,
-      },
+      '/getCloset': loose([item('a', 'Alpha', [{ id: 'l1', name: 'Trip' }]), item('b', 'Beta')]),
     };
     return { data: data[sub] ?? null };
   });
@@ -95,8 +97,8 @@ describe('ClosetView', () => {
     invoke.mockImplementation(async (sub: string) => {
       if (sub === '/getCloset') {
         getClosetCalls++;
-        if (getClosetCalls === 1) { await slow; return { data: { categories: [], items: [item('s', 'Stale')], total: 1 } }; }
-        return { data: { categories: [], items: [item('f', 'Fresh')], total: 1 } };
+        if (getClosetCalls === 1) { await slow; return { data: loose([item('s', 'Stale')]) }; }
+        return { data: loose([item('f', 'Fresh')]) };
       }
       return { data: null };
     });
@@ -129,7 +131,7 @@ describe('ClosetView', () => {
       const data: Record<string, unknown> = {
         '/getClosetSummary': { id: 'c2', ownerId: 2, ownerName: 'Ann', isOwn: false, canEdit: false },
         '/myLists': [{ id: 'l2', name: 'Alps', ownerId: 2, ownerName: 'Ann', isOwn: false, entryCount: 0 }],
-        '/getCloset': { categories: [], items: [item('a', 'Alpha')], total: 1 },
+        '/getCloset': loose([item('a', 'Alpha')]),
       };
       return { data: data[sub] ?? null };
     });
@@ -152,7 +154,7 @@ describe('ClosetView', () => {
       const data: Record<string, unknown> = {
         '/getClosetSummary': { id: 'c2', ownerId: 2, ownerName: 'Ann', isOwn: false, canEdit: false },
         '/myLists': [{ id: 'l1', name: 'Mine', ownerId: 1, ownerName: 'Me', isOwn: true, entryCount: 0 }],
-        '/getCloset': { categories: [], items: [item('a', 'Alpha')], total: 1 },
+        '/getCloset': loose([item('a', 'Alpha')]),
       };
       return { data: data[sub] ?? null };
     });
@@ -178,7 +180,7 @@ describe('ClosetView', () => {
       const data: Record<string, unknown> = {
         '/listClosets': [{ id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true }],
         '/myLists': [],
-        '/getCloset': { categories: [], items: [{ ...item('a', 'Alpha'), url: 'https://example.com/tent' }], total: 1 },
+        '/getCloset': loose([{ ...item('a', 'Alpha'), url: 'https://example.com/tent' }]),
       };
       return { data: data[sub] ?? null };
     });
@@ -189,5 +191,32 @@ describe('ClosetView', () => {
     link.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(openExternal).toHaveBeenCalledWith('https://example.com/tent');
+  });
+
+  it('loads the next page of one card only', async () => {
+    const clothing = { id: 'k1', name: 'Clothing', sortOrder: 0 };
+    const page1 = Array.from({ length: 50 }, (_, i) => ({ ...item(`a${i}`, `Shirt ${i}`), categoryId: 'k1' }));
+    invoke.mockImplementation(async (sub: string, init: { body: { input: { categoryId?: string | null; offset?: number } } }) => {
+      const input = init.body.input;
+      const data: Record<string, unknown> = {
+        '/listClosets': [{ id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true }],
+        '/myLists': [],
+        '/getCloset':
+          input.categoryId === 'k1'
+            ? { categories: [clothing], groups: [{ categoryId: 'k1', total: 51, offset: input.offset, items: [{ ...item('z', 'Zip shirt'), categoryId: 'k1' }] }] }
+            : { categories: [clothing], groups: [{ categoryId: 'k1', total: 51, offset: 0, items: page1 }, { categoryId: null, total: 1, offset: 0, items: [item('b', 'Loose hat')] }] },
+      };
+      return { data: data[sub] ?? null };
+    });
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Shirt 0');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('Zip shirt');
+    expect(invoke).toHaveBeenCalledWith('/getCloset', {
+      method: 'POST',
+      body: { input: expect.objectContaining({ closetId: 'c1', categoryId: 'k1', offset: 50, limit: 50 }) },
+    });
+    expect(screen.queryByText('Shirt 0')).toBeNull();
+    expect(screen.getByText('Loose hat')).toBeTruthy();
   });
 });

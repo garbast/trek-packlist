@@ -2,21 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { call } from '../api';
 import type { TrekContext } from '../context';
 import { t } from '../i18n';
-import type { CategoryDto, ClosetSummary, ItemDto, SaveItemInput } from '../../server/closet/closetService';
+import type { CategoryDto, ClosetGroup, ClosetSummary, ItemDto, SaveItemInput } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
 import { CategoryManager } from './closet/CategoryManager';
 import { ItemTable } from './closet/ItemTable';
 import { ImportDialog } from './ImportDialog';
 import { ItemForm } from './ItemForm';
 
-const PAGE_SIZE = 200;
+/** Items per category card; each card pages on its own. */
+const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 250;
 
 interface ClosetData {
   categories: CategoryDto[];
-  items: ItemDto[];
-  total: number;
+  groups: ClosetGroup[];
 }
+
+const groupKey = (categoryId: string | null) => categoryId ?? '';
 
 interface Props {
   ctx: TrekContext;
@@ -62,7 +64,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   const [error, setError] = useState('');
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
   const [showArchived, setShowArchived] = useState(false);
   const [targetListId, setTargetListId] = useState(initialTargetListId ?? '');
   const [importing, setImporting] = useState(false);
@@ -89,7 +90,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   useEffect(() => {
     const timer = setTimeout(() => {
       setSearch(searchText.trim());
-      setPage(0);
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [searchText]);
@@ -97,22 +97,42 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   // Latest wins: overlapping reloads (rapid ticks, typing, paging) must not let a
   // slower, older response overwrite a newer one.
   const loadSeq = useRef(0);
+  // Card offsets survive a reload after an edit, so a paged card stays on its page.
+  const offsets = useRef(new Map<string, number>());
+  const filter = { search: search || undefined, includeArchived: showArchived, limit: PAGE_SIZE };
+
+  const loadGroup = async (categoryId: string | null, offset: number) => {
+    if (!summary) return;
+    const seq = loadSeq.current;
+    try {
+      const next = await call<ClosetData>('getCloset', { closetId: summary.id, ...filter, categoryId, offset });
+      const group = next.groups[0];
+      if (seq !== loadSeq.current || !group) return;
+      offsets.current.set(groupKey(categoryId), offset);
+      setData((d) => d && { ...d, groups: d.groups.map((g) => (g.categoryId === categoryId ? group : g)) });
+    } catch (err) {
+      if (seq === loadSeq.current) fail(err);
+    }
+  };
+
   const load = useCallback(async () => {
     if (!summary) return;
     const seq = ++loadSeq.current;
     try {
-      const next = await call<ClosetData>('getCloset', {
-        closetId: summary.id,
-        search: search || undefined,
-        includeArchived: showArchived,
-        offset: page * PAGE_SIZE,
-        limit: PAGE_SIZE,
-      });
-      if (seq === loadSeq.current) setData(next);
+      const next = await call<ClosetData>('getCloset', { closetId: summary.id, ...filter });
+      if (seq !== loadSeq.current) return;
+      setData(next);
+      for (const g of next.groups) {
+        const offset = offsets.current.get(groupKey(g.categoryId)) ?? 0;
+        if (offset > 0 && offset < g.total) void loadGroup(g.categoryId, offset);
+      }
     } catch (err) {
       if (seq === loadSeq.current) fail(err);
     }
-  }, [summary?.id, search, showArchived, page]);
+  }, [summary?.id, search, showArchived]);
+
+  // A new search or archive filter starts every card on its first page.
+  useEffect(() => offsets.current.clear(), [search, showArchived]);
 
   useEffect(() => {
     void load();
@@ -137,21 +157,16 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
       await call(checked ? 'addEntry' : 'removeEntry', { listId, itemId });
       const listName = lists.find((l) => l.id === listId)?.name ?? '';
       loadSeq.current++; // an older in-flight reload must not undo this row
-      setData((d) =>
-        d && {
-          ...d,
-          items: d.items.map((i) =>
-            i.id !== itemId
-              ? i
-              : {
-                  ...i,
-                  inLists: checked
-                    ? [...i.inLists.filter((l) => l.id !== listId), { id: listId, name: listName }]
-                    : i.inLists.filter((l) => l.id !== listId),
-                },
-          ),
-        },
-      );
+      const patch = (i: ItemDto): ItemDto =>
+        i.id !== itemId
+          ? i
+          : {
+              ...i,
+              inLists: checked
+                ? [...i.inLists.filter((l) => l.id !== listId), { id: listId, name: listName }]
+                : i.inLists.filter((l) => l.id !== listId),
+            };
+      setData((d) => d && { ...d, groups: d.groups.map((g) => ({ ...g, items: g.items.map(patch) })) });
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -210,8 +225,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   const target = lists.find((l) => l.id === targetListId);
   const canRemoveFromTarget = target !== undefined;
   const canAddToTarget = target !== undefined && (canEdit || target.ownerId === summary.ownerId);
-  const from = data.total === 0 ? 0 : page * PAGE_SIZE + 1;
-  const to = Math.min((page + 1) * PAGE_SIZE, data.total);
 
   return (
     <div class="trek-stack">
@@ -255,7 +268,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
             checked={showArchived}
             onChange={(e) => {
               setShowArchived(e.currentTarget.checked);
-              setPage(0);
             }}
           />
           {t('closet.showArchived')}
@@ -296,8 +308,10 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
       )}
 
       <ItemTable
-        items={data.items}
+        groups={data.groups}
         categories={data.categories}
+        pageSize={PAGE_SIZE}
+        onPage={(categoryId, offset) => void loadGroup(categoryId, offset)}
         env={ctx.format}
         canEdit={canEdit}
         isOwn={isOwn}
@@ -312,18 +326,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
         onArchive={(item) => run(() => call('setArchived', { id: item.id, archived: !item.archived }))}
         onDelete={remove}
       />
-
-      {data.total > PAGE_SIZE && (
-        <div class="trek-cluster">
-          <button type="button" class="trek-btn trek-btn--ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>
-            {t('common.previous')}
-          </button>
-          <span class="trek-muted">{t('common.page', { from, to, total: data.total })}</span>
-          <button type="button" class="trek-btn trek-btn--ghost" disabled={to >= data.total} onClick={() => setPage(page + 1)}>
-            {t('common.next')}
-          </button>
-        </div>
-      )}
 
       <CategoryManager
         closetId={summary.id}

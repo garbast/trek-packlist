@@ -1,11 +1,15 @@
 import { money, weight, type FormatEnv } from '../../format';
 import { ArchiveIcon, IconButton, PencilIcon, TrashIcon, UnarchiveIcon } from '../../icons';
 import { t } from '../../i18n';
-import type { CategoryDto, ItemDto } from '../../../server/closet/closetService';
+import { useState } from 'preact/hooks';
+import type { CategoryDto, ClosetGroup, ItemDto } from '../../../server/closet/closetService';
 
 interface Props {
-  items: ItemDto[];
+  groups: ClosetGroup[];
   categories: CategoryDto[];
+  /** Items per card page. */
+  pageSize: number;
+  onPage(categoryId: string | null, offset: number): void;
   env: FormatEnv;
   canEdit: boolean;
   isOwn: boolean;
@@ -25,40 +29,75 @@ const openExternal = (url: string) => (event: Event) => {
   trek.openExternal(url);
 };
 
-interface Group {
-  id: string;
-  name: string;
-  items: ItemDto[];
-}
-
-/** One group per category that has items on this page, in category order; uncategorized last. */
-function groupByCategory(items: ItemDto[], categories: CategoryDto[]): Group[] {
-  const known = new Set(categories.map((c) => c.id));
-  const groups: Group[] = categories.map((c) => ({ id: c.id, name: c.name, items: [] }));
-  const other: Group = { id: '', name: t('closet.uncategorized'), items: [] };
-  const byId = new Map(groups.map((g) => [g.id, g]));
-  for (const item of items) {
-    (item.categoryId && known.has(item.categoryId) ? byId.get(item.categoryId)! : other).items.push(item);
-  }
-  return [...groups, other].filter((g) => g.items.length > 0);
-}
-
 export function ItemTable(props: Props) {
-  const { items, categories } = props;
-  if (items.length === 0) return <p class="trek-muted">{t('closet.empty')}</p>;
+  const { groups, categories, pageSize, onPage } = props;
+  if (groups.length === 0) return <p class="trek-muted">{t('closet.empty')}</p>;
+  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   return (
     <>
-      {groupByCategory(items, categories).map((group) => (
-        <section key={group.id} class="trek-glass trek-stack" style="padding:12px" aria-label={group.name}>
-          <h2 class="trek-subtitle">{group.name}</h2>
-          <CategoryTable {...props} items={group.items} />
-        </section>
-      ))}
+      {groups.map((group) => {
+        const name = (group.categoryId && categoryName.get(group.categoryId)) || t('closet.uncategorized');
+        const from = group.offset + 1;
+        const to = Math.min(group.offset + pageSize, group.total);
+        return (
+          <section key={group.categoryId ?? ''} class="trek-glass trek-stack" style="padding:12px" aria-label={name}>
+            <h3 class="trek-subtitle gc-group-title">{name}</h3>
+            <CategoryTable {...props} items={group.items} />
+            {group.total > pageSize && (
+              <div class="trek-cluster">
+                <button
+                  type="button"
+                  class="trek-btn trek-btn--ghost"
+                  disabled={group.offset === 0}
+                  onClick={() => onPage(group.categoryId, Math.max(group.offset - pageSize, 0))}
+                >
+                  {t('common.previous')}
+                </button>
+                <span class="trek-muted">{t('common.page', { from, to, total: group.total })}</span>
+                <button
+                  type="button"
+                  class="trek-btn trek-btn--ghost"
+                  disabled={to >= group.total}
+                  onClick={() => onPage(group.categoryId, group.offset + pageSize)}
+                >
+                  {t('common.next')}
+                </button>
+              </div>
+            )}
+          </section>
+        );
+      })}
     </>
   );
 }
 
-function CategoryTable(props: Props) {
+/** The number of lists holding an item; the list names show on click. */
+function InLists({ lists }: { lists: ItemDto['inLists'] }) {
+  const [open, setOpen] = useState(false);
+  if (lists.length === 0) return null;
+  return (
+    <span class="gc-popover-anchor">
+      <button
+        type="button"
+        class="trek-btn trek-btn--ghost gc-count-btn"
+        aria-label={t('closet.inListsCount', { count: lists.length })}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+      >
+        {lists.length}
+      </button>
+      {open && (
+        <span role="tooltip" class="trek-glass gc-popover">
+          {lists.map((l) => l.name).join(', ')}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function CategoryTable(props: Props & { items: ItemDto[] }) {
   const { items, env, canEdit, isOwn, targetListId } = props;
   return (
     <table class="trek-table gc-table">
@@ -79,7 +118,7 @@ function CategoryTable(props: Props) {
           <th scope="col">{t('closet.col.product')}</th>
           <th scope="col" class="num">{t('closet.col.weight')}</th>
           <th scope="col" class="num">{t('closet.col.price')}</th>
-          <th scope="col">{t('closet.col.lists')}</th>
+          <th scope="col" class="num">{t('closet.col.lists')}</th>
           {canEdit && <th scope="col">{t('closet.col.actions')}</th>}
         </tr>
       </thead>
@@ -93,7 +132,7 @@ function CategoryTable(props: Props) {
                 <td>
                   <input
                     type="checkbox"
-                    aria-label={`${t('closet.col.inTarget')}: ${item.name}`}
+                    aria-label={`${t('closet.inTargetLabel')}: ${item.name}`}
                     checked={inTarget}
                     disabled={inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget}
                     onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
@@ -115,7 +154,9 @@ function CategoryTable(props: Props) {
               <td class="num" title={price}>
                 {price}
               </td>
-              <td>{item.inLists.map((l) => l.name).join(', ')}</td>
+              <td class="num">
+                <InLists lists={item.inLists} />
+              </td>
               {canEdit && (
                 <td>
                   <div class="trek-cluster" style="gap:2px;flex-wrap:nowrap">

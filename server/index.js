@@ -20261,7 +20261,6 @@ async function getCloset(oc, input2) {
   await ensureCloset(oc);
   assert2(await canViewCloset(db, actor.userId, input2.closetId), "view closet");
   const limit = Math.min(Math.max(input2.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
-  const offset = Math.max(input2.offset ?? 0, 0);
   const filters = [sql`closet_id = ${input2.closetId}`];
   if (!input2.includeArchived) filters.push(sql`archived = ${bool(db, false)}`);
   const search = input2.search?.trim();
@@ -20273,19 +20272,43 @@ async function getCloset(oc, input2) {
         OR lower(coalesce(product, '')) LIKE lower(${pattern}) ESCAPE '\\')`
     );
   }
-  const where = sql.join(filters, " AND ");
-  const categories = await db.all(
+  const categoryRows = await db.all(
     sql`SELECT id, name, sort_order FROM categories WHERE closet_id = ${input2.closetId} ORDER BY sort_order, name`
   );
-  const rows = await db.all(
-    sql`SELECT ${ITEM_COLUMNS} FROM items WHERE ${where} ORDER BY lower(name), id LIMIT ${limit} OFFSET ${offset}`
+  const categories = categoryRows.map((c) => ({ id: c.id, name: c.name, sortOrder: Number(c.sort_order) }));
+  if (input2.categoryId !== void 0) {
+    const offset = Math.max(input2.offset ?? 0, 0);
+    const where2 = sql.join(
+      [...filters, input2.categoryId === null ? sql`category_id IS NULL` : sql`category_id = ${input2.categoryId}`],
+      " AND "
+    );
+    const rows2 = await db.all(
+      sql`SELECT ${ITEM_COLUMNS} FROM items WHERE ${where2} ORDER BY lower(name), id LIMIT ${limit} OFFSET ${offset}`
+    );
+    const count = await db.one(sql`SELECT count(*) AS n FROM items WHERE ${where2}`);
+    const group = { categoryId: input2.categoryId, total: Number(count?.n ?? 0), offset, items: await toItemDtos(oc, rows2) };
+    return { categories, groups: [group] };
+  }
+  const where = sql.join(filters, " AND ");
+  const counts = await db.all(
+    sql`SELECT category_id, count(*) AS n FROM items WHERE ${where} GROUP BY category_id`
   );
-  const count = await db.one(sql`SELECT count(*) AS n FROM items WHERE ${where}`);
-  return {
-    categories: categories.map((c) => ({ id: c.id, name: c.name, sortOrder: Number(c.sort_order) })),
-    items: await toItemDtos(oc, rows),
-    total: Number(count?.n ?? 0)
-  };
+  const rows = await db.all(
+    sql`SELECT ${ITEM_COLUMNS} FROM (
+          SELECT ${ITEM_COLUMNS}, row_number() OVER (PARTITION BY category_id ORDER BY lower(name), id) AS rn
+          FROM items WHERE ${where}
+        ) ranked WHERE rn <= ${limit} ORDER BY lower(name), id`
+  );
+  const items = await toItemDtos(oc, rows);
+  const totalOf = new Map(counts.map((c) => [c.category_id ?? null, Number(c.n)]));
+  const order = [...categories.map((c) => c.id), null];
+  const groups = order.filter((id5) => (totalOf.get(id5) ?? 0) > 0).map((id5) => ({
+    categoryId: id5,
+    total: totalOf.get(id5),
+    offset: 0,
+    items: items.filter((i) => i.categoryId === id5)
+  }));
+  return { categories, groups };
 }
 async function categoryRow(db, id5) {
   return db.one(sql`SELECT id, closet_id, name, sort_order FROM categories WHERE id = ${id5}`);
@@ -20436,6 +20459,8 @@ var closetOps = [
       closetId: id2,
       search: external_exports.string().max(200).optional(),
       includeArchived: flag.optional(),
+      // A category id or null (uncategorized) pages one group; absent returns every group's first page.
+      categoryId: id2.nullable().optional(),
       offset: external_exports.number().int().min(0).optional(),
       limit: external_exports.number().int().min(1).max(500).default(200)
     }),

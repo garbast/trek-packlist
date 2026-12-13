@@ -33,8 +33,11 @@ describe.each(engines())('closet ops ($name)', ({ name }) => {
     await expect(
       call('saveItem', { closetId, name: 'x', weight: grams, price: { amount: 1, currency: 'eur' } }),
     ).rejects.toMatchObject({ code: 'bad_request' });
-    const view = (await call('getCloset', { closetId, includeArchived: 0 })) as { total: number };
-    expect(view.total).toBe(1);
+    const view = (await call('getCloset', { closetId, includeArchived: 0 })) as { groups: Array<{ total: number }> };
+    expect(view.groups.map((g) => g.total)).toEqual([1]);
+    const loose = (await call('getCloset', { closetId, categoryId: null })) as { groups: Array<{ categoryId: unknown }> };
+    expect(loose.groups.map((g) => g.categoryId)).toEqual([null]);
+    await expect(call('getCloset', { closetId, categoryId: '' })).rejects.toMatchObject({ code: 'bad_request' });
     expect(await call('getClosetSummary', { closetId })).toMatchObject({ id: closetId, isOwn: true, canEdit: true });
     await expect(call('getClosetSummary', {})).rejects.toMatchObject({ code: 'bad_request' });
   });

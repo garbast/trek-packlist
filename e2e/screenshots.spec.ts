@@ -48,7 +48,7 @@ test('captures the store screenshots', async ({ browser }) => {
   }
   await expect(app.getByText(/Pack weight/i)).toBeVisible();
   // Start the shot at the first group: the rename/description fields above it say little.
-  await app.getByRole('heading', { level: 2 }).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await app.getByRole('heading', { level: 3 }).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(1000);
   await page.screenshot({ path: join(__dirname, '../docs/screenshot.png') });
 

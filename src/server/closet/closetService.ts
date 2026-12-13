@@ -152,15 +152,35 @@ async function toItemDtos(oc: OpContext, rows: ItemRow[]): Promise<ItemDto[]> {
   }));
 }
 
+export interface ClosetGroup {
+  /** `null` holds the items without a category. */
+  categoryId: string | null;
+  /** Matching items in this group (search and archive filter applied). */
+  total: number;
+  offset: number;
+  items: ItemDto[];
+}
+
+/**
+ * Pages per category: without `categoryId` the first `limit` items of every non-empty
+ * category (category order, uncategorized last); with it (a category id, or `null` for
+ * the uncategorized items) one page of that group only.
+ */
 export async function getCloset(
   oc: OpContext,
-  input: { closetId: string; search?: string; includeArchived?: boolean; offset?: number; limit?: number },
-): Promise<{ categories: CategoryDto[]; items: ItemDto[]; total: number }> {
+  input: {
+    closetId: string;
+    search?: string;
+    includeArchived?: boolean;
+    categoryId?: string | null;
+    offset?: number;
+    limit?: number;
+  },
+): Promise<{ categories: CategoryDto[]; groups: ClosetGroup[] }> {
   const { db, actor } = oc;
   await ensureCloset(oc);
   assert(await canViewCloset(db, actor.userId, input.closetId), 'view closet');
   const limit = Math.min(Math.max(input.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
-  const offset = Math.max(input.offset ?? 0, 0);
 
   const filters: SqlFragment[] = [sql`closet_id = ${input.closetId}`];
   if (!input.includeArchived) filters.push(sql`archived = ${bool(db, false)}`);
@@ -173,20 +193,49 @@ export async function getCloset(
         OR lower(coalesce(product, '')) LIKE lower(${pattern}) ESCAPE '\\')`,
     );
   }
-  const where = sql.join(filters, ' AND ');
 
-  const categories = await db.all<{ id: string; name: string; sort_order: number | string }>(
+  const categoryRows = await db.all<{ id: string; name: string; sort_order: number | string }>(
     sql`SELECT id, name, sort_order FROM categories WHERE closet_id = ${input.closetId} ORDER BY sort_order, name`,
   );
-  const rows = await db.all<ItemRow>(
-    sql`SELECT ${ITEM_COLUMNS} FROM items WHERE ${where} ORDER BY lower(name), id LIMIT ${limit} OFFSET ${offset}`,
+  const categories = categoryRows.map((c) => ({ id: c.id, name: c.name, sortOrder: Number(c.sort_order) }));
+
+  if (input.categoryId !== undefined) {
+    const offset = Math.max(input.offset ?? 0, 0);
+    const where = sql.join(
+      [...filters, input.categoryId === null ? sql`category_id IS NULL` : sql`category_id = ${input.categoryId}`],
+      ' AND ',
+    );
+    const rows = await db.all<ItemRow>(
+      sql`SELECT ${ITEM_COLUMNS} FROM items WHERE ${where} ORDER BY lower(name), id LIMIT ${limit} OFFSET ${offset}`,
+    );
+    const count = await db.one<{ n: number | string }>(sql`SELECT count(*) AS n FROM items WHERE ${where}`);
+    const group = { categoryId: input.categoryId, total: Number(count?.n ?? 0), offset, items: await toItemDtos(oc, rows) };
+    return { categories, groups: [group] };
+  }
+
+  const where = sql.join(filters, ' AND ');
+  const counts = await db.all<{ category_id: string | null; n: number | string }>(
+    sql`SELECT category_id, count(*) AS n FROM items WHERE ${where} GROUP BY category_id`,
   );
-  const count = await db.one<{ n: number | string }>(sql`SELECT count(*) AS n FROM items WHERE ${where}`);
-  return {
-    categories: categories.map((c) => ({ id: c.id, name: c.name, sortOrder: Number(c.sort_order) })),
-    items: await toItemDtos(oc, rows),
-    total: Number(count?.n ?? 0),
-  };
+  // First page of every category in one query (window functions: SQLite 3.25+, Postgres).
+  const rows = await db.all<ItemRow>(
+    sql`SELECT ${ITEM_COLUMNS} FROM (
+          SELECT ${ITEM_COLUMNS}, row_number() OVER (PARTITION BY category_id ORDER BY lower(name), id) AS rn
+          FROM items WHERE ${where}
+        ) ranked WHERE rn <= ${limit} ORDER BY lower(name), id`,
+  );
+  const items = await toItemDtos(oc, rows);
+  const totalOf = new Map(counts.map((c) => [c.category_id ?? null, Number(c.n)]));
+  const order: Array<string | null> = [...categories.map((c) => c.id), null];
+  const groups = order
+    .filter((id) => (totalOf.get(id) ?? 0) > 0)
+    .map((id) => ({
+      categoryId: id,
+      total: totalOf.get(id)!,
+      offset: 0,
+      items: items.filter((i) => i.categoryId === id),
+    }));
+  return { categories, groups };
 }
 
 async function categoryRow(db: Db, id: string): Promise<{ id: string; closet_id: string; name: string; sort_order: number | string } | null> {

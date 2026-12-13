@@ -155,8 +155,8 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
 
 function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowProps, 'entry'> & { group: CategoryGroup }) {
   return (
-    <section class="trek-stack">
-      <h2 class="trek-subtitle">{group.name ?? t('list.uncategorized')}</h2>
+    <section class="trek-glass trek-stack" style="padding:12px" aria-label={group.name ?? t('list.uncategorized')}>
+      <h3 class="trek-subtitle gc-group-title">{group.name ?? t('list.uncategorized')}</h3>
       <table class="trek-table gc-table">
         {/* Same columns in every group, so they line up from group to group. */}
         <colgroup>
