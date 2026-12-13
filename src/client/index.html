@@ -29,12 +29,21 @@
     .gc-table col.col-remove { width: 6em; }
     /* Same inline padding as the table cells, so the heading lines up with the columns. */
     .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
-    .gc-popover-anchor { position: relative; display: inline-block; }
     .gc-count-btn { padding: 2px 8px; min-width: 2em; }
     .gc-popover {
-      position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 10;
-      padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
+      z-index: 10; padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
     }
+    /* Narrow windows scroll a group table sideways instead of squeezing the name column. */
+    .gc-table-wrap { overflow-x: auto; }
+    .gc-table--closet { min-width: 64em; }
+    /* Phones: the side menu sits above the content instead of beside it. */
+    @media (max-width: 720px) {
+      .gc-shell { flex-direction: column; align-items: stretch !important; }
+      /* Without this the column grows to the widest table instead of scrolling it. */
+      .gc-shell > * { max-width: 100%; }
+      .gc-shell > nav { min-width: 0 !important; }
+    }
+    .gc-table--list { min-width: 48em; }
     /* Side menu: entries start at the left edge; the section label lines up with
        the entry text (button padding 16px + 1px border). */
     .gc-nav-item { justify-content: flex-start; text-align: start; }

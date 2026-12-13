@@ -88,6 +88,10 @@ describe('ListView', () => {
       [...table.querySelectorAll('colgroup > col')].map((col) => col.className).join(' '),
     );
     expect(layouts).toHaveLength(2);
+    for (const table of container.querySelectorAll('table')) {
+      expect(table.parentElement?.classList.contains('gc-table-wrap')).toBe(true);
+      expect(table.classList.contains('gc-table--list')).toBe(true);
+    }
     expect(layouts[0]).not.toBe('');
     expect(layouts[1]).toBe(layouts[0]);
   });

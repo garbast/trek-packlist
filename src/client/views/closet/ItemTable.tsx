@@ -1,7 +1,7 @@
 import { money, weight, type FormatEnv } from '../../format';
 import { ArchiveIcon, IconButton, PencilIcon, TrashIcon, UnarchiveIcon } from '../../icons';
 import { t } from '../../i18n';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { CategoryDto, ClosetGroup, ItemDto } from '../../../server/closet/closetService';
 
 interface Props {
@@ -73,114 +73,132 @@ export function ItemTable(props: Props) {
 
 /** The number of lists holding an item; the list names show on click. */
 function InLists({ lists }: { lists: ItemDto['inLists'] }) {
-  const [open, setOpen] = useState(false);
+  // Fixed to the window: the table's horizontal scroll container would clip it otherwise.
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  useEffect(() => {
+    if (!at) return;
+    const close = () => setAt(null);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [at]);
   if (lists.length === 0) return null;
+  const toggle = (button: HTMLElement) => {
+    if (at) return setAt(null);
+    const r = button.getBoundingClientRect();
+    setAt({ top: r.bottom + 4, right: window.innerWidth - r.right });
+  };
   return (
-    <span class="gc-popover-anchor">
+    <>
       <button
         type="button"
         class="trek-btn trek-btn--ghost gc-count-btn"
-        aria-label={t('closet.inListsCount', { count: lists.length })}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+        aria-label={lists.length === 1 ? t('closet.inListsOne') : t('closet.inListsCount', { count: lists.length })}
+        aria-expanded={at !== null}
+        onClick={(e) => toggle(e.currentTarget)}
+        onBlur={() => setAt(null)}
+        onKeyDown={(e) => e.key === 'Escape' && setAt(null)}
       >
         {lists.length}
       </button>
-      {open && (
-        <span role="tooltip" class="trek-glass gc-popover">
+      {at && (
+        <span role="tooltip" class="trek-glass gc-popover" style={{ position: 'fixed', top: `${at.top}px`, right: `${at.right}px` }}>
           {lists.map((l) => l.name).join(', ')}
         </span>
       )}
-    </span>
+    </>
   );
 }
 
 function CategoryTable(props: Props & { items: ItemDto[] }) {
   const { items, env, canEdit, isOwn, targetListId } = props;
   return (
-    <table class="trek-table gc-table">
-      {/* Same columns in every card, so they line up from card to card. */}
-      <colgroup>
-        {targetListId && <col class="col-target" />}
-        <col class="col-name" />
-        <col class="col-product" />
-        <col class="col-weight" />
-        <col class="col-price" />
-        <col class="col-lists" />
-        {canEdit && <col class="col-actions" />}
-      </colgroup>
-      <thead>
-        <tr>
-          {targetListId && <th scope="col">{t('closet.col.inTarget')}</th>}
-          <th scope="col">{t('closet.col.name')}</th>
-          <th scope="col">{t('closet.col.product')}</th>
-          <th scope="col" class="num">{t('closet.col.weight')}</th>
-          <th scope="col" class="num">{t('closet.col.price')}</th>
-          <th scope="col" class="num">{t('closet.col.lists')}</th>
-          {canEdit && <th scope="col">{t('closet.col.actions')}</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((item) => {
-          const price = item.price ? money(item.price.cents, item.price.currency, env) : '';
-          const inTarget = item.inLists.some((l) => l.id === targetListId);
-          return (
-            <tr key={item.id} style={item.archived ? 'opacity:0.6' : undefined}>
-              {targetListId && (
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={`${t('closet.inTargetLabel')}: ${item.name}`}
-                    checked={inTarget}
-                    disabled={inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget}
-                    onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
-                  />
-                </td>
-              )}
-              <td>
-                {item.url ? (
-                  <a href={item.url} rel="noopener noreferrer" onClick={openExternal(item.url)}>
-                    {item.name}
-                  </a>
-                ) : (
-                  item.name
+    <div class="gc-table-wrap">
+      <table class="trek-table gc-table gc-table--closet">
+        {/* Same columns in every card, so they line up from card to card. */}
+        <colgroup>
+          {targetListId && <col class="col-target" />}
+          <col class="col-name" />
+          <col class="col-product" />
+          <col class="col-weight" />
+          <col class="col-price" />
+          <col class="col-lists" />
+          {canEdit && <col class="col-actions" />}
+        </colgroup>
+        <thead>
+          <tr>
+            {targetListId && <th scope="col">{t('closet.col.inTarget')}</th>}
+            <th scope="col">{t('closet.col.name')}</th>
+            <th scope="col">{t('closet.col.product')}</th>
+            <th scope="col" class="num">{t('closet.col.weight')}</th>
+            <th scope="col" class="num">{t('closet.col.price')}</th>
+            <th scope="col" class="num">{t('closet.col.lists')}</th>
+            {canEdit && <th scope="col">{t('closet.col.actions')}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => {
+            const price = item.price ? money(item.price.cents, item.price.currency, env) : '';
+            const inTarget = item.inLists.some((l) => l.id === targetListId);
+            return (
+              <tr key={item.id} style={item.archived ? 'opacity:0.6' : undefined}>
+                {targetListId && (
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`${t('closet.inTargetLabel')}: ${item.name}`}
+                      checked={inTarget}
+                      disabled={inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget}
+                      onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
+                    />
+                  </td>
                 )}
-                {item.archived && <span class="trek-muted"> ({t('closet.archived')})</span>}
-              </td>
-              <td>{[item.manufacturer, item.product].filter(Boolean).join(' / ')}</td>
-              <td class="num">{weight(item.weightCg, env)}</td>
-              <td class="num" title={price}>
-                {price}
-              </td>
-              <td class="num">
-                <InLists lists={item.inLists} />
-              </td>
-              {canEdit && (
                 <td>
-                  <div class="trek-cluster" style="gap:2px;flex-wrap:nowrap">
-                    <IconButton label={t('common.edit')} onClick={() => props.onEdit(item)}>
-                      <PencilIcon />
-                    </IconButton>
-                    <IconButton
-                      label={item.archived ? t('closet.unarchive') : t('closet.archive')}
-                      onClick={() => props.onArchive(item)}
-                    >
-                      {item.archived ? <UnarchiveIcon /> : <ArchiveIcon />}
-                    </IconButton>
-                    {isOwn && (
-                      <IconButton label={t('closet.deleteItem')} onClick={() => props.onDelete(item)}>
-                        <TrashIcon />
-                      </IconButton>
-                    )}
-                  </div>
+                  {item.url ? (
+                    <a href={item.url} rel="noopener noreferrer" onClick={openExternal(item.url)}>
+                      {item.name}
+                    </a>
+                  ) : (
+                    item.name
+                  )}
+                  {item.archived && <span class="trek-muted"> ({t('closet.archived')})</span>}
                 </td>
-              )}
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+                <td>{[item.manufacturer, item.product].filter(Boolean).join(' / ')}</td>
+                <td class="num">{weight(item.weightCg, env)}</td>
+                <td class="num" title={price}>
+                  {price}
+                </td>
+                <td class="num">
+                  <InLists lists={item.inLists} />
+                </td>
+                {canEdit && (
+                  <td>
+                    <div class="trek-cluster" style="gap:2px;flex-wrap:nowrap">
+                      <IconButton label={t('common.edit')} onClick={() => props.onEdit(item)}>
+                        <PencilIcon />
+                      </IconButton>
+                      <IconButton
+                        label={item.archived ? t('closet.unarchive') : t('closet.archive')}
+                        onClick={() => props.onArchive(item)}
+                      >
+                        {item.archived ? <UnarchiveIcon /> : <ArchiveIcon />}
+                      </IconButton>
+                      {isOwn && (
+                        <IconButton label={t('closet.deleteItem')} onClick={() => props.onDelete(item)}>
+                          <TrashIcon />
+                        </IconButton>
+                      )}
+                    </div>
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

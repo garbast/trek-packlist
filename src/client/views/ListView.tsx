@@ -157,51 +157,53 @@ function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowP
   return (
     <section class="trek-glass trek-stack" style="padding:12px" aria-label={group.name ?? t('list.uncategorized')}>
       <h3 class="trek-subtitle gc-group-title">{group.name ?? t('list.uncategorized')}</h3>
-      <table class="trek-table gc-table">
-        {/* Same columns in every group, so they line up from group to group. */}
-        <colgroup>
-          <col class="col-name" />
-          <col class="col-qty" />
-          <col class="col-worn" />
-          <col class="col-weight" />
-          <col class="col-price" />
-          {canEdit && <col class="col-remove" />}
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">{t('list.col.name')}</th>
-            <th scope="col">{t('list.col.quantity')}</th>
-            <th scope="col">{t('list.col.worn')}</th>
-            <th scope="col" class="num">{t('list.col.weight')}</th>
-            <th scope="col" class="num">{t('list.col.price')}</th>
-            {canEdit && <th scope="col">{t('list.col.actions')}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {group.entries.map((entry) => (
-            <EntryRow
-              key={entry.itemId}
-              entry={entry}
-              ctx={ctx}
-              canEdit={canEdit}
-              busy={busy}
-              rev={rev}
-              onUpdate={onUpdate}
-              onRemove={onRemove}
-            />
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colSpan={3} />
-            <td class="num">{weight(group.weightCg, ctx.format)}</td>
-            <td class="num">
-              <Totals totals={group.price} ctx={ctx} />
-            </td>
-            {canEdit && <td />}
-          </tr>
-        </tfoot>
-      </table>
+      <div class="gc-table-wrap">
+        <table class="trek-table gc-table gc-table--list">
+          {/* Same columns in every group, so they line up from group to group. */}
+          <colgroup>
+            <col class="col-name" />
+            <col class="col-qty" />
+            <col class="col-worn" />
+            <col class="col-weight" />
+            <col class="col-price" />
+            {canEdit && <col class="col-remove" />}
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">{t('list.col.name')}</th>
+              <th scope="col">{t('list.col.quantity')}</th>
+              <th scope="col">{t('list.col.worn')}</th>
+              <th scope="col" class="num">{t('list.col.weight')}</th>
+              <th scope="col" class="num">{t('list.col.price')}</th>
+              {canEdit && <th scope="col">{t('list.col.actions')}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {group.entries.map((entry) => (
+              <EntryRow
+                key={entry.itemId}
+                entry={entry}
+                ctx={ctx}
+                canEdit={canEdit}
+                busy={busy}
+                rev={rev}
+                onUpdate={onUpdate}
+                onRemove={onRemove}
+              />
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={3} />
+              <td class="num">{weight(group.weightCg, ctx.format)}</td>
+              <td class="num">
+                <Totals totals={group.price} ctx={ctx} />
+              </td>
+              {canEdit && <td />}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </section>
   );
 }

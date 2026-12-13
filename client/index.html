@@ -29,12 +29,21 @@
     .gc-table col.col-remove { width: 6em; }
     /* Same inline padding as the table cells, so the heading lines up with the columns. */
     .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
-    .gc-popover-anchor { position: relative; display: inline-block; }
     .gc-count-btn { padding: 2px 8px; min-width: 2em; }
     .gc-popover {
-      position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 10;
-      padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
+      z-index: 10; padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
     }
+    /* Narrow windows scroll a group table sideways instead of squeezing the name column. */
+    .gc-table-wrap { overflow-x: auto; }
+    .gc-table--closet { min-width: 64em; }
+    /* Phones: the side menu sits above the content instead of beside it. */
+    @media (max-width: 720px) {
+      .gc-shell { flex-direction: column; align-items: stretch !important; }
+      /* Without this the column grows to the widest table instead of scrolling it. */
+      .gc-shell > * { max-width: 100%; }
+      .gc-shell > nav { min-width: 0 !important; }
+    }
+    .gc-table--list { min-width: 48em; }
     /* Side menu: entries start at the left edge; the section label lines up with
        the entry text (button padding 16px + 1px border). */
     .gc-nav-item { justify-content: flex-start; text-align: start; }
@@ -566,6 +575,7 @@
         "closet.col.inTarget": "added",
         "closet.inTargetLabel": "In target list",
         "closet.inListsCount": "In {count} lists",
+        "closet.inListsOne": "In 1 list",
         "closet.empty": "No items found.",
         "closet.archived": "archived",
         "closet.uncategorized": "Uncategorized",
@@ -728,6 +738,7 @@
         "closet.col.inTarget": "hinzugef\xFCgt",
         "closet.inTargetLabel": "In Zielliste",
         "closet.inListsCount": "In {count} Listen",
+        "closet.inListsOne": "In 1 Liste",
         "closet.empty": "Keine Gegenst\xE4nde gefunden.",
         "closet.archived": "archiviert",
         "closet.uncategorized": "Ohne Kategorie",
@@ -1293,28 +1304,43 @@
     }) });
   }
   function InLists({ lists }) {
-    const [open, setOpen] = s2(false);
+    const [at, setAt] = s2(null);
+    y2(() => {
+      if (!at) return;
+      const close = () => setAt(null);
+      window.addEventListener("scroll", close, true);
+      window.addEventListener("resize", close);
+      return () => {
+        window.removeEventListener("scroll", close, true);
+        window.removeEventListener("resize", close);
+      };
+    }, [at]);
     if (lists.length === 0) return null;
-    return /* @__PURE__ */ a3("span", { class: "gc-popover-anchor", children: [
+    const toggle = (button) => {
+      if (at) return setAt(null);
+      const r3 = button.getBoundingClientRect();
+      setAt({ top: r3.bottom + 4, right: window.innerWidth - r3.right });
+    };
+    return /* @__PURE__ */ a3($, { children: [
       /* @__PURE__ */ a3(
         "button",
         {
           type: "button",
           class: "trek-btn trek-btn--ghost gc-count-btn",
-          "aria-label": t3("closet.inListsCount", { count: lists.length }),
-          "aria-expanded": open,
-          onClick: () => setOpen(!open),
-          onBlur: () => setOpen(false),
-          onKeyDown: (e3) => e3.key === "Escape" && setOpen(false),
+          "aria-label": lists.length === 1 ? t3("closet.inListsOne") : t3("closet.inListsCount", { count: lists.length }),
+          "aria-expanded": at !== null,
+          onClick: (e3) => toggle(e3.currentTarget),
+          onBlur: () => setAt(null),
+          onKeyDown: (e3) => e3.key === "Escape" && setAt(null),
           children: lists.length
         }
       ),
-      open && /* @__PURE__ */ a3("span", { role: "tooltip", class: "trek-glass gc-popover", children: lists.map((l3) => l3.name).join(", ") })
+      at && /* @__PURE__ */ a3("span", { role: "tooltip", class: "trek-glass gc-popover", style: { position: "fixed", top: `${at.top}px`, right: `${at.right}px` }, children: lists.map((l3) => l3.name).join(", ") })
     ] });
   }
   function CategoryTable(props) {
     const { items, env, canEdit, isOwn, targetListId } = props;
-    return /* @__PURE__ */ a3("table", { class: "trek-table gc-table", children: [
+    return /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--closet", children: [
       /* @__PURE__ */ a3("colgroup", { children: [
         targetListId && /* @__PURE__ */ a3("col", { class: "col-target" }),
         /* @__PURE__ */ a3("col", { class: "col-name" }),
@@ -1373,7 +1399,7 @@
           ] }) })
         ] }, item.id);
       }) })
-    ] });
+    ] }) });
   }
   var openExternal;
   var init_ItemTable = __esm({
@@ -2688,7 +2714,7 @@
   function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
     return /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack", style: "padding:12px", "aria-label": group.name ?? t3("list.uncategorized"), children: [
       /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-group-title", children: group.name ?? t3("list.uncategorized") }),
-      /* @__PURE__ */ a3("table", { class: "trek-table gc-table", children: [
+      /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
         /* @__PURE__ */ a3("colgroup", { children: [
           /* @__PURE__ */ a3("col", { class: "col-name" }),
           /* @__PURE__ */ a3("col", { class: "col-qty" }),
@@ -2724,7 +2750,7 @@
           /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
           canEdit && /* @__PURE__ */ a3("td", {})
         ] }) })
-      ] })
+      ] }) })
     ] });
   }
   function ListView({ ctx, listId, go }) {
@@ -3259,7 +3285,7 @@
       });
     };
     if (!ctx) return null;
-    return /* @__PURE__ */ a3("div", { class: "trek-scroll", children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "align-items:flex-start;gap:16px;padding:16px", children: [
+    return /* @__PURE__ */ a3("div", { class: "trek-scroll", children: /* @__PURE__ */ a3("div", { class: "trek-cluster gc-shell", style: "align-items:flex-start;gap:16px;padding:16px", children: [
       /* @__PURE__ */ a3(Sidebar, { nav, go }),
       /* @__PURE__ */ a3("main", { style: "flex:1;min-width:0", children: /* @__PURE__ */ a3(Content, { nav, ctx, go }) })
     ] }) });

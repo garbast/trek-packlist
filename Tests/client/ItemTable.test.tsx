@@ -133,4 +133,23 @@ describe('ItemTable', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
     expect(screen.queryByRole('button', { name: /^In 0 lists$/ })).toBeNull();
   });
+
+  // Narrow windows scroll a card's table sideways instead of squeezing the name column.
+  it('puts every card table into a horizontal scroll container', () => {
+    const { container } = renderTable({ targetListId: 'l1' });
+    const tables = [...container.querySelectorAll('table')];
+    expect(tables).toHaveLength(3);
+    for (const table of tables) {
+      expect(table.parentElement?.classList.contains('gc-table-wrap')).toBe(true);
+      expect(table.classList.contains('gc-table--closet')).toBe(true);
+    }
+  });
+
+  it('positions the lists popup at the window, so the scroll container cannot clip it', () => {
+    renderTable({ groups: [group('k1', [item('a', 'Buff', 'k1', { inLists: [{ id: 'l1', name: 'Alps' }] })])] });
+    fireEvent.click(screen.getByRole('button', { name: 'In 1 list' }));
+    expect(screen.getByRole('tooltip').style.position).toBe('fixed');
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
 });
