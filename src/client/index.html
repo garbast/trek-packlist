@@ -16,7 +16,10 @@
     .gc-table .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .gc-table .trek-cluster { flex-wrap: nowrap; }
     .gc-table col.col-target { width: 7.5em; }
-    .gc-table col.col-product { width: 22%; }
+    /* Name and product share what the fixed columns leave, 30:70 (Chrome and Firefox
+       scale percentage columns into the remaining width in a fixed table layout). */
+    .gc-table col.col-name { width: 30%; }
+    .gc-table col.col-product { width: 70%; }
     .gc-table col.col-lists { width: 6em; }
     .gc-table col.col-weight { width: 6.5em; }
     .gc-table col.col-price { width: 7.5em; }
