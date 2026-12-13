@@ -3,3 +3,4 @@ node_modules/
 .env
 .trek-dev/
 .e2e-results/
+.claude/
