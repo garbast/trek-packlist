@@ -25,9 +25,7 @@
     .gc-table col.col-weight { width: 6.5em; }
     .gc-table col.col-price { width: 7.5em; }
     .gc-table col.col-actions { width: 8em; }
-    .gc-table col.col-qty { width: 7em; }
-    .gc-table col.col-worn { width: 11em; }
-    .gc-table col.col-remove { width: 6em; }
+    .gc-table col.col-qty { width: 5em; }
     /* Same inline padding as the table cells, so the heading lines up with the columns. */
     .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
     /* The rest of a card's content takes the same inset, so everything in a card starts
@@ -651,9 +649,6 @@
         "list.col.price": "Price",
         "list.col.actions": "Actions",
         "list.quantity": "Quantity",
-        "list.worn": "Worn: {count}",
-        "list.wornLess": "Worn: one less",
-        "list.wornMore": "Worn: one more",
         "list.remove": "Remove from list",
         "list.ownedByOther": "from {name}",
         "list.total": "Total weight",
@@ -815,9 +810,6 @@
         "list.col.price": "Preis",
         "list.col.actions": "Aktionen",
         "list.quantity": "Anzahl",
-        "list.worn": "Getragen: {count}",
-        "list.wornLess": "Getragen: eins weniger",
-        "list.wornMore": "Getragen: eins mehr",
         "list.remove": "Aus Liste entfernen",
         "list.ownedByOther": "von {name}",
         "list.total": "Gesamtgewicht",
@@ -1306,6 +1298,47 @@
     }
   });
 
+  // src/client/views/NumberField.tsx
+  function NumberField({ value, min, max, label, disabled, rev, onCommit }) {
+    const shown = value === void 0 ? "" : String(value);
+    const [draft, setDraft] = s2(shown);
+    y2(() => setDraft(shown), [shown, rev]);
+    const commit = (field) => {
+      const raw = field.value;
+      const next = Number(raw);
+      if (raw.trim() === "" || !Number.isInteger(next) || next < min || next > max) {
+        field.value = shown;
+        return setDraft(shown);
+      }
+      if (next !== value) onCommit(next);
+    };
+    return /* @__PURE__ */ a3(
+      "input",
+      {
+        type: "number",
+        class: "trek-input gc-qty-input",
+        inputMode: "numeric",
+        min,
+        max,
+        "aria-label": label,
+        value: draft,
+        disabled,
+        onInput: (e3) => setDraft(e3.currentTarget.value),
+        onChange: (e3) => commit(e3.currentTarget),
+        onBlur: (e3) => commit(e3.currentTarget)
+      }
+    );
+  }
+  var MAX_FIELD_QUANTITY;
+  var init_NumberField = __esm({
+    "src/client/views/NumberField.tsx"() {
+      "use strict";
+      init_hooks();
+      init_jsxRuntime();
+      MAX_FIELD_QUANTITY = 99;
+    }
+  });
+
   // src/client/views/closet/ItemTable.tsx
   function ItemTable(props) {
     const { groups, categories, pageSize, onPage } = props;
@@ -1342,33 +1375,6 @@
         ] })
       ] }, group.categoryId ?? "");
     }) });
-  }
-  function TargetQuantity({ item, current, disabled, onCommit }) {
-    const shown = current === void 0 ? "" : String(current);
-    const [value, setValue] = s2(shown);
-    y2(() => setValue(shown), [shown]);
-    const commit = (raw) => {
-      if (raw.trim() === "") return setValue(shown);
-      const next = Number(raw);
-      if (!Number.isInteger(next) || next < 1 || next > MAX_TARGET_QUANTITY) return setValue(shown);
-      if (next !== current) onCommit(next);
-    };
-    return /* @__PURE__ */ a3(
-      "input",
-      {
-        type: "number",
-        class: "trek-input gc-qty-input",
-        inputMode: "numeric",
-        min: 1,
-        max: MAX_TARGET_QUANTITY,
-        "aria-label": `${t3("list.quantity")}: ${item.name}`,
-        value,
-        disabled,
-        onInput: (e3) => setValue(e3.currentTarget.value),
-        onChange: (e3) => commit(e3.currentTarget.value),
-        onBlur: (e3) => commit(e3.currentTarget.value)
-      }
-    );
   }
   function InLists({ lists }) {
     const [at, setAt] = s2(null);
@@ -1444,10 +1450,12 @@
               }
             ),
             /* @__PURE__ */ a3(
-              TargetQuantity,
+              NumberField,
               {
-                item,
-                current: entry?.quantity,
+                value: entry?.quantity,
+                min: 1,
+                max: MAX_FIELD_QUANTITY,
+                label: `${t3("list.quantity")}: ${item.name}`,
                 disabled: targetDisabled,
                 onCommit: (quantity) => props.onTargetQuantity(item, quantity)
               }
@@ -1481,7 +1489,7 @@
       }) })
     ] }) });
   }
-  var openExternal, MAX_TARGET_QUANTITY;
+  var openExternal;
   var init_ItemTable = __esm({
     "src/client/views/closet/ItemTable.tsx"() {
       "use strict";
@@ -1490,12 +1498,12 @@
       init_i18n();
       init_hooks();
       init_Card();
+      init_NumberField();
       init_jsxRuntime();
       openExternal = (url) => (event) => {
         event.preventDefault();
         trek.openExternal(url);
       };
-      MAX_TARGET_QUANTITY = 99;
     }
   });
 
@@ -2779,17 +2787,7 @@
     return /* @__PURE__ */ a3("span", { title: t3("list.unitPrice", { price: `${unit}${original}` }), children: money(shown.cents * quantity, shown.currency, ctx.format) });
   }
   function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
-    const [quantity, setQuantity] = s2(String(entry.quantity));
-    y2(() => setQuantity(String(entry.quantity)), [entry.quantity, rev]);
-    const commitQuantity = (raw) => {
-      const next = Math.round(Number(raw));
-      if (!Number.isFinite(next) || next < 1 || next > MAX_QUANTITY2) return setQuantity(String(entry.quantity));
-      if (next !== entry.quantity) onUpdate(entry, { quantity: next });
-    };
-    const wornToggle = () => {
-      const simple = entry.quantity === 1 || entry.wornQuantity <= 1;
-      onUpdate(entry, { wornQuantity: simple ? entry.wornQuantity === 0 ? 1 : 0 : 0 });
-    };
+    const locked = !canEdit || busy;
     return /* @__PURE__ */ a3("tr", { style: entry.archived ? "opacity:0.6" : void 0, children: [
       /* @__PURE__ */ a3("td", { children: [
         entry.name,
@@ -2800,61 +2798,33 @@
         entry.owner && /* @__PURE__ */ a3($, { children: [
           " ",
           /* @__PURE__ */ a3("span", { class: "trek-badge", title: t3("list.ownedByOther", { name: entry.owner.name }), children: entry.owner.name })
-        ] }),
-        (entry.manufacturer || entry.product) && /* @__PURE__ */ a3("div", { class: "trek-muted", children: [entry.manufacturer, entry.product].filter(Boolean).join(" / ") })
+        ] })
       ] }),
+      /* @__PURE__ */ a3("td", { children: [entry.manufacturer, entry.product].filter(Boolean).join(" / ") }),
       /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(
-        "input",
+        NumberField,
         {
-          type: "number",
-          class: "trek-input",
-          style: "width:5em",
+          value: entry.quantity,
           min: 1,
-          max: MAX_QUANTITY2,
-          "aria-label": `${t3("list.quantity")}: ${entry.name}`,
-          value: quantity,
-          disabled: !canEdit || busy,
-          onInput: (e3) => setQuantity(e3.currentTarget.value),
-          onChange: (e3) => commitQuantity(e3.currentTarget.value),
-          onBlur: (e3) => commitQuantity(e3.currentTarget.value)
+          max: Math.max(MAX_FIELD_QUANTITY, entry.quantity),
+          label: `${t3("list.quantity")}: ${entry.name}`,
+          disabled: locked,
+          rev,
+          onCommit: (quantity) => onUpdate(entry, { quantity })
         }
       ) }),
-      /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-        /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            class: "trek-btn trek-btn--ghost",
-            "aria-label": t3("list.wornLess"),
-            disabled: !canEdit || busy || entry.wornQuantity <= 0,
-            onClick: () => onUpdate(entry, { wornQuantity: entry.wornQuantity - 1 }),
-            children: "\u2212"
-          }
-        ),
-        /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            class: `trek-btn ${entry.wornQuantity > 0 ? "trek-btn--secondary" : "trek-btn--ghost"}`,
-            "aria-label": t3("list.worn", { count: entry.wornQuantity }),
-            "aria-pressed": entry.wornQuantity > 0,
-            disabled: !canEdit || busy,
-            onClick: wornToggle,
-            children: entry.wornQuantity
-          }
-        ),
-        /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            class: "trek-btn trek-btn--ghost",
-            "aria-label": t3("list.wornMore"),
-            disabled: !canEdit || busy || entry.wornQuantity >= entry.quantity,
-            onClick: () => onUpdate(entry, { wornQuantity: entry.wornQuantity + 1 }),
-            children: "+"
-          }
-        )
-      ] }) }),
+      /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(
+        NumberField,
+        {
+          value: entry.wornQuantity,
+          min: 0,
+          max: entry.quantity,
+          label: `${t3("list.col.worn")}: ${entry.name}`,
+          disabled: locked,
+          rev,
+          onCommit: (wornQuantity) => onUpdate(entry, { wornQuantity })
+        }
+      ) }),
       /* @__PURE__ */ a3("td", { class: "num", children: weight(entry.lineWeightCg, ctx.format) }),
       /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(LinePrice, { price: entry.price, quantity: entry.quantity, ctx }) }),
       canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, onClick: () => onRemove(entry), children: /* @__PURE__ */ a3(CloseIcon, {}) }) })
@@ -2864,14 +2834,16 @@
     return /* @__PURE__ */ a3(Card, { title: group.name ?? t3("list.uncategorized"), children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
       /* @__PURE__ */ a3("colgroup", { children: [
         /* @__PURE__ */ a3("col", { class: "col-name" }),
+        /* @__PURE__ */ a3("col", { class: "col-product" }),
         /* @__PURE__ */ a3("col", { class: "col-qty" }),
-        /* @__PURE__ */ a3("col", { class: "col-worn" }),
+        /* @__PURE__ */ a3("col", { class: "col-qty" }),
         /* @__PURE__ */ a3("col", { class: "col-weight" }),
         /* @__PURE__ */ a3("col", { class: "col-price" }),
-        canEdit && /* @__PURE__ */ a3("col", { class: "col-remove" })
+        canEdit && /* @__PURE__ */ a3("col", { class: "col-actions" })
       ] }),
       /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.name") }),
+        /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.product") }),
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.quantity") }),
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.worn") }),
         /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.weight") }),
@@ -2892,7 +2864,7 @@
         entry.itemId
       )) }),
       /* @__PURE__ */ a3("tfoot", { children: /* @__PURE__ */ a3("tr", { children: [
-        /* @__PURE__ */ a3("td", { colSpan: 3 }),
+        /* @__PURE__ */ a3("td", { colSpan: 4 }),
         /* @__PURE__ */ a3("td", { class: "num", children: weight(group.weightCg, ctx.format) }),
         /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
         canEdit && /* @__PURE__ */ a3("td", {})
@@ -3076,7 +3048,7 @@
       ] })
     ] });
   }
-  var MAX_QUANTITY2, MAX_DESCRIPTION3, errorMessage3;
+  var MAX_DESCRIPTION3, errorMessage3;
   var init_ListView = __esm({
     "src/client/views/ListView.tsx"() {
       "use strict";
@@ -3087,8 +3059,8 @@
       init_i18n();
       init_ImportDialog();
       init_Card();
+      init_NumberField();
       init_jsxRuntime();
-      MAX_QUANTITY2 = 1e3;
       MAX_DESCRIPTION3 = 2e3;
       errorMessage3 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
     }

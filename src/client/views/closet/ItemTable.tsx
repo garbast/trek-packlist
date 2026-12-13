@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import type { CategoryDto, ClosetGroup, ItemDto } from '../../../server/closet/closetService';
 import { Card } from '../Card';
+import { MAX_FIELD_QUANTITY, NumberField } from '../NumberField';
 
 interface Props {
   groups: ClosetGroup[];
@@ -70,42 +71,6 @@ export function ItemTable(props: Props) {
         );
       })}
     </>
-  );
-}
-
-/** Two digits fit the field; larger counts are set in the list view. */
-const MAX_TARGET_QUANTITY = 99;
-
-/** The item's quantity in the target list, empty while the item is not in it. Commits on change or blur. */
-function TargetQuantity({ item, current, disabled, onCommit }: {
-  item: ItemDto;
-  current: number | undefined;
-  disabled: boolean;
-  onCommit(quantity: number): void;
-}) {
-  const shown = current === undefined ? '' : String(current);
-  const [value, setValue] = useState(shown);
-  useEffect(() => setValue(shown), [shown]);
-  const commit = (raw: string) => {
-    if (raw.trim() === '') return setValue(shown);
-    const next = Number(raw);
-    if (!Number.isInteger(next) || next < 1 || next > MAX_TARGET_QUANTITY) return setValue(shown);
-    if (next !== current) onCommit(next);
-  };
-  return (
-    <input
-      type="number"
-      class="trek-input gc-qty-input"
-      inputMode="numeric"
-      min={1}
-      max={MAX_TARGET_QUANTITY}
-      aria-label={`${t('list.quantity')}: ${item.name}`}
-      value={value}
-      disabled={disabled}
-      onInput={(e) => setValue(e.currentTarget.value)}
-      onChange={(e) => commit(e.currentTarget.value)}
-      onBlur={(e) => commit(e.currentTarget.value)}
-    />
   );
 }
 
@@ -195,9 +160,11 @@ function CategoryTable(props: Props & { items: ItemDto[] }) {
                         disabled={targetDisabled}
                         onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
                       />
-                      <TargetQuantity
-                        item={item}
-                        current={entry?.quantity}
+                      <NumberField
+                        value={entry?.quantity}
+                        min={1}
+                        max={MAX_FIELD_QUANTITY}
+                        label={`${t('list.quantity')}: ${item.name}`}
                         disabled={targetDisabled}
                         onCommit={(quantity) => props.onTargetQuantity(item, quantity)}
                       />

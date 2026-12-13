@@ -55,10 +55,12 @@ async function capture(page: Page, tripId: number) {
   await app.getByRole('button', { name: 'My lists' }).click();
   await app.getByRole('listitem').filter({ hasText: LIST }).first().getByRole('button', { name: 'Open' }).click();
   const wornRow = app.getByRole('row').filter({ hasText: WORN });
-  await expect(wornRow.getByRole('button', { name: /^Worn: \d+$/ })).toBeVisible();
-  if ((await wornRow.getByRole('button', { name: 'Worn: 0' }).count()) > 0) {
-    await wornRow.getByRole('button', { name: 'Worn: one more' }).click();
-    await expect(wornRow.getByRole('button', { name: 'Worn: 1' })).toBeVisible();
+  const worn = wornRow.getByRole('spinbutton', { name: /^Worn:/ });
+  await expect(worn).toBeVisible();
+  if ((await worn.inputValue()) === '0') {
+    await worn.fill('1');
+    await worn.press('Tab');
+    await expect(worn).toHaveValue('1');
   }
   await expect(app.getByText(/Pack weight/i)).toBeVisible();
   // Start the shot at the first group: the rename/description fields above it say little.

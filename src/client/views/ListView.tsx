@@ -9,8 +9,8 @@ import type { ListUsage } from '../../server/lists/listService';
 import type { CategoryGroup, EntryView, ListView as ListViewModel, PriceTotals } from '../../shared/types';
 import { ImportDialog } from './ImportDialog';
 import { Card } from './Card';
+import { MAX_FIELD_QUANTITY, NumberField } from './NumberField';
 
-const MAX_QUANTITY = 1000;
 const MAX_DESCRIPTION = 2000;
 
 interface Props {
@@ -57,19 +57,7 @@ interface RowProps {
 }
 
 function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowProps) {
-  const [quantity, setQuantity] = useState(String(entry.quantity));
-  useEffect(() => setQuantity(String(entry.quantity)), [entry.quantity, rev]);
-
-  const commitQuantity = (raw: string) => {
-    const next = Math.round(Number(raw));
-    if (!Number.isFinite(next) || next < 1 || next > MAX_QUANTITY) return setQuantity(String(entry.quantity));
-    if (next !== entry.quantity) onUpdate(entry, { quantity: next });
-  };
-  const wornToggle = () => {
-    const simple = entry.quantity === 1 || entry.wornQuantity <= 1;
-    onUpdate(entry, { wornQuantity: simple ? (entry.wornQuantity === 0 ? 1 : 0) : 0 });
-  };
-
+  const locked = !canEdit || busy;
   return (
     <tr style={entry.archived ? 'opacity:0.6' : undefined}>
       <td>
@@ -88,56 +76,29 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
             </span>
           </>
         )}
-        {(entry.manufacturer || entry.product) && (
-          <div class="trek-muted">{[entry.manufacturer, entry.product].filter(Boolean).join(' / ')}</div>
-        )}
       </td>
+      <td>{[entry.manufacturer, entry.product].filter(Boolean).join(' / ')}</td>
       <td>
-        <input
-          type="number"
-          class="trek-input"
-          style="width:5em"
+        <NumberField
+          value={entry.quantity}
           min={1}
-          max={MAX_QUANTITY}
-          aria-label={`${t('list.quantity')}: ${entry.name}`}
-          value={quantity}
-          disabled={!canEdit || busy}
-          onInput={(e) => setQuantity(e.currentTarget.value)}
-          onChange={(e) => commitQuantity(e.currentTarget.value)}
-          onBlur={(e) => commitQuantity(e.currentTarget.value)}
+          max={Math.max(MAX_FIELD_QUANTITY, entry.quantity)}
+          label={`${t('list.quantity')}: ${entry.name}`}
+          disabled={locked}
+          rev={rev}
+          onCommit={(quantity) => onUpdate(entry, { quantity })}
         />
       </td>
       <td>
-        <div class="trek-cluster">
-          <button
-            type="button"
-            class="trek-btn trek-btn--ghost"
-            aria-label={t('list.wornLess')}
-            disabled={!canEdit || busy || entry.wornQuantity <= 0}
-            onClick={() => onUpdate(entry, { wornQuantity: entry.wornQuantity - 1 })}
-          >
-            −
-          </button>
-          <button
-            type="button"
-            class={`trek-btn ${entry.wornQuantity > 0 ? 'trek-btn--secondary' : 'trek-btn--ghost'}`}
-            aria-label={t('list.worn', { count: entry.wornQuantity })}
-            aria-pressed={entry.wornQuantity > 0}
-            disabled={!canEdit || busy}
-            onClick={wornToggle}
-          >
-            {entry.wornQuantity}
-          </button>
-          <button
-            type="button"
-            class="trek-btn trek-btn--ghost"
-            aria-label={t('list.wornMore')}
-            disabled={!canEdit || busy || entry.wornQuantity >= entry.quantity}
-            onClick={() => onUpdate(entry, { wornQuantity: entry.wornQuantity + 1 })}
-          >
-            +
-          </button>
-        </div>
+        <NumberField
+          value={entry.wornQuantity}
+          min={0}
+          max={entry.quantity}
+          label={`${t('list.col.worn')}: ${entry.name}`}
+          disabled={locked}
+          rev={rev}
+          onCommit={(wornQuantity) => onUpdate(entry, { wornQuantity })}
+        />
       </td>
       <td class="num">{weight(entry.lineWeightCg, ctx.format)}</td>
       <td class="num">
@@ -162,15 +123,17 @@ function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowP
           {/* Same columns in every group, so they line up from group to group. */}
           <colgroup>
             <col class="col-name" />
+            <col class="col-product" />
             <col class="col-qty" />
-            <col class="col-worn" />
+            <col class="col-qty" />
             <col class="col-weight" />
             <col class="col-price" />
-            {canEdit && <col class="col-remove" />}
+            {canEdit && <col class="col-actions" />}
           </colgroup>
           <thead>
             <tr>
               <th scope="col">{t('list.col.name')}</th>
+              <th scope="col">{t('closet.col.product')}</th>
               <th scope="col">{t('list.col.quantity')}</th>
               <th scope="col">{t('list.col.worn')}</th>
               <th scope="col" class="num">{t('list.col.weight')}</th>
@@ -194,7 +157,7 @@ function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowP
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={3} />
+              <td colSpan={4} />
               <td class="num">{weight(group.weightCg, ctx.format)}</td>
               <td class="num">
                 <Totals totals={group.price} ctx={ctx} />

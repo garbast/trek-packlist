@@ -62,6 +62,13 @@ afterEach(() => {
   delete (globalThis as { trek?: unknown }).trek;
 });
 
+/** Types into a field the way a browser does: input events while typing, change on commit. */
+const typeInto = (field: HTMLElement, value: string) => {
+  fireEvent.input(field, { target: { value } });
+  fireEvent.change(field, { target: { value } });
+};
+const wornField = () => screen.getByLabelText('Worn: Tent') as HTMLInputElement;
+
 const body = (op: string) => {
   const call = invoke.mock.calls.find((c) => c[0] === `/${op}`);
   return (call?.[1] as { body: { input: unknown } } | undefined)?.body.input;
@@ -113,19 +120,35 @@ describe('ListView', () => {
     expect(screen.getByTestId('list-totals').textContent).not.toMatch(/CHF/);
   });
 
-  it('worn click toggles between 0 and 1', async () => {
+  it('sets the worn count in a number field', async () => {
+    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 3 })] }] });
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
-    fireEvent.click(screen.getByRole('button', { name: /^Worn: 0/ }));
-    await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', wornQuantity: 1 }));
+    expect(wornField().value).toBe('0');
+    expect(screen.queryByRole('button', { name: /^Worn/ })).toBeNull();
+    typeInto(wornField(), '2');
+    await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', wornQuantity: 2 }));
+  });
 
-    invoke.mockClear();
-    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ wornQuantity: 1 })] }] });
-    cleanup();
+  it('resets a worn count above the quantity without a request', async () => {
+    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 2, wornQuantity: 1 })] }] });
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
-    fireEvent.click(screen.getByRole('button', { name: /^Worn: 1/ }));
-    await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', wornQuantity: 0 }));
+    typeInto(wornField(), '3');
+    expect(wornField().value).toBe('1');
+    typeInto(wornField(), '-1');
+    expect(wornField().value).toBe('1');
+    expect(body('updateEntry')).toBeUndefined();
+  });
+
+  it('shows manufacturer and product in their own column', async () => {
+    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ manufacturer: 'MSR', product: 'Hubba' })] }] });
+    const { container } = render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    expect(screen.getByRole('columnheader', { name: 'Manufacturer / product' })).toBeTruthy();
+    expect(screen.getByRole('cell', { name: 'MSR / Hubba' })).toBeTruthy();
+    const cols = [...container.querySelectorAll('colgroup > col')].map((c) => c.className);
+    expect(cols).toEqual(['col-name', 'col-product', 'col-qty', 'col-qty', 'col-weight', 'col-price', 'col-actions']);
   });
 
   it('commits quantity changes', async () => {
@@ -225,7 +248,7 @@ describe('ListView', () => {
       return { data: null };
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /^Worn: 0/ }));
+    typeInto(wornField(), '1');
     await waitFor(() => expect(loads).toBe(1));
     // While the first reload is pending, an import finishes and reloads with newer data.
     fireEvent.click(screen.getByRole('button', { name: 'Import' }));
@@ -234,11 +257,10 @@ describe('ListView', () => {
     await screen.findByText(/rows? ready/);
     fireEvent.click(screen.getAllByRole('button', { name: 'Import' }).at(-1)!);
     await waitFor(() => expect(loads).toBe(2));
-    await screen.findByRole('button', { name: /^Worn: 1/ });
+    await waitFor(() => expect(wornField().value).toBe('1'));
     releaseStale();
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole('button', { name: /^Worn: 1/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Worn: 0/ })).toBeNull();
+    expect(wornField().value).toBe('1');
   });
 
   it('disables entry controls while a mutation is in flight', async () => {
@@ -249,10 +271,10 @@ describe('ListView', () => {
     });
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
-    fireEvent.click(screen.getByRole('button', { name: /^Worn: 0/ }));
-    await waitFor(() => expect((screen.getByRole('button', { name: /^Worn: 0/ }) as HTMLButtonElement).disabled).toBe(true));
+    typeInto(wornField(), '1');
+    await waitFor(() => expect(wornField().disabled).toBe(true));
     release();
-    await waitFor(() => expect((screen.getByRole('button', { name: /^Worn: 0/ }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(wornField().disabled).toBe(false));
   });
 
   it('keeps a rename draft when an entry is toggled', async () => {
@@ -260,9 +282,9 @@ describe('ListView', () => {
     await screen.findByText('Tent');
     const input = screen.getByLabelText('Rename list') as HTMLInputElement;
     fireEvent.input(input, { target: { value: 'New name' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Worn: 0/ }));
+    typeInto(wornField(), '1');
     await waitFor(() => expect(body('updateEntry')).toBeTruthy());
-    await waitFor(() => expect((screen.getByRole('button', { name: /^Worn: 0/ }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(wornField().disabled).toBe(false));
     expect((screen.getByLabelText('Rename list') as HTMLInputElement).value).toBe('New name');
   });
 
