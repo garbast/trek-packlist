@@ -130,6 +130,16 @@ describe('ListView', () => {
     expect(row('Total price').price).toMatch(/CHF/);
   });
 
+  it('removes an entry with a trash icon centered in the actions column', async () => {
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    const button = screen.getByRole('button', { name: 'Remove from list: Tent' });
+    // trash can: lid line plus body, not the two strokes of an x
+    expect(button.querySelector('path[d="M3 6h18"]')).toBeTruthy();
+    expect(button.closest('td')!.classList.contains('center')).toBe(true);
+    expect(screen.getByRole('columnheader', { name: 'Actions' }).classList.contains('center')).toBe(true);
+  });
+
   it('renders the converted total when present', async () => {
     const converted = { converted: { cents: 15000, currency: 'EUR' }, perCurrency: [] };
     current = view({ totals: { ...view().totals, price: converted } });

@@ -4,7 +4,7 @@ import type { Nav } from '../app';
 import { call } from '../api';
 import type { TrekContext } from '../context';
 import { money, weight } from '../format';
-import { CloseIcon, IconButton } from '../icons';
+import { IconButton, TrashIcon } from '../icons';
 import { t } from '../i18n';
 import type { ListUsage } from '../../server/lists/listService';
 import type { CategoryGroup, EntryView, ListView as ListViewModel, PriceTotals } from '../../shared/types';
@@ -106,9 +106,9 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
         <LinePrice price={entry.price} quantity={entry.quantity} ctx={ctx} />
       </td>
       {canEdit && (
-        <td>
+        <td class="center">
           <IconButton label={`${t('list.remove')}: ${entry.name}`} onClick={() => onRemove(entry)}>
-            <CloseIcon />
+            <TrashIcon />
           </IconButton>
         </td>
       )}
@@ -163,7 +163,11 @@ function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowP
               <th scope="col">{t('list.col.worn')}</th>
               <th scope="col" class="num">{t('list.col.weight')}</th>
               <th scope="col" class="num">{t('list.col.price')}</th>
-              {canEdit && <th scope="col">{t('list.col.actions')}</th>}
+              {canEdit && (
+                <th scope="col" class="center">
+                  {t('list.col.actions')}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
