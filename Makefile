@@ -68,6 +68,7 @@ deploy: deps wait ## Build, pack, upload and activate both plugins, set the brid
 	npm run -s deploy:test-instance -- --trip-repo $(TRIP_REPO)
 
 wait: ## Wait until TREK answers its health check (max. 3 min)
+	@[ -f "$(CA)" ] || { echo "No mkcert CA at $(CA); run 'mkcert -install' once." >&2; exit 1; }
 	@for i in $$(seq 1 90); do \
 	  curl -sf --cacert "$(CA)" $(BASE)/api/health >/dev/null && { echo "TREK is up"; exit 0; }; \
 	  sleep 2; \

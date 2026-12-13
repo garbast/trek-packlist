@@ -19,7 +19,7 @@
 # updates the installation in LOCAL_ROUTER_HOME (default ~/.local/share/local-router).
 set -euo pipefail
 
-VERSION=2
+VERSION=3
 NETWORK=traefik
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROUTER_HOME="${LOCAL_ROUTER_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/local-router}"
@@ -58,7 +58,10 @@ ensure_network() {
 ensure_certificate() {
   local domain="$1" cert="$ROUTER_HOME/certs/$1.pem" key="$ROUTER_HOME/certs/$1-key.pem"
   if [ ! -f "$cert" ]; then
-    mkcert -cert-file "$cert" -key-file "$key" "$domain" 2>/dev/null
+    local out
+    out="$(mkcert -cert-file "$cert" -key-file "$key" "$domain" 2>&1)" ||
+      die "mkcert could not create a certificate for $domain (is the CA key missing? 'mkcert -install' recreates the CA):
+$out"
     info "created certificate for $domain"
   fi
   local dynamic="$ROUTER_HOME/dynamic/$domain.yaml"
