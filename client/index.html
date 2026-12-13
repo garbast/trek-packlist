@@ -11,7 +11,7 @@
     html[data-fill], html[data-fill] #app { height: 100%; }
     /* Group tables (closet cards, list groups) share fixed column widths, so the
        columns line up from one group to the next. */
-    .gc-table { width: 100%; table-layout: fixed; }
+    .gc-table { width: 100%; table-layout: fixed; border-spacing: 0; }
     .gc-table th, .gc-table td { overflow-wrap: anywhere; padding-inline: 8px; text-align: start; }
     .gc-table .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .gc-table .trek-cluster { flex-wrap: nowrap; }
@@ -27,7 +27,8 @@
     .gc-table col.col-qty { width: 7em; }
     .gc-table col.col-worn { width: 11em; }
     .gc-table col.col-remove { width: 6em; }
-    .gc-group-title { margin-block: 0 0.5rem; }
+    /* Same inline padding as the table cells, so the heading lines up with the columns. */
+    .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
     .gc-popover-anchor { position: relative; display: inline-block; }
     .gc-count-btn { padding: 2px 8px; min-width: 2em; }
     .gc-popover {
