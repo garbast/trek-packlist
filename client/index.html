@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gear Closet</title>
   <!-- trek:ui -->
+  <style>
+    /* In fill mode the design kit anchors the body at 100%, which only resolves when
+       html and the mount point have a height too; .trek-scroll then scrolls the page. */
+    html[data-fill], html[data-fill] #app { height: 100%; }
+  </style>
 </head>
 <body>
   <div id="app"></div>
@@ -3080,10 +3085,10 @@
       });
     };
     if (!ctx) return null;
-    return /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "align-items:flex-start;gap:16px;padding:16px", children: [
+    return /* @__PURE__ */ a3("div", { class: "trek-scroll", children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "align-items:flex-start;gap:16px;padding:16px", children: [
       /* @__PURE__ */ a3(Sidebar, { nav, go }),
       /* @__PURE__ */ a3("main", { style: "flex:1;min-width:0", children: /* @__PURE__ */ a3(Content, { nav, ctx, go }) })
-    ] });
+    ] }) });
   }
   var VIEWS, DEFAULT_NAV, SHARED_CLOSETS, LISTS, CLOSET, OTHER, same;
   var init_app = __esm({

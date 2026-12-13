@@ -123,12 +123,16 @@ export function App() {
   };
 
   if (!ctx) return null;
+  // The host gives a page a fixed-height frame and the design kit locks the body in
+  // that case, so the page scrolls its own content (.trek-scroll applies only then).
   return (
-    <div class="trek-cluster" style="align-items:flex-start;gap:16px;padding:16px">
-      <Sidebar nav={nav} go={go} />
-      <main style="flex:1;min-width:0">
-        <Content nav={nav} ctx={ctx} go={go} />
-      </main>
+    <div class="trek-scroll">
+      <div class="trek-cluster" style="align-items:flex-start;gap:16px;padding:16px">
+        <Sidebar nav={nav} go={go} />
+        <main style="flex:1;min-width:0">
+          <Content nav={nav} ctx={ctx} go={go} />
+        </main>
+      </div>
     </div>
   );
 }

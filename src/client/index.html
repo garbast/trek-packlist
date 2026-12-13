@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gear Closet</title>
   <!-- trek:ui -->
+  <style>
+    /* In fill mode the design kit anchors the body at 100%, which only resolves when
+       html and the mount point have a height too; .trek-scroll then scrolls the page. */
+    html[data-fill], html[data-fill] #app { height: 100%; }
+  </style>
 </head>
 <body>
   <div id="app"></div>

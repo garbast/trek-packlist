@@ -28,6 +28,17 @@ async function openTripTab(page: Page) {
   return pluginFrame(page);
 }
 
+/** The host gives a page plugin a fixed-height frame and the design kit locks its
+ * body, so the plugin must scroll its own content: a wheel over the frame moves it up. */
+async function expectWheelScrolls(page: Page, anchor: ReturnType<FrameLocator['locator']>) {
+  const top = async () => anchor.evaluate((el) => el.getBoundingClientRect().top);
+  const before = await top();
+  const box = await page.locator('iframe').first().boundingBox();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(top).toBeLessThan(before - 100);
+}
+
 let as: (user: 'admin' | 'anna') => Promise<Page>;
 
 test.beforeAll(async ({ browser }) => {
@@ -44,6 +55,15 @@ test('imports the LighterPack fixture into the closet', async () => {
   await expect(app.getByText(/60 rows/)).toBeVisible();
   await app.getByRole('button', { name: /^Import$/ }).last().click();
   await expect(app.getByText(/60 created/)).toBeVisible({ timeout: 30_000 });
+});
+
+test('the closet page scrolls with the mouse wheel', async () => {
+  const page = await as('admin');
+  await open(page, '/plugins/trek-packlist');
+  const app = pluginFrame(page);
+  await app.getByRole('button', { name: 'My closet' }).click();
+  await expect(app.getByRole('row').nth(30)).toBeAttached();
+  await expectWheelScrolls(page, app.getByRole('heading', { level: 1 }));
 });
 
 test('builds a list and sees totals', async () => {
@@ -70,13 +90,26 @@ test('assigns the list in the trip and ticks an item', async () => {
   const tab = await openTripTab(page);
   await pickList(tab, LIST);
   await tab.getByRole('button', { name: 'Assign' }).click();
-  // Wait for the new list: the previously assigned one stays in the pack view until it loads.
+  // Wait for the new list: the previously assigned one (possibly from an earlier run,
+  // also with 5 entries) stays in the pack view until it loads.
+  await expect(tab.getByRole('heading', { name: LIST, exact: true })).toBeVisible({ timeout: 15_000 });
+  const boxes = tab.getByRole('checkbox');
+  await expect(boxes).toHaveCount(5);
+  // Packed state belongs to the item per trip and person, so items reused from an
+  // earlier run may already be ticked: tick an open one and expect one more.
+  const already = await tab.getByRole('checkbox', { checked: true }).count();
+  const open = tab.getByRole('checkbox', { checked: false }).first();
+  await open.click();
+  await expect(tab.getByRole('checkbox', { checked: true })).toHaveCount(already + 1);
+  await expect(tab.getByRole('progressbar', { name: `${already + 1} of 5 packed` }).first()).toBeVisible({ timeout: 15_000 });
+});
+
+test('the trip tab scrolls with the mouse wheel', async () => {
+  const page = await as('admin');
+  await page.setViewportSize({ width: 1600, height: 420 });
+  const tab = await openTripTab(page);
   await expect(tab.getByRole('checkbox')).toHaveCount(5, { timeout: 15_000 });
-  const first = tab.getByRole('checkbox').first();
-  await expect(first).not.toBeChecked();
-  await first.check();
-  await expect(first).toBeChecked();
-  await expect(tab.getByRole('progressbar', { name: '1 of 5 packed' }).first()).toBeVisible({ timeout: 15_000 });
+  await expectWheelScrolls(page, tab.getByRole('button', { name: 'Refresh' }));
 });
 
 test('shares the list with anna by code', async () => {
