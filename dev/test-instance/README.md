@@ -3,7 +3,22 @@
 TREK 5.3.0 behind Traefik at **https://trek.localhost**, with a mkcert certificate.
 Used for end-to-end tests of `trek-packlist` and `trek-packlist-trip`.
 
-## Start
+## Make
+
+From the repository root:
+
+```bash
+make up        # from any state, also a fresh clone: npm ci in both repos, certificate/.env,
+               # containers, health check, build + deploy of both plugins
+make restart   # restart an instance that is set up; data and installed plugins are kept
+make           # lists all targets (deploy, e2e, screenshots, status, logs, down, reset)
+```
+
+The engine follows the existing state (`pgdata/` present → Postgres); start Postgres
+with `make reset && make up ENGINE=postgres`. `make deploy` logs in with
+`ADMIN_PASSWORD` from `.env`, so keep the admin password unchanged in the instance.
+
+## Start (npm scripts)
 
 ```bash
 npm run test-instance:setup   # certificate + .env with generated secrets (idempotent)
