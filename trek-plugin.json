@@ -1,7 +1,7 @@
 {
   "id": "trek-packlist",
   "name": "Gear Closet",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 1,
   "author": "Sebastian Fischer",
   "description": "Keep a personal gear closet, build packing lists from it, share them with others and assign them to trips.",

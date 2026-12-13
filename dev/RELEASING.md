@@ -32,9 +32,13 @@ Applies to both plugins: `trek-packlist` (this repository) and `trek-packlist-tr
    `npm run build && npm test && npm run lint && npm run typecheck && npx trek-plugin-sdk validate`
    (for this repository `make test` also covers Postgres), then the smoke suite on a
    fresh test instance (`make reset && make up && make e2e`).
-2. **Version:** `version` in `package.json` and `trek-plugin.json`; the trip plugin's
-   dependency range on `trek-packlist` stays within the core's minor
-   (`>=0.1.0 <0.2.0` for 0.1.x).
+2. **Version:** `version` in `package.json` and `trek-plugin.json`. Both plugins share
+   one version line: a release takes the next number above the **higher** of the two
+   current versions, even when that skips numbers for the plugin being released.
+   When both are released together they get the same number. Example: core 0.0.10,
+   trip stays 0.0.9 → next joint release 0.0.11 for both → trip alone 0.0.12, core
+   stays 0.0.11 → next joint release 0.0.13. The trip plugin's dependency range on
+   `trek-packlist` stays within the core's minor (`>=0.1.0 <0.2.0` for 0.1.x).
 3. **Tag on Forgejo:** `git tag vX.Y.Z && git push origin vX.Y.Z`, then trigger the
    mirror sync and wait until the tag on GitHub points at the same commit:
    `gh api repos/garbast/<repo>/git/ref/tags/vX.Y.Z --jq .object.sha`.
