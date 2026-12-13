@@ -36,6 +36,16 @@
     .gc-popover {
       z-index: 10; padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
     }
+    /* Item form modal: covers the plugin frame, the panel scrolls when the form is taller. */
+    .gc-modal-backdrop {
+      position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center;
+      padding: 32px 16px; overflow-y: auto; background: rgba(0, 0, 0, 0.45);
+    }
+    .gc-modal-backdrop > .trek-glass.gc-modal { width: 100%; max-width: 40rem; margin: auto 0; background: var(--bg-primary, Canvas); }
+    @media (max-width: 639px) {
+      .gc-modal-backdrop { padding: 16px 0 0; }
+      .gc-modal-backdrop > .trek-glass.gc-modal { margin: auto 0 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    }
     /* Narrow windows scroll a group table sideways instead of squeezing the name column. */
     .gc-table-wrap { overflow-x: auto; }
     .gc-table--closet { min-width: 64em; }

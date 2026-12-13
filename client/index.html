@@ -36,6 +36,16 @@
     .gc-popover {
       z-index: 10; padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
     }
+    /* Item form modal: covers the plugin frame, the panel scrolls when the form is taller. */
+    .gc-modal-backdrop {
+      position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center;
+      padding: 32px 16px; overflow-y: auto; background: rgba(0, 0, 0, 0.45);
+    }
+    .gc-modal-backdrop > .trek-glass.gc-modal { width: 100%; max-width: 40rem; margin: auto 0; background: var(--bg-primary, Canvas); }
+    @media (max-width: 639px) {
+      .gc-modal-backdrop { padding: 16px 0 0; }
+      .gc-modal-backdrop > .trek-glass.gc-modal { margin: auto 0 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    }
     /* Narrow windows scroll a group table sideways instead of squeezing the name column. */
     .gc-table-wrap { overflow-x: auto; }
     .gc-table--closet { min-width: 64em; }
@@ -200,24 +210,24 @@
     };
   }
   function N(t4, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
-    var s3, p3, v3, w2, d2, k2, b, m3, M, C3, j2, H2, I2, q, A3, O3, P3, T2, N2 = r3.type;
+    var s3, p3, v3, w2, d2, k2, b, m3, M, C3, j3, H2, I2, q, A3, O3, P3, T2, N2 = r3.type;
     if (r3.constructor !== h) return null;
     128 & i3.__u && (c3 = 32 & i3.__u, s3 = i3.__c.__z) && (r3.__u |= c3, p3 = o4 = [], 8 == s3.nodeType ? l3 = V(s3, o4) : o4.push(s3), l3 = o4[0] || l3), (s3 = n.__b) && s3(r3);
     n: if ("function" == typeof N2) {
       v3 = e3.length;
       try {
-        if (m3 = r3.props, M = (s3 = N2.prototype) && s3.render, C3 = (s3 = N2.contextType) && f4[s3.__c], j2 = s3 ? C3 ? C3.props.value : s3.__ : f4, (w2 = i3.__c) ? (r3.__c = w2, 2 & w2.__g && (w2.__g |= 1)) : (M ? r3.__c = w2 = new N2(m3, j2) : (r3.__c = w2 = new x(m3, j2), w2.constructor = N2, w2.render = G), C3 && C3.sub(w2), w2.state || (w2.state = {}), w2.__n = f4, w2.__g |= 8, w2.__h = [], w2.__k = []), M && (w2.__s || (w2.__s = w2.state), N2.getDerivedStateFromProps && (w2.__s == w2.state && (w2.__s = _({}, w2.__s)), _(w2.__s, N2.getDerivedStateFromProps(m3, w2.__s)))), d2 = w2.props, k2 = w2.state, w2.__v = r3, i3.__c) {
-          if (m3 !== d2 && M && !N2.getDerivedStateFromProps && w2.componentWillReceiveProps && w2.componentWillReceiveProps(m3, j2), r3.__v == i3.__v && !(8 & w2.__g) || !(4 & w2.__g) && w2.shouldComponentUpdate && false === w2.shouldComponentUpdate(m3, w2.__s, j2)) {
+        if (m3 = r3.props, M = (s3 = N2.prototype) && s3.render, C3 = (s3 = N2.contextType) && f4[s3.__c], j3 = s3 ? C3 ? C3.props.value : s3.__ : f4, (w2 = i3.__c) ? (r3.__c = w2, 2 & w2.__g && (w2.__g |= 1)) : (M ? r3.__c = w2 = new N2(m3, j3) : (r3.__c = w2 = new x(m3, j3), w2.constructor = N2, w2.render = G), C3 && C3.sub(w2), w2.state || (w2.state = {}), w2.__n = f4, w2.__g |= 8, w2.__h = [], w2.__k = []), M && (w2.__s || (w2.__s = w2.state), N2.getDerivedStateFromProps && (w2.__s == w2.state && (w2.__s = _({}, w2.__s)), _(w2.__s, N2.getDerivedStateFromProps(m3, w2.__s)))), d2 = w2.props, k2 = w2.state, w2.__v = r3, i3.__c) {
+          if (m3 !== d2 && M && !N2.getDerivedStateFromProps && w2.componentWillReceiveProps && w2.componentWillReceiveProps(m3, j3), r3.__v == i3.__v && !(8 & w2.__g) || !(4 & w2.__g) && w2.shouldComponentUpdate && false === w2.shouldComponentUpdate(m3, w2.__s, j3)) {
             r3.__v != i3.__v && (w2.props = m3, w2.state = w2.__s, w2.__g &= -9), r3.__e = i3.__e, r3.__k = i3.__k, r3.__k.some(function(n2) {
               n2 && (n2.__ = r3);
             }), y.push.apply(w2.__h, w2.__k), w2.__k = [], w2.__h.length && e3.push(w2), l3 = S(i3);
             break n;
           }
-          w2.componentWillUpdate && w2.componentWillUpdate(m3, w2.__s, j2), M && w2.componentDidUpdate && w2.__h.push(function() {
+          w2.componentWillUpdate && w2.componentWillUpdate(m3, w2.__s, j3), M && w2.componentDidUpdate && w2.__h.push(function() {
             w2.componentDidUpdate(d2, k2, b);
           });
         } else M && !N2.getDerivedStateFromProps && w2.componentWillMount && w2.componentWillMount(), M && w2.componentDidMount && w2.__h.push(w2.componentDidMount);
-        w2.context = j2, w2.props = m3, w2.__P = t4, w2.__g &= -5, H2 = n.__r, I2 = M ? 1 : 25;
+        w2.context = j3, w2.props = m3, w2.__P = t4, w2.__g &= -5, H2 = n.__r, I2 = M ? 1 : 25;
         do {
           w2.__g &= -9, H2 && H2(r3), s3 = w2.render(w2.props, w2.state = w2.__s, w2.context);
         } while (8 & w2.__g && --I2);
@@ -399,6 +409,13 @@
       return n2;
     }, t4);
   }
+  function j2() {
+    for (var n2 = m2(11), t4 = r2.__v; !n2.__; ) {
+      var u3 = t4.__c || t4, o4 = u3.__m || !t4.__ && (u3.__m = ["P0", 0]);
+      o4 && (n2.__ = o4[0] + "-" + o4[1]++), t4 = t4.__;
+    }
+    return n2.__;
+  }
   function x2(n2) {
     for (var t4, r3 = [], u3 = function() {
       try {
@@ -538,6 +555,7 @@
         "closet.itemCount": "{count} items",
         "common.save": "Save",
         "common.cancel": "Cancel",
+        "common.close": "Close",
         "common.delete": "Delete",
         "common.edit": "Edit",
         "common.loading": "Loading\u2026",
@@ -701,6 +719,7 @@
         "closet.itemCount": "{count} Gegenst\xE4nde",
         "common.save": "Speichern",
         "common.cancel": "Abbrechen",
+        "common.close": "Schlie\xDFen",
         "common.delete": "L\xF6schen",
         "common.edit": "Bearbeiten",
         "common.loading": "L\xE4dt\u2026",
@@ -1639,7 +1658,7 @@
           var S2 = (C3 = C3 || {}).delimiter, O3 = C3.newline, x3 = C3.comments, T2 = C3.step, I2 = C3.preview, A3 = C3.fastMode, D3 = null, L2 = false, F3 = null == C3.quoteChar ? '"' : C3.quoteChar, z3 = F3;
           if (void 0 !== C3.escapeChar && (z3 = C3.escapeChar), ("string" != typeof S2 || -1 < w2.BAD_DELIMITERS.indexOf(S2)) && (S2 = ","), x3 === S2) throw new Error("Comment character same as delimiter");
           true === x3 ? x3 = "#" : ("string" != typeof x3 || -1 < w2.BAD_DELIMITERS.indexOf(x3)) && (x3 = false), "\n" !== O3 && "\r" !== O3 && "\r\n" !== O3 && (O3 = "\n");
-          var M = 0, j2 = false;
+          var M = 0, j3 = false;
           this.parse = function(i4, t4, r4) {
             if ("string" != typeof i4) throw new Error("Input must be a string");
             var n3 = i4.length, e3 = S2.length, s4 = O3.length, a5 = x3.length, o5 = U(T2), h4 = [], u4 = [], d3 = [], l4 = M = 0;
@@ -1650,7 +1669,7 @@
                 else if (r4) return v3();
                 if (!x3 || d3.substring(0, a5) !== x3) {
                   if (o5) {
-                    if (h4 = [], k2(d3.split(S2)), R(), j2) return v3();
+                    if (h4 = [], k2(d3.split(S2)), R(), j3) return v3();
                   } else k2(d3.split(S2));
                   if (I2 && I2 <= c4) return h4 = h4.slice(0, I2), v3(true);
                 }
@@ -1670,7 +1689,7 @@
                 }
                 y3 = w3(_4);
                 if (i4.substring(m4 + 1 + y3, m4 + 1 + y3 + s4) === O3) {
-                  if (d3.push(i4.substring(M, m4).replace(g4, F3)), E3(m4 + 1 + y3 + s4), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), m4 = i4.indexOf(F3, M), o5 && (R(), j2)) return v3();
+                  if (d3.push(i4.substring(M, m4).replace(g4, F3)), E3(m4 + 1 + y3 + s4), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), m4 = i4.indexOf(F3, M), o5 && (R(), j3)) return v3();
                   if (I2 && h4.length >= I2) return v3(true);
                   break;
                 }
@@ -1683,7 +1702,7 @@
             } else if (-1 !== p4 && (p4 < _4 || -1 === _4)) d3.push(i4.substring(M, p4)), M = p4 + e3, p4 = i4.indexOf(S2, M);
             else {
               if (-1 === _4) break;
-              if (d3.push(i4.substring(M, _4)), E3(_4 + s4), o5 && (R(), j2)) return v3();
+              if (d3.push(i4.substring(M, _4)), E3(_4 + s4), o5 && (R(), j3)) return v3();
               if (I2 && h4.length >= I2) return v3(true);
             }
             return b2();
@@ -1715,13 +1734,13 @@
                 }
                 n4 && console.warn("Duplicate headers found and renamed."), L2 = true;
               }
-              return { data: h4, errors: u4, meta: { delimiter: S2, linebreak: O3, aborted: j2, truncated: !!e4, cursor: l4 + (t4 || 0), renamedHeaders: D3 } };
+              return { data: h4, errors: u4, meta: { delimiter: S2, linebreak: O3, aborted: j3, truncated: !!e4, cursor: l4 + (t4 || 0), renamedHeaders: D3 } };
             }
             function R() {
               T2(v3()), h4 = [], u4 = [];
             }
           }, this.abort = function() {
-            j2 = true;
+            j3 = true;
           }, this.getCharIndex = function() {
             return M;
           };
@@ -2262,6 +2281,60 @@
     }
   });
 
+  // src/client/views/Modal.tsx
+  function Modal({ title, onClose, children }) {
+    const titleId = j2();
+    const panel = _2(null);
+    y2(() => {
+      const opener = document.activeElement;
+      const first = panel.current?.querySelector("input, select, textarea") ?? panel.current;
+      first?.focus({ preventScroll: true });
+      return () => opener?.focus?.();
+    }, []);
+    return /* @__PURE__ */ a3(
+      "div",
+      {
+        class: "gc-modal-backdrop",
+        onMouseDown: (e3) => {
+          if (e3.target === e3.currentTarget) onClose();
+        },
+        children: /* @__PURE__ */ a3(
+          "div",
+          {
+            ref: panel,
+            class: "trek-glass trek-stack trek-modal-enter gc-modal",
+            role: "dialog",
+            "aria-modal": "true",
+            "aria-labelledby": titleId,
+            tabIndex: -1,
+            onKeyDown: (e3) => {
+              if (e3.key === "Escape") {
+                e3.stopPropagation();
+                onClose();
+              }
+            },
+            children: [
+              /* @__PURE__ */ a3("div", { class: "trek-cluster gc-modal-head", children: [
+                /* @__PURE__ */ a3("h2", { id: titleId, class: "trek-subtitle", style: "flex:1;margin:0", children: title }),
+                /* @__PURE__ */ a3(IconButton, { label: t3("common.close"), onClick: onClose, children: /* @__PURE__ */ a3(CloseIcon, {}) })
+              ] }),
+              children
+            ]
+          }
+        )
+      }
+    );
+  }
+  var init_Modal = __esm({
+    "src/client/views/Modal.tsx"() {
+      "use strict";
+      init_hooks();
+      init_icons();
+      init_i18n();
+      init_jsxRuntime();
+    }
+  });
+
   // src/client/views/ClosetView.tsx
   function SharedClosets({ closets, onOpen }) {
     const shared = closets.filter((c3) => !c3.isOwn);
@@ -2460,24 +2533,21 @@
         )
       ] }),
       importing && /* @__PURE__ */ a3(ImportDialog, { ctx, target: { kind: "closet" }, onDone: () => void load() }),
-      form && /* @__PURE__ */ a3("section", { class: "trek-glass", style: "padding:12px", children: [
-        /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: form.item ? t3("item.edit") : t3("item.new") }),
-        /* @__PURE__ */ a3(
-          ItemForm,
-          {
-            closetId: summary.id,
-            categories: data.categories,
-            env: ctx.format,
-            currency: ctx.currency,
-            item: form.item,
-            busy: saving,
-            error: formError,
-            onSubmit: save,
-            onCancel: () => setForm(null)
-          },
-          form.item?.id ?? "new"
-        )
-      ] }),
+      form && /* @__PURE__ */ a3(Modal, { title: form.item ? t3("item.edit") : t3("item.new"), onClose: () => setForm(null), children: /* @__PURE__ */ a3(
+        ItemForm,
+        {
+          closetId: summary.id,
+          categories: data.categories,
+          env: ctx.format,
+          currency: ctx.currency,
+          item: form.item,
+          busy: saving,
+          error: formError,
+          onSubmit: save,
+          onCancel: () => setForm(null)
+        },
+        form.item?.id ?? "new"
+      ) }),
       /* @__PURE__ */ a3(
         ItemTable,
         {
@@ -2524,8 +2594,9 @@
       init_ImportDialog();
       init_ItemForm();
       init_Card();
+      init_Modal();
       init_jsxRuntime();
-      PAGE_SIZE = 50;
+      PAGE_SIZE = 20;
       SEARCH_DEBOUNCE_MS = 250;
       groupKey = (categoryId) => categoryId ?? "";
       errorMessage = (err) => err.code === "forbidden" ? t3("closet.forbidden") : err.message;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
 import { setLanguage } from '../../src/client/i18n';
@@ -126,6 +126,28 @@ describe('ClosetView', () => {
     expect((screen.getByLabelText('Description') as HTMLTextAreaElement).value).toBe('desc Beta');
   });
 
+  it('opens the item form in a modal dialog and closes it with Escape', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
+    const dialog = screen.getByRole('dialog', { name: 'Edit item' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect((within(dialog).getByLabelText('Name') as HTMLInputElement).value).toBe('Alpha');
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Name'));
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens a new item in the modal too and closes it on the backdrop', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    fireEvent.click(screen.getByRole('button', { name: '+ item' }));
+    expect(screen.getByRole('dialog', { name: 'New item' })).toBeTruthy();
+    fireEvent.mouseDown(document.querySelector('.gc-modal-backdrop')!);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it("lets a list grantee tick items from the list owner's closet into that list", async () => {
     invoke.mockImplementation(async (sub: string) => {
       const data: Record<string, unknown> = {
@@ -195,7 +217,7 @@ describe('ClosetView', () => {
 
   it('loads the next page of one card only', async () => {
     const clothing = { id: 'k1', name: 'Clothing', sortOrder: 0 };
-    const page1 = Array.from({ length: 50 }, (_, i) => ({ ...item(`a${i}`, `Shirt ${i}`), categoryId: 'k1' }));
+    const page1 = Array.from({ length: 20 }, (_, i) => ({ ...item(`a${i}`, `Shirt ${i}`), categoryId: 'k1' }));
     invoke.mockImplementation(async (sub: string, init: { body: { input: { categoryId?: string | null; offset?: number } } }) => {
       const input = init.body.input;
       const data: Record<string, unknown> = {
@@ -203,8 +225,8 @@ describe('ClosetView', () => {
         '/myLists': [],
         '/getCloset':
           input.categoryId === 'k1'
-            ? { categories: [clothing], groups: [{ categoryId: 'k1', total: 51, offset: input.offset, items: [{ ...item('z', 'Zip shirt'), categoryId: 'k1' }] }] }
-            : { categories: [clothing], groups: [{ categoryId: 'k1', total: 51, offset: 0, items: page1 }, { categoryId: null, total: 1, offset: 0, items: [item('b', 'Loose hat')] }] },
+            ? { categories: [clothing], groups: [{ categoryId: 'k1', total: 21, offset: input.offset, items: [{ ...item('z', 'Zip shirt'), categoryId: 'k1' }] }] }
+            : { categories: [clothing], groups: [{ categoryId: 'k1', total: 21, offset: 0, items: page1 }, { categoryId: null, total: 1, offset: 0, items: [item('b', 'Loose hat')] }] },
       };
       return { data: data[sub] ?? null };
     });
@@ -214,7 +236,7 @@ describe('ClosetView', () => {
     await screen.findByText('Zip shirt');
     expect(invoke).toHaveBeenCalledWith('/getCloset', {
       method: 'POST',
-      body: { input: expect.objectContaining({ closetId: 'c1', categoryId: 'k1', offset: 50, limit: 50 }) },
+      body: { input: expect.objectContaining({ closetId: 'c1', categoryId: 'k1', offset: 20, limit: 20 }) },
     });
     expect(screen.queryByText('Shirt 0')).toBeNull();
     expect(screen.getByText('Loose hat')).toBeTruthy();

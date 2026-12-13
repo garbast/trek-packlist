@@ -9,9 +9,10 @@ import { ItemTable } from './closet/ItemTable';
 import { ImportDialog } from './ImportDialog';
 import { ItemForm } from './ItemForm';
 import { Card } from './Card';
+import { Modal } from './Modal';
 
 /** Items per category card; each card pages on its own. */
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 250;
 
 interface ClosetData {
@@ -293,8 +294,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
       {importing && <ImportDialog ctx={ctx} target={{ kind: 'closet' }} onDone={() => void load()} />}
 
       {form && (
-        <section class="trek-glass" style="padding:12px">
-          <h2 class="trek-subtitle">{form.item ? t('item.edit') : t('item.new')}</h2>
+        <Modal title={form.item ? t('item.edit') : t('item.new')} onClose={() => setForm(null)}>
           <ItemForm
             key={form.item?.id ?? 'new'}
             closetId={summary.id}
@@ -307,7 +307,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
             onSubmit={save}
             onCancel={() => setForm(null)}
           />
-        </section>
+        </Modal>
       )}
 
       <ItemTable
