@@ -13,6 +13,8 @@ if [ ! -f .env ]; then
   umask 077
   {
     echo "ADMIN_PASSWORD=$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-24)"
+    # Second e2e user; the suffix satisfies TREK's password rules.
+    echo "ANNA_PASSWORD=$(openssl rand -hex 10)Aa1!"
     echo "ENCRYPTION_KEY=$(openssl rand -hex 32)"
     echo "POSTGRES_ADMIN_PASSWORD=$(openssl rand -hex 24)"
     echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"

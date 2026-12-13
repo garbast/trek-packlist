@@ -4,7 +4,15 @@ import { request as apiRequest, type APIRequestContext, type Browser, type Page 
 
 export const BASE = process.env.TREK_BASE ?? 'https://trek.localhost';
 export const ADMIN = { email: 'admin@trek.localhost', name: 'admin' };
-export const ANNA = { email: 'anna@trek.localhost', username: 'anna', password: 'anna-e2e-Passw0rd!' };
+/** anna's password comes from ANNA_PASSWORD in the instance .env (TREK asks for a new
+ * password on the first login in the browser; keep .env in sync). */
+export const ANNA = {
+  email: 'anna@trek.localhost',
+  username: 'anna',
+  get password(): string {
+    return env().ANNA_PASSWORD || 'anna-e2e-Passw0rd!';
+  },
+};
 export const TRIP_TITLE = 'Alps 2027';
 
 export function env(): Record<string, string> {

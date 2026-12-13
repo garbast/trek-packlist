@@ -18,8 +18,9 @@ make           # lists all targets (deploy, e2e, screenshots, status, logs, stop
 
 The engine follows the existing state (`pgdata/` present → Postgres); start Postgres
 with `make reset && make up ENGINE=postgres`. `make deploy` logs in with
-`ADMIN_PASSWORD` from `.env`: when TREK asks for a new admin password on the first
-login, put the new one into `.env`.
+`ADMIN_PASSWORD` from `.env`, the e2e suites also use `ANNA_PASSWORD` for the second
+user: when TREK asks for a new password on the first login in the browser, put the new
+one into `.env`.
 
 Requires `mkcert -install` once per machine (local CA in the trust stores); the router
 warns while the CA is not trusted.
