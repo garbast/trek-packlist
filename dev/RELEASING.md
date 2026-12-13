@@ -11,8 +11,12 @@ Applies to both plugins: `trek-packlist` (this repository) and `trek-packlist-tr
 - The mirrors authenticate with a fine-grained GitHub token (Contents: read/write on
   both repositories). The token is stored in Forgejo only, never in a repository,
   a file or a chat.
-- The mirrors sync every 8 hours (`sync_on_commit` is off). After a push, trigger a
-  sync so GitHub follows right away (Forgejo API token from `tea`'s config):
+- The mirrors sync on every push (`sync_on_commit`) and every 8 hours. Forgejo 17
+  stores the "Sync when commits are pushed" option but its settings page does not
+  show it as checked; read it from the API instead:
+  `GET /api/v1/repos/sebastian/<repo>/push_mirrors` → `sync_on_commit: true`.
+  If GitHub does not follow a push, trigger a sync by hand (Forgejo API token from
+  `tea`'s config):
 
   ```bash
   curl -X POST -H "Authorization: token $FORGEJO_TOKEN" \
