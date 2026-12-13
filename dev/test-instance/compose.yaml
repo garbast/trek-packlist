@@ -1,9 +1,28 @@
 # Local TREK 5.3.0 for end-to-end tests of the Gear Closet plugins.
 # https://trek.localhost through the shared local router (dev/local-router), which
 # `make up` installs and starts. Run from the repository root with make.
+# Postgres always runs: TREK uses it when TREK_DB_URL is set (make ENGINE=postgres),
+# SQLite otherwise; the unit tests use it on 127.0.0.1:55432 (make test).
 name: trek-packlist-test
 
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=trek
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_ADMIN_PASSWORD}
+      - TREK_DB_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-trek-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d trek"]
+      interval: 2s
+      retries: 30
+
   trek:
     image: mauriceboe/trek:5.3.0
     read_only: true
@@ -35,6 +54,12 @@ services:
       - FORCE_HTTPS=true
       - TRUST_PROXY=1
       - ADMIN_EMAIL=admin@trek.localhost
+      # Set by the Makefile for ENGINE=postgres; blank means SQLite. TREK connects as the
+      # non-superuser role trek (it refuses plugin databases on privileged roles).
+      - TREK_DB_URL=${TREK_DB_URL:-}
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - ./data:/app/data
       - ./uploads:/app/uploads

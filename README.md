@@ -46,7 +46,7 @@ The plugin requests no outbound network permission and sends no data off the ins
 npm install
 npm run dev        # builds and starts the SDK dev server on http://localhost:4317
 npm test           # vitest, SQLite harness
-PG_URL=postgres://postgres:test@127.0.0.1:55432/packlist npm test   # also run against Postgres
+make test          # vitest on SQLite and on the test instance's Postgres (both plugins)
 npm run lint && npm run typecheck
 npm run pack       # builds and writes the release zip
 ```
