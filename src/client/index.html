@@ -35,6 +35,10 @@
       position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 10;
       padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
     }
+    /* Side menu: entries start at the left edge; the section label lines up with
+       the entry text (button padding 16px + 1px border). */
+    .gc-nav-item { justify-content: flex-start; text-align: start; }
+    .gc-nav-label { padding-inline: 17px; }
     .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
 </head>

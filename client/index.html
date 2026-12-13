@@ -35,6 +35,10 @@
       position: absolute; inset-inline-end: 0; top: calc(100% + 4px); z-index: 10;
       padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
     }
+    /* Side menu: entries start at the left edge; the section label lines up with
+       the entry text (button padding 16px + 1px border). */
+    .gc-nav-item { justify-content: flex-start; text-align: start; }
+    .gc-nav-label { padding-inline: 17px; }
     .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
 </head>
@@ -3196,7 +3200,7 @@
         "button",
         {
           type: "button",
-          class: `trek-btn ${current ? "trek-btn--secondary" : "trek-btn--ghost"}`,
+          class: `trek-btn gc-nav-item ${current ? "trek-btn--secondary" : "trek-btn--ghost"}`,
           "aria-current": current ? "page" : void 0,
           onClick: () => go(entry.nav),
           children: t3(entry.label)
@@ -3206,7 +3210,7 @@
     };
     return /* @__PURE__ */ a3("nav", { class: "trek-glass trek-stack", style: "padding:12px;min-width:180px", "aria-label": t3("app.title"), children: [
       link(LISTS),
-      /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("nav.closet") }),
+      /* @__PURE__ */ a3("span", { class: "trek-muted gc-nav-label", children: t3("nav.closet") }),
       CLOSET.map(link),
       OTHER.map(link)
     ] });

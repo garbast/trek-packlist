@@ -60,7 +60,7 @@ function Sidebar({ nav, go }: { nav: Nav; go: (next: Nav) => void }) {
       <button
         key={entry.label}
         type="button"
-        class={`trek-btn ${current ? 'trek-btn--secondary' : 'trek-btn--ghost'}`}
+        class={`trek-btn gc-nav-item ${current ? 'trek-btn--secondary' : 'trek-btn--ghost'}`}
         aria-current={current ? 'page' : undefined}
         onClick={() => go(entry.nav)}
       >
@@ -71,7 +71,7 @@ function Sidebar({ nav, go }: { nav: Nav; go: (next: Nav) => void }) {
   return (
     <nav class="trek-glass trek-stack" style="padding:12px;min-width:180px" aria-label={t('app.title')}>
       {link(LISTS)}
-      <span class="trek-muted">{t('nav.closet')}</span>
+      <span class="trek-muted gc-nav-label">{t('nav.closet')}</span>
       {CLOSET.map(link)}
       {OTHER.map(link)}
     </nav>
