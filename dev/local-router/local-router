@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# local-router: one shared Traefik for local projects, independent of DDEV.
+#
+#   local-router ensure DOMAIN[,DOMAIN...] [DOMAIN...]
+#       installs or updates the router in the user profile, creates the shared Docker
+#       network "traefik", a mkcert certificate per domain, and starts the router.
+#       Idempotent; existing certificates are kept.
+#   local-router status    router container, network and known domains
+#   local-router down      stops the router (projects stay attached to the network)
+#   local-router release   stops the router only if no other container uses the network
+#
+# Projects attach their web container to the external network "traefik" with labels:
+#   traefik.enable=true
+#   traefik.docker.network=traefik
+#   traefik.http.routers.<unique-name>.rule=Host(`a.localhost`) || Host(`b.localhost`)
+#   traefik.http.services.<unique-name>.loadbalancer.server.port=<container port>
+#
+# The script is shipped inside projects; whichever project ships the newest VERSION
+# updates the installation in LOCAL_ROUTER_HOME (default ~/.local/share/local-router).
+set -euo pipefail
+
+VERSION=2
+NETWORK=traefik
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROUTER_HOME="${LOCAL_ROUTER_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/local-router}"
+COMPOSE=(docker compose --project-directory "$ROUTER_HOME" -f "$ROUTER_HOME/compose.yaml")
+
+die() { echo "local-router: $*" >&2; exit 1; }
+info() { echo "local-router: $*"; }
+
+require() {
+  for cmd in "$@"; do
+    command -v "$cmd" >/dev/null || die "missing required tool: $cmd"
+  done
+}
+
+install_router() {
+  local installed=0
+  [ -f "$ROUTER_HOME/VERSION" ] && installed="$(cat "$ROUTER_HOME/VERSION")"
+  mkdir -p "$ROUTER_HOME/certs" "$ROUTER_HOME/dynamic"
+  # Never downgrade: an older copy shipped by another project leaves a newer install alone.
+  if [ "$installed" -lt "$VERSION" ]; then
+    cp "$SRC/compose.yaml" "$ROUTER_HOME/compose.yaml"
+    cp "$SRC/local-router" "$ROUTER_HOME/local-router"
+    chmod +x "$ROUTER_HOME/local-router"
+    echo "$VERSION" > "$ROUTER_HOME/VERSION"
+    info "installed version $VERSION in $ROUTER_HOME"
+  fi
+}
+
+ensure_network() {
+  docker network inspect "$NETWORK" >/dev/null 2>&1 || {
+    docker network create "$NETWORK" >/dev/null
+    info "created Docker network $NETWORK"
+  }
+}
+
+ensure_certificate() {
+  local domain="$1" cert="$ROUTER_HOME/certs/$1.pem" key="$ROUTER_HOME/certs/$1-key.pem"
+  if [ ! -f "$cert" ]; then
+    mkcert -cert-file "$cert" -key-file "$key" "$domain" 2>/dev/null
+    info "created certificate for $domain"
+  fi
+  local dynamic="$ROUTER_HOME/dynamic/$domain.yaml"
+  [ -f "$dynamic" ] || cat > "$dynamic" <<EOF
+tls:
+  certificates:
+    - certFile: /certs/$domain.pem
+      keyFile: /certs/$domain-key.pem
+EOF
+}
+
+# *.localhost resolves to loopback on its own; any other name needs a hosts entry.
+check_resolution() {
+  local domain="$1"
+  getent ahosts "$domain" 2>/dev/null | grep -qE '^(127\.|::1)' && return 0
+  echo "local-router: WARNING: $domain does not resolve to this machine. Add to /etc/hosts:" >&2
+  echo "  127.0.0.1 $domain" >&2
+}
+
+check_ca() {
+  local caroot
+  caroot="$(mkcert -CAROOT)"
+  [ -f "$caroot/rootCA.pem" ] || die "mkcert has no local CA yet; run 'mkcert -install' once and restart the browser"
+  local probe
+  probe="$(mkcert -cert-file /dev/null -key-file /dev/null localhost 2>&1 || true)"
+  if [[ "$probe" == *"not installed"* ]]; then
+    echo "local-router: WARNING: the mkcert CA is not trusted yet; run 'mkcert -install' and restart the browser" >&2
+  fi
+}
+
+start_router() {
+  if ! "${COMPOSE[@]}" up -d --remove-orphans >/dev/null 2>&1; then
+    "${COMPOSE[@]}" up -d --remove-orphans || true
+    die "router did not start; is another proxy (e.g. ddev-router) using 127.0.0.1:80/443? 'ddev poweroff' stops DDEV's"
+  fi
+}
+
+cmd_ensure() {
+  [ "$#" -gt 0 ] || die "usage: local-router ensure DOMAIN[,DOMAIN...] [DOMAIN...]"
+  require docker mkcert getent
+  local domains=() arg part
+  for arg in "$@"; do
+    IFS=',' read -ra parts <<< "$arg"
+    for part in "${parts[@]}"; do
+      part="${part// /}"
+      [ -z "$part" ] && continue
+      [[ "$part" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || die "invalid domain: $part"
+      domains+=("$part")
+    done
+  done
+  [ "${#domains[@]}" -gt 0 ] || die "no domain given"
+
+  check_ca
+  install_router
+  ensure_network
+  for part in "${domains[@]}"; do
+    ensure_certificate "$part"
+    check_resolution "$part"
+  done
+  start_router
+  info "routing ${domains[*]}"
+}
+
+cmd_status() {
+  require docker
+  "${COMPOSE[@]}" ps 2>/dev/null || echo "router not installed in $ROUTER_HOME"
+  docker network inspect "$NETWORK" >/dev/null 2>&1 && echo "network: $NETWORK" || echo "network: missing"
+  echo "domains:"
+  ls "$ROUTER_HOME/dynamic" 2>/dev/null | sed 's/\.yaml$//; s/^/  /'
+}
+
+cmd_down() {
+  require docker
+  "${COMPOSE[@]}" down
+}
+
+cmd_release() {
+  require docker
+  local others
+  others="$(docker network inspect "$NETWORK" -f '{{range .Containers}}{{.Name}} {{end}}' 2>/dev/null \
+    | tr ' ' '\n' | grep -v '^local-router-' | grep -v '^$' || true)"
+  if [ -n "$others" ]; then
+    info "router keeps running, still in use by: $(echo "$others" | tr '\n' ' ')"
+  else
+    "${COMPOSE[@]}" down
+    info "router stopped"
+  fi
+}
+
+case "${1:-}" in
+  ensure) shift; cmd_ensure "$@" ;;
+  status) cmd_status ;;
+  down) cmd_down ;;
+  release) cmd_release ;;
+  *) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
