@@ -9,6 +9,22 @@
     /* In fill mode the design kit anchors the body at 100%, which only resolves when
        html and the mount point have a height too; .trek-scroll then scrolls the page. */
     html[data-fill], html[data-fill] #app { height: 100%; }
+    /* Group tables (closet cards, list groups) share fixed column widths, so the
+       columns line up from one group to the next. */
+    .gc-table { width: 100%; table-layout: fixed; }
+    .gc-table th, .gc-table td { overflow-wrap: anywhere; padding-inline: 8px; text-align: start; }
+    .gc-table .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .gc-table .trek-cluster { flex-wrap: nowrap; }
+    .gc-table col.col-target { width: 5.5em; }
+    .gc-table col.col-product { width: 22%; }
+    .gc-table col.col-lists { width: 20%; }
+    .gc-table col.col-weight { width: 6.5em; }
+    .gc-table col.col-price { width: 7.5em; }
+    .gc-table col.col-actions { width: 8em; }
+    .gc-table col.col-qty { width: 7em; }
+    .gc-table col.col-worn { width: 11em; }
+    .gc-table col.col-remove { width: 6em; }
+    .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
 </head>
 <body>

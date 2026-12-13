@@ -9,6 +9,22 @@
     /* In fill mode the design kit anchors the body at 100%, which only resolves when
        html and the mount point have a height too; .trek-scroll then scrolls the page. */
     html[data-fill], html[data-fill] #app { height: 100%; }
+    /* Group tables (closet cards, list groups) share fixed column widths, so the
+       columns line up from one group to the next. */
+    .gc-table { width: 100%; table-layout: fixed; }
+    .gc-table th, .gc-table td { overflow-wrap: anywhere; padding-inline: 8px; text-align: start; }
+    .gc-table .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .gc-table .trek-cluster { flex-wrap: nowrap; }
+    .gc-table col.col-target { width: 5.5em; }
+    .gc-table col.col-product { width: 22%; }
+    .gc-table col.col-lists { width: 20%; }
+    .gc-table col.col-weight { width: 6.5em; }
+    .gc-table col.col-price { width: 7.5em; }
+    .gc-table col.col-actions { width: 8em; }
+    .gc-table col.col-qty { width: 7em; }
+    .gc-table col.col-worn { width: 11em; }
+    .gc-table col.col-remove { width: 6em; }
+    .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
 </head>
 <body>
@@ -535,6 +551,7 @@
         "closet.col.inTarget": "In target list",
         "closet.empty": "No items found.",
         "closet.archived": "archived",
+        "closet.uncategorized": "Uncategorized",
         "closet.archive": "Archive",
         "closet.unarchive": "Unarchive",
         "closet.deleteItem": "Delete item",
@@ -694,6 +711,7 @@
         "closet.col.inTarget": "In Zielliste",
         "closet.empty": "Keine Gegenst\xE4nde gefunden.",
         "closet.archived": "archiviert",
+        "closet.uncategorized": "Ohne Kategorie",
         "closet.archive": "Archivieren",
         "closet.unarchive": "Wiederherstellen",
         "closet.deleteItem": "Gegenstand l\xF6schen",
@@ -1145,19 +1163,115 @@
     }
   });
 
+  // src/client/icons.tsx
+  function Icon({ children }) {
+    return /* @__PURE__ */ a3(
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        width: "16",
+        height: "16",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "aria-hidden": "true",
+        children
+      }
+    );
+  }
+  function IconButton({
+    label,
+    onClick,
+    disabled,
+    children
+  }) {
+    return /* @__PURE__ */ a3(
+      "button",
+      {
+        type: "button",
+        class: "trek-btn trek-btn--ghost gc-icon-btn",
+        "aria-label": label,
+        title: label,
+        disabled,
+        onClick,
+        children
+      }
+    );
+  }
+  var PencilIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, CloseIcon;
+  var init_icons = __esm({
+    "src/client/icons.tsx"() {
+      "use strict";
+      init_jsxRuntime();
+      PencilIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" }),
+        /* @__PURE__ */ a3("path", { d: "m15 5 4 4" })
+      ] });
+      ArchiveIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("rect", { width: "20", height: "5", x: "2", y: "3", rx: "1" }),
+        /* @__PURE__ */ a3("path", { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" }),
+        /* @__PURE__ */ a3("path", { d: "M10 12h4" })
+      ] });
+      UnarchiveIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("rect", { width: "20", height: "5", x: "2", y: "3", rx: "1" }),
+        /* @__PURE__ */ a3("path", { d: "M4 8v11a2 2 0 0 0 2 2h2" }),
+        /* @__PURE__ */ a3("path", { d: "M20 8v11a2 2 0 0 1-2 2h-2" }),
+        /* @__PURE__ */ a3("path", { d: "m9 15 3-3 3 3" }),
+        /* @__PURE__ */ a3("path", { d: "M12 12v9" })
+      ] });
+      TrashIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M3 6h18" }),
+        /* @__PURE__ */ a3("path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" }),
+        /* @__PURE__ */ a3("path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" }),
+        /* @__PURE__ */ a3("path", { d: "M10 11v6" }),
+        /* @__PURE__ */ a3("path", { d: "M14 11v6" })
+      ] });
+      CloseIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M18 6 6 18" }),
+        /* @__PURE__ */ a3("path", { d: "m6 6 12 12" })
+      ] });
+    }
+  });
+
   // src/client/views/closet/ItemTable.tsx
+  function groupByCategory(items, categories) {
+    const known = new Set(categories.map((c3) => c3.id));
+    const groups = categories.map((c3) => ({ id: c3.id, name: c3.name, items: [] }));
+    const other = { id: "", name: t3("closet.uncategorized"), items: [] };
+    const byId = new Map(groups.map((g3) => [g3.id, g3]));
+    for (const item of items) {
+      (item.categoryId && known.has(item.categoryId) ? byId.get(item.categoryId) : other).items.push(item);
+    }
+    return [...groups, other].filter((g3) => g3.items.length > 0);
+  }
   function ItemTable(props) {
-    const { items, categories, env, canEdit, isOwn, targetListId } = props;
-    const categoryName = new Map(categories.map((c3) => [c3.id, c3.name]));
+    const { items, categories } = props;
     if (items.length === 0) return /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("closet.empty") });
-    return /* @__PURE__ */ a3("table", { class: "trek-table", style: "width:100%", children: [
+    return /* @__PURE__ */ a3($, { children: groupByCategory(items, categories).map((group) => /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack", style: "padding:12px", "aria-label": group.name, children: [
+      /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: group.name }),
+      /* @__PURE__ */ a3(CategoryTable, { ...props, items: group.items })
+    ] }, group.id)) });
+  }
+  function CategoryTable(props) {
+    const { items, env, canEdit, isOwn, targetListId } = props;
+    return /* @__PURE__ */ a3("table", { class: "trek-table gc-table", children: [
+      /* @__PURE__ */ a3("colgroup", { children: [
+        targetListId && /* @__PURE__ */ a3("col", { class: "col-target" }),
+        /* @__PURE__ */ a3("col", { class: "col-name" }),
+        /* @__PURE__ */ a3("col", { class: "col-product" }),
+        /* @__PURE__ */ a3("col", { class: "col-weight" }),
+        /* @__PURE__ */ a3("col", { class: "col-price" }),
+        /* @__PURE__ */ a3("col", { class: "col-lists" }),
+        canEdit && /* @__PURE__ */ a3("col", { class: "col-actions" })
+      ] }),
       /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
         targetListId && /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.inTarget") }),
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.name") }),
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.product") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.category") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.weight") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.price") }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("closet.col.weight") }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("closet.col.price") }),
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.lists") }),
         canEdit && /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.actions") })
       ] }) }),
@@ -1176,15 +1290,7 @@
             }
           ) }),
           /* @__PURE__ */ a3("td", { children: [
-            item.url ? /* @__PURE__ */ a3(
-              "a",
-              {
-                href: item.url,
-                rel: "noopener noreferrer",
-                onClick: openExternal(item.url),
-                children: item.name
-              }
-            ) : item.name,
+            item.url ? /* @__PURE__ */ a3("a", { href: item.url, rel: "noopener noreferrer", onClick: openExternal(item.url), children: item.name }) : item.name,
             item.archived && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
               " (",
               t3("closet.archived"),
@@ -1192,14 +1298,20 @@
             ] })
           ] }),
           /* @__PURE__ */ a3("td", { children: [item.manufacturer, item.product].filter(Boolean).join(" / ") }),
-          /* @__PURE__ */ a3("td", { children: item.categoryId ? categoryName.get(item.categoryId) ?? "" : "" }),
-          /* @__PURE__ */ a3("td", { children: weight(item.weightCg, env) }),
-          /* @__PURE__ */ a3("td", { title: price, children: price }),
+          /* @__PURE__ */ a3("td", { class: "num", children: weight(item.weightCg, env) }),
+          /* @__PURE__ */ a3("td", { class: "num", title: price, children: price }),
           /* @__PURE__ */ a3("td", { children: item.inLists.map((l3) => l3.name).join(", ") }),
-          canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-            /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => props.onEdit(item), children: t3("common.edit") }),
-            /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => props.onArchive(item), children: item.archived ? t3("closet.unarchive") : t3("closet.archive") }),
-            isOwn && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => props.onDelete(item), children: t3("closet.deleteItem") })
+          canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:2px;flex-wrap:nowrap", children: [
+            /* @__PURE__ */ a3(IconButton, { label: t3("common.edit"), onClick: () => props.onEdit(item), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
+            /* @__PURE__ */ a3(
+              IconButton,
+              {
+                label: item.archived ? t3("closet.unarchive") : t3("closet.archive"),
+                onClick: () => props.onArchive(item),
+                children: item.archived ? /* @__PURE__ */ a3(UnarchiveIcon, {}) : /* @__PURE__ */ a3(ArchiveIcon, {})
+              }
+            ),
+            isOwn && /* @__PURE__ */ a3(IconButton, { label: t3("closet.deleteItem"), onClick: () => props.onDelete(item), children: /* @__PURE__ */ a3(TrashIcon, {}) })
           ] }) })
         ] }, item.id);
       }) })
@@ -1210,6 +1322,7 @@
     "src/client/views/closet/ItemTable.tsx"() {
       "use strict";
       init_format();
+      init_icons();
       init_i18n();
       init_jsxRuntime();
       openExternal = (url) => (event) => {
@@ -2506,30 +2619,29 @@
           }
         )
       ] }) }),
-      /* @__PURE__ */ a3("td", { children: weight(entry.lineWeightCg, ctx.format) }),
-      /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(LinePrice, { price: entry.price, quantity: entry.quantity, ctx }) }),
-      canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(
-        "button",
-        {
-          type: "button",
-          class: "trek-btn trek-btn--ghost",
-          "aria-label": `${t3("list.remove")}: ${entry.name}`,
-          onClick: () => onRemove(entry),
-          children: "\u2715"
-        }
-      ) })
+      /* @__PURE__ */ a3("td", { class: "num", children: weight(entry.lineWeightCg, ctx.format) }),
+      /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(LinePrice, { price: entry.price, quantity: entry.quantity, ctx }) }),
+      canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, onClick: () => onRemove(entry), children: /* @__PURE__ */ a3(CloseIcon, {}) }) })
     ] });
   }
   function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
     return /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
       /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: group.name ?? t3("list.uncategorized") }),
-      /* @__PURE__ */ a3("table", { class: "trek-table", style: "width:100%", children: [
+      /* @__PURE__ */ a3("table", { class: "trek-table gc-table", children: [
+        /* @__PURE__ */ a3("colgroup", { children: [
+          /* @__PURE__ */ a3("col", { class: "col-name" }),
+          /* @__PURE__ */ a3("col", { class: "col-qty" }),
+          /* @__PURE__ */ a3("col", { class: "col-worn" }),
+          /* @__PURE__ */ a3("col", { class: "col-weight" }),
+          /* @__PURE__ */ a3("col", { class: "col-price" }),
+          canEdit && /* @__PURE__ */ a3("col", { class: "col-remove" })
+        ] }),
         /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
           /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.name") }),
           /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.quantity") }),
           /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.worn") }),
-          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.weight") }),
-          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.price") }),
+          /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.weight") }),
+          /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.price") }),
           canEdit && /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.actions") })
         ] }) }),
         /* @__PURE__ */ a3("tbody", { children: group.entries.map((entry) => /* @__PURE__ */ a3(
@@ -2547,8 +2659,8 @@
         )) }),
         /* @__PURE__ */ a3("tfoot", { children: /* @__PURE__ */ a3("tr", { children: [
           /* @__PURE__ */ a3("td", { colSpan: 3 }),
-          /* @__PURE__ */ a3("td", { children: weight(group.weightCg, ctx.format) }),
-          /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
+          /* @__PURE__ */ a3("td", { class: "num", children: weight(group.weightCg, ctx.format) }),
+          /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
           canEdit && /* @__PURE__ */ a3("td", {})
         ] }) })
       ] })
@@ -2738,6 +2850,7 @@
       init_hooks();
       init_api();
       init_format();
+      init_icons();
       init_i18n();
       init_ImportDialog();
       init_jsxRuntime();

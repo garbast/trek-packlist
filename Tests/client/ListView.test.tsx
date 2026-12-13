@@ -68,6 +68,23 @@ const body = (op: string) => {
 };
 
 describe('ListView', () => {
+  it('gives every group table the same fixed column layout', async () => {
+    current = view({
+      groups: [
+        { name: 'Shelter', entries: [entry()], weightCg: 100000, price: mixed },
+        { name: 'Clothing', entries: [entry({ itemId: 'i2', name: 'Buff' })], weightCg: 100000, price: mixed },
+      ],
+    });
+    const { container } = render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Buff');
+    const layouts = [...container.querySelectorAll('table')].map((table) =>
+      [...table.querySelectorAll('colgroup > col')].map((col) => col.className).join(' '),
+    );
+    expect(layouts).toHaveLength(2);
+    expect(layouts[0]).not.toBe('');
+    expect(layouts[1]).toBe(layouts[0]);
+  });
+
   it('renders per-currency totals when converted is null', async () => {
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');

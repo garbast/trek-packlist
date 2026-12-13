@@ -3,6 +3,7 @@ import type { Nav } from '../app';
 import { call } from '../api';
 import type { TrekContext } from '../context';
 import { money, weight } from '../format';
+import { CloseIcon, IconButton } from '../icons';
 import { t } from '../i18n';
 import type { ListUsage } from '../../server/lists/listService';
 import type { CategoryGroup, EntryView, ListView as ListViewModel, PriceTotals } from '../../shared/types';
@@ -137,20 +138,15 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
           </button>
         </div>
       </td>
-      <td>{weight(entry.lineWeightCg, ctx.format)}</td>
-      <td>
+      <td class="num">{weight(entry.lineWeightCg, ctx.format)}</td>
+      <td class="num">
         <LinePrice price={entry.price} quantity={entry.quantity} ctx={ctx} />
       </td>
       {canEdit && (
         <td>
-          <button
-            type="button"
-            class="trek-btn trek-btn--ghost"
-            aria-label={`${t('list.remove')}: ${entry.name}`}
-            onClick={() => onRemove(entry)}
-          >
-            ✕
-          </button>
+          <IconButton label={`${t('list.remove')}: ${entry.name}`} onClick={() => onRemove(entry)}>
+            <CloseIcon />
+          </IconButton>
         </td>
       )}
     </tr>
@@ -161,14 +157,23 @@ function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowP
   return (
     <section class="trek-stack">
       <h2 class="trek-subtitle">{group.name ?? t('list.uncategorized')}</h2>
-      <table class="trek-table" style="width:100%">
+      <table class="trek-table gc-table">
+        {/* Same columns in every group, so they line up from group to group. */}
+        <colgroup>
+          <col class="col-name" />
+          <col class="col-qty" />
+          <col class="col-worn" />
+          <col class="col-weight" />
+          <col class="col-price" />
+          {canEdit && <col class="col-remove" />}
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">{t('list.col.name')}</th>
             <th scope="col">{t('list.col.quantity')}</th>
             <th scope="col">{t('list.col.worn')}</th>
-            <th scope="col">{t('list.col.weight')}</th>
-            <th scope="col">{t('list.col.price')}</th>
+            <th scope="col" class="num">{t('list.col.weight')}</th>
+            <th scope="col" class="num">{t('list.col.price')}</th>
             {canEdit && <th scope="col">{t('list.col.actions')}</th>}
           </tr>
         </thead>
@@ -189,8 +194,8 @@ function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowP
         <tfoot>
           <tr>
             <td colSpan={3} />
-            <td>{weight(group.weightCg, ctx.format)}</td>
-            <td>
+            <td class="num">{weight(group.weightCg, ctx.format)}</td>
+            <td class="num">
               <Totals totals={group.price} ctx={ctx} />
             </td>
             {canEdit && <td />}
