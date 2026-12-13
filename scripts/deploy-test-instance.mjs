@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readEnvFile } from './env-file.mjs';
 
 const ORDER = [
   ['core', 'trek-packlist'],
@@ -24,15 +25,6 @@ export function formatStep(step, config) {
   return `→ ${step}${keys}`;
 }
 
-function readEnv(file) {
-  return Object.fromEntries(
-    readFileSync(file, 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => {
-      const i = l.indexOf('=');
-      return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
-    }),
-  );
-}
-
 function pack(repo, outDir) {
   execFileSync('npm', ['run', '-s', 'build'], { cwd: repo, stdio: 'inherit' });
   const out = join(outDir, `${repo.split('/').pop()}.zip`);
@@ -49,7 +41,7 @@ async function main() {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const base = opt('--base', 'https://trek.localhost');
   const repos = { core: root, trip: resolve(opt('--trip-repo', join(root, '..', 'TREK-packlist-trip'))) };
-  const env = readEnv(join(root, 'dev/test-instance/.env'));
+  const env = readEnvFile(join(root, 'dev/test-instance/.env'));
   if (!env.ADMIN_PASSWORD || !env.BRIDGE_SECRET) throw new Error('dev/test-instance/.env lacks ADMIN_PASSWORD or BRIDGE_SECRET — run npm run test-instance:setup');
 
   const login = await fetch(`${base}/api/auth/login`, {

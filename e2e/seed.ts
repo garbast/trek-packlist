@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { readEnvFile } from '../scripts/env-file.mjs';
 import { request as apiRequest, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 
 export const BASE = process.env.TREK_BASE ?? 'https://trek.localhost';
@@ -16,11 +17,7 @@ export const ANNA = {
 export const TRIP_TITLE = 'Alps 2027';
 
 export function env(): Record<string, string> {
-  const raw = readFileSync(join(__dirname, '../dev/test-instance/.env'), 'utf8');
-  return Object.fromEntries(raw.split('\n').filter((l) => l.includes('=')).map((l) => {
-    const i = l.indexOf('=');
-    return [l.slice(0, i), l.slice(i + 1)];
-  }));
+  return readEnvFile(join(__dirname, '../dev/test-instance/.env'));
 }
 
 const headers = { origin: BASE };

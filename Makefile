@@ -22,7 +22,7 @@ COMPOSE   := docker compose -f $(TI)/compose.yaml
 CA         = $(shell mkcert -CAROOT)/rootCA.pem
 # Values from .env, read when a recipe runs (after setup created the file). Passed to
 # docker compose and vitest through the environment, never on a command line.
-env_value  = $(shell grep -m1 '^$(1)=' $(TI)/.env 2>/dev/null | cut -d= -f2-)
+env_value  = $(shell grep -m1 '^$(1)=' $(TI)/.env 2>/dev/null | cut -d= -f2- | sed -E "s/^(['\"])(.*)\1$$/\2/")
 export TREK_DB_URL = $(if $(filter postgres,$(ENGINE)),postgres://trek:$(call env_value,POSTGRES_PASSWORD)@db:5432/trek?sslmode=disable)
 TEST_PG_URL = postgres://postgres:$(call env_value,POSTGRES_ADMIN_PASSWORD)@127.0.0.1:55432/packlist
 
