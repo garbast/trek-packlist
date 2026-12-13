@@ -133,14 +133,14 @@ test('shares the list with anna by code', async () => {
   await app.getByRole('button', { name: 'Shares' }).click();
   await pickByLabel(app.getByLabel('Resource to share'), LIST);
   await app.getByRole('button', { name: 'Create code' }).click();
-  shareCode = await app.getByLabel('Share code').inputValue();
+  shareCode = await app.getByLabel('Share code', { exact: true }).inputValue();
   expect(shareCode).toMatch(/^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$/);
 
   page = await as('anna');
   await open(page, '/plugins/trek-packlist');
   app = pluginFrame(page);
   await app.getByRole('button', { name: 'Redeem code' }).click();
-  await app.getByLabel('Share code').fill(shareCode.toLowerCase().replace(/-/g, ' '));
+  await app.getByLabel('Share code', { exact: true }).fill(shareCode.toLowerCase().replace(/-/g, ' '));
   await app.getByRole('button', { name: 'Redeem', exact: true }).click();
   await expect(app.getByText(LIST).first()).toBeVisible();
 });
