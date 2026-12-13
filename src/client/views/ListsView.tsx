@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { call } from '../api';
 import { t } from '../i18n';
 import type { ListSummary } from '../../server/lists/listService';
+import { Card } from './Card';
 
 interface Props {
   onOpen(listId: string): void;
@@ -22,8 +23,7 @@ function Section({
   onDuplicate(id: string): void;
 }) {
   return (
-    <section class="trek-stack">
-      <h2 class="trek-subtitle">{title}</h2>
+    <Card title={title}>
       {lists.length === 0 ? (
         <p class="trek-muted">{t('lists.none')}</p>
       ) : (
@@ -45,7 +45,7 @@ function Section({
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 

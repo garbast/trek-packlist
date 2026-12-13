@@ -29,6 +29,9 @@
     .gc-table col.col-remove { width: 6em; }
     /* Same inline padding as the table cells, so the heading lines up with the columns. */
     .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
+    /* The rest of a card's content takes the same inset, so everything in a card starts
+       at the edge of the table cell text. */
+    .gc-card > :not(.gc-table-wrap):not(.gc-group-title) { padding-inline: 8px !important; }
     .gc-count-btn { padding: 2px 8px; min-width: 2em; }
     .gc-popover {
       z-index: 10; padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;

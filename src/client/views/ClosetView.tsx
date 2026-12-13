@@ -8,6 +8,7 @@ import { CategoryManager } from './closet/CategoryManager';
 import { ItemTable } from './closet/ItemTable';
 import { ImportDialog } from './ImportDialog';
 import { ItemForm } from './ItemForm';
+import { Card } from './Card';
 
 /** Items per category card; each card pages on its own. */
 const PAGE_SIZE = 50;
@@ -202,7 +203,9 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
       <div class="trek-stack">
         <h1 class="trek-title">{t('view.sharedClosets')}</h1>
         {error && <p class="trek-error" role="alert">{error}</p>}
-        {closets ? <SharedClosets closets={closets} onOpen={onOpen} /> : <p class="trek-muted">{t('common.loading')}</p>}
+        <Card title={t('view.sharedClosets')} showTitle={false}>
+          {closets ? <SharedClosets closets={closets} onOpen={onOpen} /> : <p class="trek-muted">{t('common.loading')}</p>}
+        </Card>
       </div>
     );
   }

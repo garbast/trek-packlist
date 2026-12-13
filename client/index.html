@@ -29,6 +29,9 @@
     .gc-table col.col-remove { width: 6em; }
     /* Same inline padding as the table cells, so the heading lines up with the columns. */
     .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
+    /* The rest of a card's content takes the same inset, so everything in a card starts
+       at the edge of the table cell text. */
+    .gc-card > :not(.gc-table-wrap):not(.gc-group-title) { padding-inline: 8px !important; }
     .gc-count-btn { padding: 2px 8px; min-width: 2em; }
     .gc-popover {
       z-index: 10; padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
@@ -1265,6 +1268,24 @@
     }
   });
 
+  // src/client/views/Card.tsx
+  function Card({
+    title,
+    showTitle = true,
+    children
+  }) {
+    return /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack gc-card", style: "padding:12px", "aria-label": title, children: [
+      showTitle && /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-group-title", children: title }),
+      children
+    ] });
+  }
+  var init_Card = __esm({
+    "src/client/views/Card.tsx"() {
+      "use strict";
+      init_jsxRuntime();
+    }
+  });
+
   // src/client/views/closet/ItemTable.tsx
   function ItemTable(props) {
     const { groups, categories, pageSize, onPage } = props;
@@ -1274,8 +1295,7 @@
       const name = group.categoryId && categoryName.get(group.categoryId) || t3("closet.uncategorized");
       const from = group.offset + 1;
       const to = Math.min(group.offset + pageSize, group.total);
-      return /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack", style: "padding:12px", "aria-label": name, children: [
-        /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-group-title", children: name }),
+      return /* @__PURE__ */ a3(Card, { title: name, children: [
         /* @__PURE__ */ a3(CategoryTable, { ...props, items: group.items }),
         group.total > pageSize && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
           /* @__PURE__ */ a3(
@@ -1409,6 +1429,7 @@
       init_icons();
       init_i18n();
       init_hooks();
+      init_Card();
       init_jsxRuntime();
       openExternal = (url) => (event) => {
         event.preventDefault();
@@ -2371,7 +2392,7 @@
       return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
         /* @__PURE__ */ a3("h1", { class: "trek-title", children: t3("view.sharedClosets") }),
         error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
-        closets ? /* @__PURE__ */ a3(SharedClosets, { closets, onOpen }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") })
+        /* @__PURE__ */ a3(Card, { title: t3("view.sharedClosets"), showTitle: false, children: closets ? /* @__PURE__ */ a3(SharedClosets, { closets, onOpen }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") }) })
       ] });
     }
     if (unavailable) return /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("closet.unavailable") });
@@ -2502,6 +2523,7 @@
       init_ItemTable();
       init_ImportDialog();
       init_ItemForm();
+      init_Card();
       init_jsxRuntime();
       PAGE_SIZE = 50;
       SEARCH_DEBOUNCE_MS = 250;
@@ -2521,21 +2543,18 @@
     onOpen,
     onDuplicate
   }) {
-    return /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
-      /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: title }),
-      lists.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("lists.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: lists.map((l3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
-        /* @__PURE__ */ a3("span", { style: "flex:1", children: [
-          l3.name,
-          !l3.isOwn && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
-            " ",
-            t3("lists.ownedBy", { name: l3.ownerName })
-          ] })
-        ] }),
-        /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("lists.entryCount", { count: l3.entryCount }) }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => onOpen(l3.id), children: t3("common.open") }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => onDuplicate(l3.id), children: t3("lists.duplicate") })
-      ] }, l3.id)) })
-    ] });
+    return /* @__PURE__ */ a3(Card, { title, children: lists.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("lists.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: lists.map((l3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
+      /* @__PURE__ */ a3("span", { style: "flex:1", children: [
+        l3.name,
+        !l3.isOwn && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
+          " ",
+          t3("lists.ownedBy", { name: l3.ownerName })
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("lists.entryCount", { count: l3.entryCount }) }),
+      /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => onOpen(l3.id), children: t3("common.open") }),
+      /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => onDuplicate(l3.id), children: t3("lists.duplicate") })
+    ] }, l3.id)) }) });
   }
   function ListsView({ onOpen }) {
     const [lists, setLists] = s2(null);
@@ -2612,6 +2631,7 @@
       init_hooks();
       init_api();
       init_i18n();
+      init_Card();
       init_jsxRuntime();
       errorMessage2 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
     }
@@ -2712,46 +2732,43 @@
     ] });
   }
   function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
-    return /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack", style: "padding:12px", "aria-label": group.name ?? t3("list.uncategorized"), children: [
-      /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-group-title", children: group.name ?? t3("list.uncategorized") }),
-      /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
-        /* @__PURE__ */ a3("colgroup", { children: [
-          /* @__PURE__ */ a3("col", { class: "col-name" }),
-          /* @__PURE__ */ a3("col", { class: "col-qty" }),
-          /* @__PURE__ */ a3("col", { class: "col-worn" }),
-          /* @__PURE__ */ a3("col", { class: "col-weight" }),
-          /* @__PURE__ */ a3("col", { class: "col-price" }),
-          canEdit && /* @__PURE__ */ a3("col", { class: "col-remove" })
-        ] }),
-        /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
-          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.name") }),
-          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.quantity") }),
-          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.worn") }),
-          /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.weight") }),
-          /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.price") }),
-          canEdit && /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.actions") })
-        ] }) }),
-        /* @__PURE__ */ a3("tbody", { children: group.entries.map((entry) => /* @__PURE__ */ a3(
-          EntryRow,
-          {
-            entry,
-            ctx,
-            canEdit,
-            busy,
-            rev,
-            onUpdate,
-            onRemove
-          },
-          entry.itemId
-        )) }),
-        /* @__PURE__ */ a3("tfoot", { children: /* @__PURE__ */ a3("tr", { children: [
-          /* @__PURE__ */ a3("td", { colSpan: 3 }),
-          /* @__PURE__ */ a3("td", { class: "num", children: weight(group.weightCg, ctx.format) }),
-          /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
-          canEdit && /* @__PURE__ */ a3("td", {})
-        ] }) })
+    return /* @__PURE__ */ a3(Card, { title: group.name ?? t3("list.uncategorized"), children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
+      /* @__PURE__ */ a3("colgroup", { children: [
+        /* @__PURE__ */ a3("col", { class: "col-name" }),
+        /* @__PURE__ */ a3("col", { class: "col-qty" }),
+        /* @__PURE__ */ a3("col", { class: "col-worn" }),
+        /* @__PURE__ */ a3("col", { class: "col-weight" }),
+        /* @__PURE__ */ a3("col", { class: "col-price" }),
+        canEdit && /* @__PURE__ */ a3("col", { class: "col-remove" })
+      ] }),
+      /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+        /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.name") }),
+        /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.quantity") }),
+        /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.worn") }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.weight") }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.price") }),
+        canEdit && /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.actions") })
+      ] }) }),
+      /* @__PURE__ */ a3("tbody", { children: group.entries.map((entry) => /* @__PURE__ */ a3(
+        EntryRow,
+        {
+          entry,
+          ctx,
+          canEdit,
+          busy,
+          rev,
+          onUpdate,
+          onRemove
+        },
+        entry.itemId
+      )) }),
+      /* @__PURE__ */ a3("tfoot", { children: /* @__PURE__ */ a3("tr", { children: [
+        /* @__PURE__ */ a3("td", { colSpan: 3 }),
+        /* @__PURE__ */ a3("td", { class: "num", children: weight(group.weightCg, ctx.format) }),
+        /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
+        canEdit && /* @__PURE__ */ a3("td", {})
       ] }) })
-    ] });
+    ] }) }) });
   }
   function ListView({ ctx, listId, go }) {
     const [view, setView] = s2(null);
@@ -2940,6 +2957,7 @@
       init_icons();
       init_i18n();
       init_ImportDialog();
+      init_Card();
       init_jsxRuntime();
       MAX_QUANTITY2 = 1e3;
       MAX_DESCRIPTION3 = 2e3;
@@ -2972,7 +2990,7 @@
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
       /* @__PURE__ */ a3("h1", { class: "trek-title", children: t3("redeem.title") }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
-      /* @__PURE__ */ a3(
+      /* @__PURE__ */ a3(Card, { title: t3("redeem.title"), showTitle: false, children: /* @__PURE__ */ a3(
         "form",
         {
           class: "trek-cluster",
@@ -2996,7 +3014,7 @@
             /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: busy || !code.trim(), children: t3("redeem.submit") })
           ]
         }
-      )
+      ) })
     ] });
   }
   var init_RedeemView = __esm({
@@ -3005,6 +3023,7 @@
       init_hooks();
       init_api();
       init_i18n();
+      init_Card();
       init_jsxRuntime();
     }
   });
@@ -3113,83 +3132,79 @@
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
       /* @__PURE__ */ a3("h1", { class: "trek-title", children: t3("view.shares") }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
-      resources.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.noResources") }) : /* @__PURE__ */ a3(
-        "form",
-        {
-          class: "trek-cluster",
-          onSubmit: (e3) => {
-            e3.preventDefault();
-            void create();
-          },
-          children: [
+      /* @__PURE__ */ a3(Card, { title: t3("shares.create"), showTitle: false, children: [
+        resources.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.noResources") }) : /* @__PURE__ */ a3(
+          "form",
+          {
+            class: "trek-cluster",
+            onSubmit: (e3) => {
+              e3.preventDefault();
+              void create();
+            },
+            children: [
+              /* @__PURE__ */ a3(
+                "select",
+                {
+                  class: "trek-input",
+                  "aria-label": t3("shares.pick"),
+                  value: selected,
+                  disabled: busy,
+                  onChange: (e3) => {
+                    setSelected(e3.currentTarget.value);
+                    setCopyState("idle");
+                  },
+                  children: resources.map((r3) => /* @__PURE__ */ a3("option", { value: r3.key, children: r3.label }, r3.key))
+                }
+              ),
+              /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: busy || !selected, children: t3("shares.create") })
+            ]
+          }
+        ),
+        created && /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
+          /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
             /* @__PURE__ */ a3(
-              "select",
+              "input",
               {
+                ref: codeInput,
                 class: "trek-input",
-                "aria-label": t3("shares.pick"),
-                value: selected,
-                disabled: busy,
-                onChange: (e3) => {
-                  setSelected(e3.currentTarget.value);
-                  setCopyState("idle");
-                },
-                children: resources.map((r3) => /* @__PURE__ */ a3("option", { value: r3.key, children: r3.label }, r3.key))
+                style: "font-family:monospace;letter-spacing:0.05em",
+                "aria-label": t3("shares.code"),
+                readOnly: true,
+                value: created.code,
+                onFocus: (e3) => e3.currentTarget.select()
               }
             ),
-            /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: busy || !selected, children: t3("shares.create") })
-          ]
-        }
-      ),
-      created && /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
-        /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-          /* @__PURE__ */ a3(
-            "input",
-            {
-              ref: codeInput,
-              class: "trek-input",
-              style: "font-family:monospace;letter-spacing:0.05em",
-              "aria-label": t3("shares.code"),
-              readOnly: true,
-              value: created.code,
-              onFocus: (e3) => e3.currentTarget.select()
-            }
-          ),
-          /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => void copy(), children: t3("shares.copy") })
-        ] }),
-        /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.expires", { date: expiry }) }),
-        copyState === "copied" && /* @__PURE__ */ a3("p", { role: "status", children: t3("shares.copied") }),
-        copyState === "manual" && /* @__PURE__ */ a3("p", { role: "status", children: t3("shares.copyManually") })
+            /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => void copy(), children: t3("shares.copy") })
+          ] }),
+          /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.expires", { date: expiry }) }),
+          copyState === "copied" && /* @__PURE__ */ a3("p", { role: "status", children: t3("shares.copied") }),
+          copyState === "manual" && /* @__PURE__ */ a3("p", { role: "status", children: t3("shares.copyManually") })
+        ] })
       ] }),
       shares ? /* @__PURE__ */ a3($, { children: [
-        /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
-          /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: t3("shares.outgoing") }),
-          shares.outgoing.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: shares.outgoing.map((g3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
-            /* @__PURE__ */ a3("span", { style: "flex:1", children: [
-              g3.resourceType === "closet" ? t3("shares.myCloset") : g3.resourceName,
-              /* @__PURE__ */ a3("span", { class: "trek-muted", children: " \u2192 " }),
-              /* @__PURE__ */ a3("span", { children: g3.granteeName })
-            ] }),
-            /* @__PURE__ */ a3(
-              "button",
-              {
-                type: "button",
-                class: "trek-btn trek-btn--ghost",
-                "aria-label": `${t3("shares.revoke")}: ${g3.granteeName}`,
-                disabled: busy,
-                onClick: () => void revoke(g3.grantId, g3.granteeName),
-                children: t3("shares.revoke")
-              }
-            )
-          ] }, g3.grantId)) })
-        ] }),
-        /* @__PURE__ */ a3("section", { class: "trek-stack", children: [
-          /* @__PURE__ */ a3("h2", { class: "trek-subtitle", children: t3("shares.incoming") }),
-          shares.incoming.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: shares.incoming.map((s3) => /* @__PURE__ */ a3("li", { children: s3.resourceType === "closet" ? t3("shares.closetOf", { name: s3.ownerName }) : /* @__PURE__ */ a3($, { children: [
-            s3.resourceName,
-            " ",
-            /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("shares.from", { name: s3.ownerName }) })
-          ] }) }, `${s3.resourceType}:${s3.resourceId}`)) })
-        ] })
+        /* @__PURE__ */ a3(Card, { title: t3("shares.outgoing"), children: shares.outgoing.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: shares.outgoing.map((g3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
+          /* @__PURE__ */ a3("span", { style: "flex:1", children: [
+            g3.resourceType === "closet" ? t3("shares.myCloset") : g3.resourceName,
+            /* @__PURE__ */ a3("span", { class: "trek-muted", children: " \u2192 " }),
+            /* @__PURE__ */ a3("span", { children: g3.granteeName })
+          ] }),
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "trek-btn trek-btn--ghost",
+              "aria-label": `${t3("shares.revoke")}: ${g3.granteeName}`,
+              disabled: busy,
+              onClick: () => void revoke(g3.grantId, g3.granteeName),
+              children: t3("shares.revoke")
+            }
+          )
+        ] }, g3.grantId)) }) }),
+        /* @__PURE__ */ a3(Card, { title: t3("shares.incoming"), children: shares.incoming.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.none") }) : /* @__PURE__ */ a3("ul", { class: "trek-stack", style: "list-style:none;margin:0;padding:0", children: shares.incoming.map((s3) => /* @__PURE__ */ a3("li", { children: s3.resourceType === "closet" ? t3("shares.closetOf", { name: s3.ownerName }) : /* @__PURE__ */ a3($, { children: [
+          s3.resourceName,
+          " ",
+          /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("shares.from", { name: s3.ownerName }) })
+        ] }) }, `${s3.resourceType}:${s3.resourceId}`)) }) })
       ] }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") })
     ] });
   }
@@ -3200,6 +3215,7 @@
       init_hooks();
       init_api();
       init_i18n();
+      init_Card();
       init_jsxRuntime();
       errorMessage4 = (err) => err.code === "forbidden" ? t3("shares.forbidden") : err.message;
     }

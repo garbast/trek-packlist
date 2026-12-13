@@ -8,6 +8,7 @@ import { t } from '../i18n';
 import type { ListUsage } from '../../server/lists/listService';
 import type { CategoryGroup, EntryView, ListView as ListViewModel, PriceTotals } from '../../shared/types';
 import { ImportDialog } from './ImportDialog';
+import { Card } from './Card';
 
 const MAX_QUANTITY = 1000;
 const MAX_DESCRIPTION = 2000;
@@ -155,8 +156,7 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
 
 function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowProps, 'entry'> & { group: CategoryGroup }) {
   return (
-    <section class="trek-glass trek-stack" style="padding:12px" aria-label={group.name ?? t('list.uncategorized')}>
-      <h3 class="trek-subtitle gc-group-title">{group.name ?? t('list.uncategorized')}</h3>
+    <Card title={group.name ?? t('list.uncategorized')}>
       <div class="gc-table-wrap">
         <table class="trek-table gc-table gc-table--list">
           {/* Same columns in every group, so they line up from group to group. */}
@@ -204,7 +204,7 @@ function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowP
           </tfoot>
         </table>
       </div>
-    </section>
+    </Card>
   );
 }
 

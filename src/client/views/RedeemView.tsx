@@ -2,6 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { Nav } from '../app';
 import { call } from '../api';
 import { t } from '../i18n';
+import { Card } from './Card';
 
 interface Props {
   go(next: Nav): void;
@@ -39,26 +40,28 @@ export function RedeemView({ go }: Props) {
           {error}
         </p>
       )}
-      <form
-        class="trek-cluster"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <input
-          class="trek-input"
-          style="font-family:monospace"
-          aria-label={t('redeem.code')}
-          autocomplete="off"
-          maxLength={100}
-          value={code}
-          onInput={(e) => setCode(e.currentTarget.value)}
-        />
-        <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !code.trim()}>
-          {t('redeem.submit')}
-        </button>
-      </form>
+      <Card title={t('redeem.title')} showTitle={false}>
+        <form
+          class="trek-cluster"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <input
+            class="trek-input"
+            style="font-family:monospace"
+            aria-label={t('redeem.code')}
+            autocomplete="off"
+            maxLength={100}
+            value={code}
+            onInput={(e) => setCode(e.currentTarget.value)}
+          />
+          <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !code.trim()}>
+            {t('redeem.submit')}
+          </button>
+        </form>
+      </Card>
     </div>
   );
 }

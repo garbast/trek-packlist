@@ -3,6 +3,7 @@ import { ArchiveIcon, IconButton, PencilIcon, TrashIcon, UnarchiveIcon } from '.
 import { t } from '../../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import type { CategoryDto, ClosetGroup, ItemDto } from '../../../server/closet/closetService';
+import { Card } from '../Card';
 
 interface Props {
   groups: ClosetGroup[];
@@ -40,8 +41,7 @@ export function ItemTable(props: Props) {
         const from = group.offset + 1;
         const to = Math.min(group.offset + pageSize, group.total);
         return (
-          <section key={group.categoryId ?? ''} class="trek-glass trek-stack" style="padding:12px" aria-label={name}>
-            <h3 class="trek-subtitle gc-group-title">{name}</h3>
+          <Card key={group.categoryId ?? ''} title={name}>
             <CategoryTable {...props} items={group.items} />
             {group.total > pageSize && (
               <div class="trek-cluster">
@@ -64,7 +64,7 @@ export function ItemTable(props: Props) {
                 </button>
               </div>
             )}
-          </section>
+          </Card>
         );
       })}
     </>

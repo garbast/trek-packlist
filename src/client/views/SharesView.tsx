@@ -4,6 +4,7 @@ import type { TrekContext } from '../context';
 import { t } from '../i18n';
 import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
+import { Card } from './Card';
 
 type ResourceType = 'list' | 'closet';
 
@@ -147,62 +148,63 @@ export function SharesView({ ctx, initialId }: Props) {
           {error}
         </p>
       )}
-      {resources.length === 0 ? (
-        <p class="trek-muted">{t('shares.noResources')}</p>
-      ) : (
-        <form
-          class="trek-cluster"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void create();
-          }}
-        >
-          <select
-            class="trek-input"
-            aria-label={t('shares.pick')}
-            value={selected}
-            disabled={busy}
-            onChange={(e) => {
-              setSelected(e.currentTarget.value);
-              setCopyState('idle');
+      <Card title={t('shares.create')} showTitle={false}>
+        {resources.length === 0 ? (
+          <p class="trek-muted">{t('shares.noResources')}</p>
+        ) : (
+          <form
+            class="trek-cluster"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void create();
             }}
           >
-            {resources.map((r) => (
-              <option key={r.key} value={r.key}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-          <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !selected}>
-            {t('shares.create')}
-          </button>
-        </form>
-      )}
-      {created && (
-        <div class="trek-stack">
-          <div class="trek-cluster">
-            <input
-              ref={codeInput}
+            <select
               class="trek-input"
-              style="font-family:monospace;letter-spacing:0.05em"
-              aria-label={t('shares.code')}
-              readOnly
-              value={created.code}
-              onFocus={(e) => e.currentTarget.select()}
-            />
-            <button type="button" class="trek-btn trek-btn--secondary" onClick={() => void copy()}>
-              {t('shares.copy')}
+              aria-label={t('shares.pick')}
+              value={selected}
+              disabled={busy}
+              onChange={(e) => {
+                setSelected(e.currentTarget.value);
+                setCopyState('idle');
+              }}
+            >
+              {resources.map((r) => (
+                <option key={r.key} value={r.key}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !selected}>
+              {t('shares.create')}
             </button>
+          </form>
+        )}
+        {created && (
+          <div class="trek-stack">
+            <div class="trek-cluster">
+              <input
+                ref={codeInput}
+                class="trek-input"
+                style="font-family:monospace;letter-spacing:0.05em"
+                aria-label={t('shares.code')}
+                readOnly
+                value={created.code}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <button type="button" class="trek-btn trek-btn--secondary" onClick={() => void copy()}>
+                {t('shares.copy')}
+              </button>
+            </div>
+            <p class="trek-muted">{t('shares.expires', { date: expiry })}</p>
+            {copyState === 'copied' && <p role="status">{t('shares.copied')}</p>}
+            {copyState === 'manual' && <p role="status">{t('shares.copyManually')}</p>}
           </div>
-          <p class="trek-muted">{t('shares.expires', { date: expiry })}</p>
-          {copyState === 'copied' && <p role="status">{t('shares.copied')}</p>}
-          {copyState === 'manual' && <p role="status">{t('shares.copyManually')}</p>}
-        </div>
-      )}
+        )}
+      </Card>
       {shares ? (
         <>
-          <section class="trek-stack">
-            <h2 class="trek-subtitle">{t('shares.outgoing')}</h2>
+          <Card title={t('shares.outgoing')}>
             {shares.outgoing.length === 0 ? (
               <p class="trek-muted">{t('shares.none')}</p>
             ) : (
@@ -227,9 +229,8 @@ export function SharesView({ ctx, initialId }: Props) {
                 ))}
               </ul>
             )}
-          </section>
-          <section class="trek-stack">
-            <h2 class="trek-subtitle">{t('shares.incoming')}</h2>
+          </Card>
+          <Card title={t('shares.incoming')}>
             {shares.incoming.length === 0 ? (
               <p class="trek-muted">{t('shares.none')}</p>
             ) : (
@@ -247,7 +248,7 @@ export function SharesView({ ctx, initialId }: Props) {
                 ))}
               </ul>
             )}
-          </section>
+          </Card>
         </>
       ) : (
         <p class="trek-muted">{t('common.loading')}</p>
