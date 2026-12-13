@@ -399,7 +399,7 @@ export function ListView({ ctx, listId, go }: Props) {
         />
       ))}
 
-      <footer class="trek-glass" style="padding:12px" data-testid="list-totals">
+      <footer class="trek-glass gc-totals" style="padding:12px" data-testid="list-totals">
         <div class="gc-table-wrap">
           <table class="trek-table gc-table gc-table--list">
             <ListColumns canEdit={canEdit} />

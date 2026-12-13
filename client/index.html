@@ -19,6 +19,8 @@
     /* Item rows in closet and list cards: at least 40px high with 4px above and below
        (heights act as minimums in tables). */
     .gc-card .gc-table tbody td { height: 40px; padding-block: 4px; }
+    /* Totals rows: same 40px rhythm as the item rows, through line height instead of a fixed row height. */
+    .gc-totals .gc-table td { line-height: 32px; padding-block: 4px; }
     .gc-table col.col-target { width: 7.5em; }
     .gc-qty-input { width: 3.5em; min-width: 0; padding-left: 4px; padding-right: 2px; }
     /* Name and product share what the fixed columns leave, 30:70 (Chrome and Firefox
@@ -3039,7 +3041,7 @@
         },
         group.name ?? ""
       )),
-      /* @__PURE__ */ a3("footer", { class: "trek-glass", style: "padding:12px", "data-testid": "list-totals", children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
+      /* @__PURE__ */ a3("footer", { class: "trek-glass gc-totals", style: "padding:12px", "data-testid": "list-totals", children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
         /* @__PURE__ */ a3(ListColumns, { canEdit }),
         /* @__PURE__ */ a3("tbody", { children: [
           /* @__PURE__ */ a3(TotalsRow, { label: t3("list.total"), weightText: weight(totals.weightCg, ctx.format), canEdit }),
