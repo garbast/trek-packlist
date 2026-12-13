@@ -1,5 +1,4 @@
 .env
-certs/
 data/
 pgdata/
 uploads/

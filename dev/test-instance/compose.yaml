@@ -1,26 +1,9 @@
 # Local TREK 5.3.0 for end-to-end tests of the Gear Closet plugins.
-# https://trek.localhost via Traefik and a mkcert certificate. Run setup.sh first.
+# https://trek.localhost through the shared local router (dev/local-router), which
+# `make up` installs and starts. Run from the repository root with make.
 name: trek-packlist-test
 
 services:
-  traefik:
-    image: traefik:v3.3
-    command:
-      - --entrypoints.web.address=:80
-      - --entrypoints.web.http.redirections.entrypoint.to=websecure
-      - --entrypoints.web.http.redirections.entrypoint.scheme=https
-      - --entrypoints.websecure.address=:443
-      - --providers.file.filename=/etc/traefik/dynamic.yaml
-      - --log.level=WARN
-    ports:
-      - "127.0.0.1:80:80"
-      - "127.0.0.1:443:443"
-    volumes:
-      - ./traefik/dynamic.yaml:/etc/traefik/dynamic.yaml:ro
-      - ./certs:/certs:ro
-    depends_on:
-      - trek
-
   trek:
     image: mauriceboe/trek:5.3.0
     read_only: true
@@ -35,6 +18,13 @@ services:
       - KILL
     tmpfs:
       - /tmp:noexec,nosuid,size=128m
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      # Router names are global across all projects on the shared router.
+      - traefik.http.routers.trek-packlist-test.rule=Host(`trek.localhost`)
+      - traefik.http.routers.trek-packlist-test.entrypoints=websecure
+      - traefik.http.services.trek-packlist-test.loadbalancer.server.port=3000
     env_file: .env
     environment:
       - NODE_ENV=production
@@ -48,3 +38,10 @@ services:
     volumes:
       - ./data:/app/data
       - ./uploads:/app/uploads
+    networks:
+      - default
+      - traefik
+
+networks:
+  traefik:
+    external: true

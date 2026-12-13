@@ -1,6 +1,7 @@
 # Local TREK test instance
 
-TREK 5.3.0 behind Traefik at **https://trek.localhost**, with a mkcert certificate.
+TREK 5.3.0 at **https://trek.localhost**, routed by the shared local router
+([`dev/local-router`](../local-router/README.md)) with a mkcert certificate.
 Used for end-to-end tests of `trek-packlist` and `trek-packlist-trip`.
 
 ## Make
@@ -8,25 +9,29 @@ Used for end-to-end tests of `trek-packlist` and `trek-packlist-trip`.
 From the repository root:
 
 ```bash
-make up        # from any state, also a fresh clone: npm ci in both repos, certificate/.env,
-               # containers, health check, build + deploy of both plugins
+make up        # from any state, also a fresh clone: npm ci in both repos, .env, shared
+               # router + certificate, containers, health check, build + deploy of both plugins
 make restart   # restart an instance that is set up; data and installed plugins are kept
-make           # lists all targets (deploy, e2e, screenshots, status, logs, down, reset)
+make down      # stop the instance; also the shared router if no other project uses it
+make           # lists all targets (deploy, e2e, screenshots, status, logs, stop, reset)
 ```
 
 The engine follows the existing state (`pgdata/` present → Postgres); start Postgres
 with `make reset && make up ENGINE=postgres`. `make deploy` logs in with
-`ADMIN_PASSWORD` from `.env`, so keep the admin password unchanged in the instance.
+`ADMIN_PASSWORD` from `.env`: when TREK asks for a new admin password on the first
+login, put the new one into `.env`.
+
+Requires `mkcert -install` once per machine (local CA in the trust stores); the router
+warns while the CA is not trusted.
 
 ## Start (npm scripts)
 
 ```bash
-npm run test-instance:setup   # certificate + .env with generated secrets (idempotent)
-npm run test-instance:up      # Traefik on 127.0.0.1:80/443, TREK behind it
+npm run test-instance:setup   # .env with generated secrets (idempotent)
+npm run test-instance:up      # shared router (local-router ensure), then TREK
 ```
 
-`setup` prints the admin login (`admin@trek.localhost`). If it warns that the mkcert
-CA is not trusted, run `mkcert -install` once and restart the browser.
+`setup` prints the admin login (`admin@trek.localhost`).
 
 ## PostgreSQL instead of SQLite
 
@@ -54,6 +59,7 @@ deletes them.
 ## Files
 
 - `compose.yaml` — Traefik + TREK; `compose.postgres.yaml` — overlay adding Postgres.
-- `traefik/dynamic.yaml` — router and TLS certificate.
+- Routing: labels on the `trek` service, network `traefik` (external, shared); the
+  certificate lives in the router's directory in the user profile, not here.
 - `reset.sh` (`npm run test-instance:reset`) — stops the instance and deletes its state.
-- Ignored: `.env`, `certs/`, `data/`, `uploads/`, `pgdata/`, `.sessions/`.
+- Ignored: `.env`, `data/`, `uploads/`, `pgdata/`, `.sessions/`.

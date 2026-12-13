@@ -1,31 +1,13 @@
 #!/usr/bin/env bash
-# Prepares the local test instance: mkcert certificate for trek.localhost and a
-# .env with generated secrets. Idempotent: existing files are kept.
+# Prepares the local test instance: a .env with generated secrets and the data
+# directories. Idempotent: existing files are kept. Routing and the certificate
+# come from the shared local router (dev/local-router), see the Makefile.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-for cmd in mkcert docker openssl; do
-  command -v "$cmd" >/dev/null || { echo "Missing required tool: $cmd" >&2; exit 1; }
-done
+command -v openssl >/dev/null || { echo "Missing required tool: openssl" >&2; exit 1; }
 
-caroot="$(mkcert -CAROOT)"
-if [ ! -f "$caroot/rootCA.pem" ]; then
-  echo "mkcert has no local CA yet. Run 'mkcert -install' once (asks for your password)," >&2
-  echo "then restart your browser and run this script again." >&2
-  exit 1
-fi
-
-mkdir -p certs data uploads
-if [ ! -f certs/trek.localhost.pem ]; then
-  mkcert -cert-file certs/trek.localhost.pem -key-file certs/trek.localhost-key.pem trek.localhost
-fi
-
-# mkcert warns on every run while its CA is not in the trust stores; surface that clearly.
-probe="$(mkcert -cert-file /dev/null -key-file /dev/null trek.localhost 2>&1 || true)"
-if [[ "$probe" == *"not installed"* ]]; then
-  echo "WARNING: the mkcert CA is not trusted yet. Run 'mkcert -install' once and restart the browser," >&2
-  echo "otherwise https://trek.localhost shows a certificate error. (curl: --cacert \"$caroot/rootCA.pem\")" >&2
-fi
+mkdir -p data uploads
 
 if [ ! -f .env ]; then
   umask 077
@@ -38,5 +20,4 @@ if [ ! -f .env ]; then
   } > .env
 fi
 
-echo "Ready. Start with: npm run test-instance:up"
 echo "Login: admin@trek.localhost / $(grep '^ADMIN_PASSWORD=' .env | cut -d= -f2)"
