@@ -256,7 +256,18 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     const own = await getCloset(owner, { closetId });
     expect(itemsOf(own)[0]?.inLists.map((l) => l.name)).toEqual(['Alpha', 'Hidden', 'Zeta']);
     const wife = await getCloset(as(WIFE), { closetId });
-    expect(itemsOf(wife)[0]?.inLists).toEqual([{ id: shared, name: 'Alpha' }]);
+    expect(itemsOf(wife)[0]?.inLists).toEqual([{ id: shared, name: 'Alpha', quantity: 1 }]);
+  });
+
+  it('inLists carries the entry quantity', async () => {
+    const { db, owner, closetId } = await setup();
+    const item = await saveItem(owner, { closetId, name: 'T-shirt', weight: grams(150) });
+    const list = await insertList(db, OWNER, 'Alps');
+    await db.run(
+      sql`INSERT INTO list_entries (list_id, item_id, quantity, worn_quantity, added_at) VALUES (${list}, ${item.id}, 3, 1, 1)`,
+    );
+    const own = await getCloset(owner, { closetId });
+    expect(itemsOf(own)[0]?.inLists).toEqual([{ id: list, name: 'Alps', quantity: 3 }]);
   });
 
   it('enforces price and weight boundaries in the service', async () => {

@@ -27,7 +27,8 @@ export interface ItemDto {
   description: string | null;
   archived: boolean;
   /** Lists containing the item that the viewer can edit. */
-  inLists: Array<{ id: string; name: string }>;
+  /** Lists the viewer can edit that hold this item, with the entry's quantity. */
+  inLists: Array<{ id: string; name: string; quantity: number }>;
 }
 
 export interface ClosetSummary {
@@ -123,17 +124,17 @@ const likePattern = (text: string): string => `%${text.replace(/[\\%_]/g, '\\$&'
 async function toItemDtos(oc: OpContext, rows: ItemRow[]): Promise<ItemDto[]> {
   if (rows.length === 0) return [];
   const { db, actor } = oc;
-  const entries = await db.all<{ item_id: string; list_id: string; list_name: string }>(
-    sql`SELECT e.item_id AS item_id, l.id AS list_id, l.name AS list_name
+  const entries = await db.all<{ item_id: string; list_id: string; list_name: string; quantity: number | string }>(
+    sql`SELECT e.item_id AS item_id, l.id AS list_id, l.name AS list_name, e.quantity AS quantity
         FROM list_entries e
         JOIN lists l ON l.id = e.list_id
         WHERE e.item_id IN ${sql.in(rows.map((r) => r.id))} AND ${listEditable(actor.userId)}
         ORDER BY l.name, l.id`,
   );
-  const byItem = new Map<string, Array<{ id: string; name: string }>>();
+  const byItem = new Map<string, ItemDto['inLists']>();
   for (const e of entries) {
     const list = byItem.get(e.item_id) ?? [];
-    list.push({ id: e.list_id, name: e.list_name });
+    list.push({ id: e.list_id, name: e.list_name, quantity: Number(e.quantity) });
     byItem.set(e.item_id, list);
   }
   return rows.map((r) => ({

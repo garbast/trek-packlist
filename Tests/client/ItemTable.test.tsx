@@ -55,6 +55,7 @@ const renderTable = (over: Partial<Parameters<typeof ItemTable>[0]> = {}) =>
       canAddToTarget={false}
       canRemoveFromTarget={false}
       onToggleTarget={vi.fn()}
+      onTargetQuantity={vi.fn()}
       onEdit={vi.fn()}
       onArchive={vi.fn()}
       onDelete={vi.fn()}
@@ -119,8 +120,8 @@ describe('ItemTable', () => {
 
   it('shows how many lists hold an item and names them only on click', () => {
     const lists = [
-      { id: 'l1', name: 'Alps' },
-      { id: 'l2', name: 'Coast' },
+      { id: 'l1', name: 'Alps', quantity: 1 },
+      { id: 'l2', name: 'Coast', quantity: 1 },
     ];
     renderTable({ groups: [group('k1', [item('a', 'Buff', 'k1', { inLists: lists }), item('d', 'Jacket', 'k1')])] });
     const count = screen.getByRole('button', { name: 'In 2 lists' });
@@ -146,7 +147,7 @@ describe('ItemTable', () => {
   });
 
   it('positions the lists popup at the window, so the scroll container cannot clip it', () => {
-    renderTable({ groups: [group('k1', [item('a', 'Buff', 'k1', { inLists: [{ id: 'l1', name: 'Alps' }] })])] });
+    renderTable({ groups: [group('k1', [item('a', 'Buff', 'k1', { inLists: [{ id: 'l1', name: 'Alps', quantity: 1 }] })])] });
     fireEvent.click(screen.getByRole('button', { name: 'In 1 list' }));
     expect(screen.getByRole('tooltip').style.position).toBe('fixed');
     fireEvent.scroll(window);

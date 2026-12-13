@@ -7,10 +7,12 @@ import { AppError } from '../http/errors';
 import type { OpContext } from '../http/ops';
 import {
   createListSchema,
+  addEntrySchema,
   entryRef,
   updateEntrySchema,
   updateListSchema,
   type CreateListInput,
+  type AddEntryInput,
   type EntryRef,
   type UpdateEntryInput,
   type UpdateListInput,
@@ -112,13 +114,13 @@ export async function duplicateList(oc: OpContext, input: { id: string }): Promi
   return { id };
 }
 
-export async function addEntry(oc: OpContext, input: EntryRef): Promise<void> {
+export async function addEntry(oc: OpContext, input: AddEntryInput): Promise<void> {
   const { db, actor, now } = oc;
-  const { listId, itemId } = parse(entryRef, input);
+  const { listId, itemId, quantity = 1 } = parse(addEntrySchema, input);
   assert(await canAddItemToList(db, actor.userId, listId, itemId), 'add item to list');
   await db.run(
     sql`INSERT INTO list_entries (list_id, item_id, quantity, worn_quantity, added_at)
-        VALUES (${listId}, ${itemId}, 1, 0, ${now()})
+        VALUES (${listId}, ${itemId}, ${quantity}, 0, ${now()})
         ON CONFLICT (list_id, item_id) DO NOTHING`,
   );
 }

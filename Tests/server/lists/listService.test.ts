@@ -83,6 +83,15 @@ describe.each(engines())('list service ($name)', ({ name }) => {
     expect(Number((await entry(db, listId, itemId))!.quantity)).toBe(4);
   });
 
+  it('addEntry takes an optional quantity for a new entry', async () => {
+    const { as, db, listId, itemId } = await setup();
+    await addEntry(as(OWNER), { listId, itemId, quantity: 3 });
+    expect(Number((await entry(db, listId, itemId))!.quantity)).toBe(3);
+    await addEntry(as(OWNER), { listId, itemId, quantity: 5 });
+    expect(Number((await entry(db, listId, itemId))!.quantity)).toBe(3);
+    await rejects(addEntry(as(OWNER), { listId, itemId, quantity: 0 }), 'bad_request');
+  });
+
   it('refuses archived items and unknown or foreign ids', async () => {
     const { as, db, closetId, listId, itemId } = await setup();
     const archived = await insertItem(db, closetId, { archived: true });

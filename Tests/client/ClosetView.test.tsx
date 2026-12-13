@@ -5,7 +5,7 @@ import { normalizeContext } from '../../src/client/context';
 import { setLanguage } from '../../src/client/i18n';
 import { ClosetView } from '../../src/client/views/ClosetView';
 
-const item = (id: string, name: string, inLists: Array<{ id: string; name: string }> = []) => ({
+const item = (id: string, name: string, inLists: Array<{ id: string; name: string; quantity: number }> = []) => ({
   id,
   closetId: 'c1',
   categoryId: null,
@@ -19,6 +19,12 @@ const item = (id: string, name: string, inLists: Array<{ id: string; name: strin
   archived: false,
   inLists,
 });
+
+/** Types into a field the way a browser does: input events while typing, change on commit. */
+const typeInto = (field: HTMLElement, value: string) => {
+  fireEvent.input(field, { target: { value } });
+  fireEvent.change(field, { target: { value } });
+};
 
 /** A getCloset answer whose items are all uncategorized. */
 const loose = (items: unknown[], over: Record<string, unknown> = {}) => ({
@@ -35,7 +41,7 @@ beforeEach(() => {
     const data: Record<string, unknown> = {
       '/listClosets': [{ id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true }],
       '/myLists': [{ id: 'l1', name: 'Trip', ownerId: 1, ownerName: 'Me', isOwn: true, entryCount: 1 }],
-      '/getCloset': loose([item('a', 'Alpha', [{ id: 'l1', name: 'Trip' }]), item('b', 'Beta')]),
+      '/getCloset': loose([item('a', 'Alpha', [{ id: 'l1', name: 'Trip', quantity: 2 }]), item('b', 'Beta')]),
     };
     return { data: data[sub] ?? null };
   });
@@ -72,6 +78,65 @@ describe('ClosetView', () => {
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('/removeEntry', { method: 'POST', body: { input: { listId: 'l1', itemId: 'a' } } }),
     );
+  });
+
+  it('shows a quantity field next to the tick only while a target list is chosen', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    expect(screen.queryByLabelText('Quantity: Alpha')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+    expect((screen.getByLabelText('Quantity: Alpha') as HTMLInputElement).value).toBe('2');
+    expect((screen.getByLabelText('Quantity: Beta') as HTMLInputElement).value).toBe('');
+  });
+
+  it('changes the quantity of a ticked item in the target list', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+    const qty = screen.getByLabelText('Quantity: Alpha') as HTMLInputElement;
+    typeInto(qty, '4');
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith('/updateEntry', {
+        method: 'POST',
+        body: { input: { listId: 'l1', itemId: 'a', quantity: 4 } },
+      }),
+    );
+    await waitFor(() => expect(qty.value).toBe('4'));
+  });
+
+  it('adds an unticked item with the typed quantity', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+    typeInto(screen.getByLabelText('Quantity: Beta'), '3');
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith('/addEntry', {
+        method: 'POST',
+        body: { input: { listId: 'l1', itemId: 'b', quantity: 3 } },
+      }),
+    );
+    await waitFor(() => expect((screen.getByLabelText('In target list: Beta') as HTMLInputElement).checked).toBe(true));
+    expect((screen.getByLabelText('Quantity: Beta') as HTMLInputElement).value).toBe('3');
+  });
+
+  it('resets an invalid quantity without calling the server', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+    const qty = screen.getByLabelText('Quantity: Alpha') as HTMLInputElement;
+    typeInto(qty, '0');
+    expect(qty.value).toBe('2');
+    typeInto(qty, '100');
+    expect(qty.value).toBe('2');
+    expect(invoke.mock.calls.some(([sub]) => sub === '/updateEntry')).toBe(false);
+  });
+
+  it('shows quantity 1 after ticking an item', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+    fireEvent.click(screen.getByLabelText('In target list: Beta'));
+    await waitFor(() => expect((screen.getByLabelText('Quantity: Beta') as HTMLInputElement).value).toBe('1'));
   });
 
   it('updates a ticked row locally without reloading the closet', async () => {

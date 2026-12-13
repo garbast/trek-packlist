@@ -152,23 +152,35 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
 
   // A tick changes one row only: update it in place instead of reloading the whole
   // closet (a reload costs several host RPCs and fast ticking hit the host's rate limit).
+  const patchTarget = (listId: string, itemId: string, quantity: number | null) => {
+    const listName = lists.find((l) => l.id === listId)?.name ?? '';
+    loadSeq.current++; // an older in-flight reload must not undo this row
+    const patch = (i: ItemDto): ItemDto => {
+      if (i.id !== itemId) return i;
+      const others = i.inLists.filter((l) => l.id !== listId);
+      return { ...i, inLists: quantity === null ? others : [...others, { id: listId, name: listName, quantity }] };
+    };
+    setData((d) => d && { ...d, groups: d.groups.map((g) => ({ ...g, items: g.items.map(patch) })) });
+  };
+
   const toggleTarget = async (itemId: string, checked: boolean) => {
     setError('');
     const listId = targetListId;
     try {
       await call(checked ? 'addEntry' : 'removeEntry', { listId, itemId });
-      const listName = lists.find((l) => l.id === listId)?.name ?? '';
-      loadSeq.current++; // an older in-flight reload must not undo this row
-      const patch = (i: ItemDto): ItemDto =>
-        i.id !== itemId
-          ? i
-          : {
-              ...i,
-              inLists: checked
-                ? [...i.inLists.filter((l) => l.id !== listId), { id: listId, name: listName }]
-                : i.inLists.filter((l) => l.id !== listId),
-            };
-      setData((d) => d && { ...d, groups: d.groups.map((g) => ({ ...g, items: g.items.map(patch) })) });
+      patchTarget(listId, itemId, checked ? 1 : null);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  const setTargetQuantity = async (item: ItemDto, quantity: number) => {
+    setError('');
+    const listId = targetListId;
+    const inTarget = item.inLists.some((l) => l.id === listId);
+    try {
+      await call(inTarget ? 'updateEntry' : 'addEntry', { listId, itemId: item.id, quantity });
+      patchTarget(listId, item.id, quantity);
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -322,6 +334,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
         canAddToTarget={canAddToTarget}
         canRemoveFromTarget={canRemoveFromTarget}
         onToggleTarget={(item, checked) => void toggleTarget(item.id, checked)}
+        onTargetQuantity={(item, quantity) => void setTargetQuantity(item, quantity)}
         onEdit={(item) => {
           setFormError('');
           setForm({ item });

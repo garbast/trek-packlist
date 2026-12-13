@@ -19,6 +19,8 @@ interface Props {
   canAddToTarget: boolean;
   canRemoveFromTarget: boolean;
   onToggleTarget(item: ItemDto, checked: boolean): void;
+  /** Sets the item's quantity in the target list, adding the item when it is not in it yet. */
+  onTargetQuantity(item: ItemDto, quantity: number): void;
   onEdit(item: ItemDto): void;
   onArchive(item: ItemDto): void;
   onDelete(item: ItemDto): void;
@@ -68,6 +70,42 @@ export function ItemTable(props: Props) {
         );
       })}
     </>
+  );
+}
+
+/** Two digits fit the field; larger counts are set in the list view. */
+const MAX_TARGET_QUANTITY = 99;
+
+/** The item's quantity in the target list, empty while the item is not in it. Commits on change or blur. */
+function TargetQuantity({ item, current, disabled, onCommit }: {
+  item: ItemDto;
+  current: number | undefined;
+  disabled: boolean;
+  onCommit(quantity: number): void;
+}) {
+  const shown = current === undefined ? '' : String(current);
+  const [value, setValue] = useState(shown);
+  useEffect(() => setValue(shown), [shown]);
+  const commit = (raw: string) => {
+    if (raw.trim() === '') return setValue(shown);
+    const next = Number(raw);
+    if (!Number.isInteger(next) || next < 1 || next > MAX_TARGET_QUANTITY) return setValue(shown);
+    if (next !== current) onCommit(next);
+  };
+  return (
+    <input
+      type="number"
+      class="trek-input gc-qty-input"
+      inputMode="numeric"
+      min={1}
+      max={MAX_TARGET_QUANTITY}
+      aria-label={`${t('list.quantity')}: ${item.name}`}
+      value={value}
+      disabled={disabled}
+      onInput={(e) => setValue(e.currentTarget.value)}
+      onChange={(e) => commit(e.currentTarget.value)}
+      onBlur={(e) => commit(e.currentTarget.value)}
+    />
   );
 }
 
@@ -142,18 +180,28 @@ function CategoryTable(props: Props & { items: ItemDto[] }) {
         <tbody>
           {items.map((item) => {
             const price = item.price ? money(item.price.cents, item.price.currency, env) : '';
-            const inTarget = item.inLists.some((l) => l.id === targetListId);
+            const entry = item.inLists.find((l) => l.id === targetListId);
+            const inTarget = entry !== undefined;
+            const targetDisabled = inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget;
             return (
               <tr key={item.id} style={item.archived ? 'opacity:0.6' : undefined}>
                 {targetListId && (
                   <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`${t('closet.inTargetLabel')}: ${item.name}`}
-                      checked={inTarget}
-                      disabled={inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget}
-                      onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
-                    />
+                    <div class="trek-cluster" style="gap:6px;flex-wrap:nowrap">
+                      <input
+                        type="checkbox"
+                        aria-label={`${t('closet.inTargetLabel')}: ${item.name}`}
+                        checked={inTarget}
+                        disabled={targetDisabled}
+                        onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
+                      />
+                      <TargetQuantity
+                        item={item}
+                        current={entry?.quantity}
+                        disabled={targetDisabled}
+                        onCommit={(quantity) => props.onTargetQuantity(item, quantity)}
+                      />
+                    </div>
                   </td>
                 )}
                 <td>

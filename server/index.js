@@ -20229,7 +20229,7 @@ async function toItemDtos(oc, rows) {
   if (rows.length === 0) return [];
   const { db, actor } = oc;
   const entries = await db.all(
-    sql`SELECT e.item_id AS item_id, l.id AS list_id, l.name AS list_name
+    sql`SELECT e.item_id AS item_id, l.id AS list_id, l.name AS list_name, e.quantity AS quantity
         FROM list_entries e
         JOIN lists l ON l.id = e.list_id
         WHERE e.item_id IN ${sql.in(rows.map((r) => r.id))} AND ${listEditable(actor.userId)}
@@ -20238,7 +20238,7 @@ async function toItemDtos(oc, rows) {
   const byItem = /* @__PURE__ */ new Map();
   for (const e of entries) {
     const list = byItem.get(e.item_id) ?? [];
-    list.push({ id: e.list_id, name: e.list_name });
+    list.push({ id: e.list_id, name: e.list_name, quantity: Number(e.quantity) });
     byItem.set(e.item_id, list);
   }
   return rows.map((r) => ({
@@ -20495,8 +20495,10 @@ var updateListSchema = external_exports.object({
   description: listDescription.optional()
 });
 var entryRef = external_exports.object({ listId: id3, itemId: id3 });
+var quantity = external_exports.number().int().min(1).max(MAX_QUANTITY);
+var addEntrySchema = entryRef.extend({ quantity: quantity.optional() });
 var updateEntrySchema = entryRef.extend({
-  quantity: external_exports.number().int().min(1).max(MAX_QUANTITY).optional(),
+  quantity: quantity.optional(),
   wornQuantity: external_exports.number().int().min(0).max(MAX_QUANTITY).optional()
 }).refine((e) => e.quantity === void 0 || e.wornQuantity === void 0 || e.wornQuantity <= e.quantity, {
   path: ["wornQuantity"],
@@ -20738,11 +20740,11 @@ async function duplicateList(oc, input2) {
 }
 async function addEntry(oc, input2) {
   const { db, actor, now } = oc;
-  const { listId, itemId } = parse3(entryRef, input2);
+  const { listId, itemId, quantity: quantity2 = 1 } = parse3(addEntrySchema, input2);
   assert2(await canAddItemToList(db, actor.userId, listId, itemId), "add item to list");
   await db.run(
     sql`INSERT INTO list_entries (list_id, item_id, quantity, worn_quantity, added_at)
-        VALUES (${listId}, ${itemId}, 1, 0, ${now()})
+        VALUES (${listId}, ${itemId}, ${quantity2}, 0, ${now()})
         ON CONFLICT (list_id, item_id) DO NOTHING`
   );
 }
@@ -20754,13 +20756,13 @@ async function updateEntry(oc, input2) {
     sql`SELECT quantity, worn_quantity FROM list_entries WHERE list_id = ${data.listId} AND item_id = ${data.itemId}`
   );
   if (!current) throw new AppError("not_found", "Entry not found");
-  const quantity = data.quantity ?? Number(current.quantity);
-  if (data.wornQuantity !== void 0 && data.wornQuantity > quantity) {
+  const quantity2 = data.quantity ?? Number(current.quantity);
+  if (data.wornQuantity !== void 0 && data.wornQuantity > quantity2) {
     throw new AppError("bad_request", "wornQuantity must not exceed quantity");
   }
-  const worn = Math.min(data.wornQuantity ?? Number(current.worn_quantity), quantity);
+  const worn = Math.min(data.wornQuantity ?? Number(current.worn_quantity), quantity2);
   await db.run(
-    sql`UPDATE list_entries SET quantity = ${quantity}, worn_quantity = ${worn}
+    sql`UPDATE list_entries SET quantity = ${quantity2}, worn_quantity = ${worn}
         WHERE list_id = ${data.listId} AND item_id = ${data.itemId}`
   );
 }
@@ -20895,7 +20897,7 @@ async function buildListView(oc, listId, viewer, rates) {
   const foreignIds = rows.map((r) => Number(r.closet_owner)).filter((id5) => id5 !== ownerId);
   const names = await displayNames(db, [ownerId, ...foreignIds]);
   const lines = rows.map((r) => {
-    const quantity = Number(r.quantity);
+    const quantity2 = Number(r.quantity);
     const weightCg2 = Number(r.weight_cg);
     const unit = r.price_cent === null || r.price_currency === null ? null : { cents: Number(r.price_cent), currency: r.price_currency };
     const closetOwner = Number(r.closet_owner);
@@ -20904,10 +20906,10 @@ async function buildListView(oc, listId, viewer, rates) {
       name: r.name,
       manufacturer: r.manufacturer ?? "",
       product: r.product ?? "",
-      quantity,
+      quantity: quantity2,
       wornQuantity: Number(r.worn_quantity),
       weightCg: weightCg2,
-      lineWeightCg: weightCg2 * quantity,
+      lineWeightCg: weightCg2 * quantity2,
       price: unit ? { original: unit, converted: rates.convert(unit) } : null,
       owner: closetOwner === ownerId ? null : { userId: closetOwner, name: names.get(closetOwner) ?? "" },
       itemEditable: editableByCloset.get(r.closet_id) ?? false,
@@ -20916,7 +20918,7 @@ async function buildListView(oc, listId, viewer, rates) {
     return {
       entry,
       category: r.category_name,
-      line: unit ? { cents: unit.cents * quantity, currency: unit.currency } : null,
+      line: unit ? { cents: unit.cents * quantity2, currency: unit.currency } : null,
       wornCg: weightCg2 * entry.wornQuantity
     };
   });
@@ -20969,7 +20971,7 @@ var listOps = [
   defineOp("createList", createListSchema, (input2, oc) => createList(oc, input2)),
   defineOp("updateList", updateListSchema, (input2, oc) => updateList(oc, input2)),
   defineOp("duplicateList", external_exports.object({ id: external_exports.string().min(1) }), (input2, oc) => duplicateList(oc, input2)),
-  defineOp("addEntry", entryRef, (input2, oc) => addEntry(oc, input2)),
+  defineOp("addEntry", addEntrySchema, (input2, oc) => addEntry(oc, input2)),
   defineOp("updateEntry", updateEntrySchema, (input2, oc) => updateEntry(oc, input2)),
   defineOp("removeEntry", entryRef, (input2, oc) => removeEntry(oc, input2)),
   defineOp("listUsage", external_exports.object({ listId: external_exports.string().min(1) }), (input2, oc) => listUsage(oc, input2)),
