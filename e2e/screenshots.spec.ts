@@ -59,7 +59,7 @@ async function capture(page: Page, tripId: number) {
   await expect(worn).toBeVisible();
   if ((await worn.inputValue()) === '0') {
     await worn.fill('1');
-    await worn.press('Tab');
+    await worn.blur();
     await expect(worn).toHaveValue('1');
   }
   await expect(app.getByText(/Pack weight/i)).toBeVisible();
