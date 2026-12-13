@@ -36,7 +36,7 @@ Applies to both plugins: `trek-packlist` (this repository) and `trek-packlist-tr
    `gh api repos/garbast/<repo>/git/ref/tags/vX.Y.Z --jq .object.sha`.
    Tags are created on Forgejo only, so the mirror cannot overwrite or drop them.
    Never move or force-push a tag.
-4. **Publish:** `npx trek-plugin-sdk publish --repo garbast/<repo> --tag vX.Y.Z --sign <key>`
+4. **Publish:** `npx trek-plugin-sdk publish --repo garbast/<repo> --tag vX.Y.Z --sign`
    creates the GitHub release with the signed artifact and opens the registry pull
    request (check `npx trek-plugin-sdk help publish` for the exact flags of the SDK
    version in use). Watch the registry CI with `gh pr checks <url>`.
@@ -45,6 +45,8 @@ Applies to both plugins: `trek-packlist` (this repository) and `trek-packlist-tr
 
 ## Signing key
 
-- Lives outside both repositories (e.g. `~/.config/trek-packlist/signing.key`) and is
+- Lives outside both repositories at the SDK default `~/.trek-plugin/signing.key`
+  (created with `npx trek-plugin-sdk keygen`, mode 600) and is
   backed up: the registry pins the key, so losing it breaks updates.
-- The same key signs both plugins.
+- The same key signs both plugins. Its public key (`authorPublicKey`, not secret) is
+  `/B2rlgNABMvWhf5NpA2ZNVkLvbgtJUXoCeBQscNSIF0=`; the registry pins it on first publish.
