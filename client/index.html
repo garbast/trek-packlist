@@ -2830,17 +2830,28 @@
       canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, onClick: () => onRemove(entry), children: /* @__PURE__ */ a3(CloseIcon, {}) }) })
     ] });
   }
+  function ListColumns({ canEdit }) {
+    return /* @__PURE__ */ a3("colgroup", { children: [
+      /* @__PURE__ */ a3("col", { class: "col-name" }),
+      /* @__PURE__ */ a3("col", { class: "col-product" }),
+      /* @__PURE__ */ a3("col", { class: "col-qty" }),
+      /* @__PURE__ */ a3("col", { class: "col-qty" }),
+      /* @__PURE__ */ a3("col", { class: "col-weight" }),
+      /* @__PURE__ */ a3("col", { class: "col-price" }),
+      canEdit && /* @__PURE__ */ a3("col", { class: "col-actions" })
+    ] });
+  }
+  function TotalsRow({ label, weightText: weightText2, price, canEdit }) {
+    return /* @__PURE__ */ a3("tr", { children: [
+      /* @__PURE__ */ a3("td", { colSpan: 4, children: label }),
+      /* @__PURE__ */ a3("td", { class: "num", children: weightText2 }),
+      /* @__PURE__ */ a3("td", { class: "num", children: price }),
+      canEdit && /* @__PURE__ */ a3("td", {})
+    ] });
+  }
   function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
     return /* @__PURE__ */ a3(Card, { title: group.name ?? t3("list.uncategorized"), children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
-      /* @__PURE__ */ a3("colgroup", { children: [
-        /* @__PURE__ */ a3("col", { class: "col-name" }),
-        /* @__PURE__ */ a3("col", { class: "col-product" }),
-        /* @__PURE__ */ a3("col", { class: "col-qty" }),
-        /* @__PURE__ */ a3("col", { class: "col-qty" }),
-        /* @__PURE__ */ a3("col", { class: "col-weight" }),
-        /* @__PURE__ */ a3("col", { class: "col-price" }),
-        canEdit && /* @__PURE__ */ a3("col", { class: "col-actions" })
-      ] }),
+      /* @__PURE__ */ a3(ListColumns, { canEdit }),
       /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.name") }),
         /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.product") }),
@@ -3024,28 +3035,22 @@
         },
         group.name ?? ""
       )),
-      /* @__PURE__ */ a3("footer", { class: "trek-glass trek-stack", style: "padding:12px", "data-testid": "list-totals", children: [
-        /* @__PURE__ */ a3("div", { children: [
-          t3("list.total"),
-          ": ",
-          weight(totals.weightCg, ctx.format)
-        ] }),
-        /* @__PURE__ */ a3("div", { children: [
-          t3("list.wornWeight"),
-          ": ",
-          weight(totals.wornCg, ctx.format)
-        ] }),
-        /* @__PURE__ */ a3("div", { children: [
-          t3("list.packWeight"),
-          ": ",
-          weight(totals.packCg, ctx.format)
-        ] }),
-        /* @__PURE__ */ a3("div", { children: [
-          t3("list.totalPrice"),
-          ": ",
-          /* @__PURE__ */ a3(Totals, { totals: totals.price, ctx })
+      /* @__PURE__ */ a3("footer", { class: "trek-glass", style: "padding:12px", "data-testid": "list-totals", children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
+        /* @__PURE__ */ a3(ListColumns, { canEdit }),
+        /* @__PURE__ */ a3("tbody", { children: [
+          /* @__PURE__ */ a3(TotalsRow, { label: t3("list.total"), weightText: weight(totals.weightCg, ctx.format), canEdit }),
+          /* @__PURE__ */ a3(TotalsRow, { label: t3("list.wornWeight"), weightText: weight(totals.wornCg, ctx.format), canEdit }),
+          /* @__PURE__ */ a3(TotalsRow, { label: t3("list.packWeight"), weightText: weight(totals.packCg, ctx.format), canEdit }),
+          /* @__PURE__ */ a3(
+            TotalsRow,
+            {
+              label: t3("list.totalPrice"),
+              price: /* @__PURE__ */ a3(Totals, { totals: totals.price, ctx }),
+              canEdit
+            }
+          )
         ] })
-      ] })
+      ] }) }) })
     ] });
   }
   var MAX_DESCRIPTION3, errorMessage3;

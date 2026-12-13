@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Nav } from '../app';
 import { call } from '../api';
@@ -115,21 +116,45 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
   );
 }
 
+/** One column layout for the group tables and the totals, so their values line up. */
+function ListColumns({ canEdit }: { canEdit: boolean }) {
+  return (
+    <colgroup>
+      <col class="col-name" />
+      <col class="col-product" />
+      <col class="col-qty" />
+      <col class="col-qty" />
+      <col class="col-weight" />
+      <col class="col-price" />
+      {canEdit && <col class="col-actions" />}
+    </colgroup>
+  );
+}
+
+/** A totals line: the label spans the name to worn columns, the value sits in the weight or price column. */
+function TotalsRow({ label, weightText, price, canEdit }: {
+  label: string;
+  weightText?: string;
+  price?: ComponentChildren;
+  canEdit: boolean;
+}) {
+  return (
+    <tr>
+      <td colSpan={4}>{label}</td>
+      <td class="num">{weightText}</td>
+      <td class="num">{price}</td>
+      {canEdit && <td />}
+    </tr>
+  );
+}
+
 function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowProps, 'entry'> & { group: CategoryGroup }) {
   return (
     <Card title={group.name ?? t('list.uncategorized')}>
       <div class="gc-table-wrap">
         <table class="trek-table gc-table gc-table--list">
           {/* Same columns in every group, so they line up from group to group. */}
-          <colgroup>
-            <col class="col-name" />
-            <col class="col-product" />
-            <col class="col-qty" />
-            <col class="col-qty" />
-            <col class="col-weight" />
-            <col class="col-price" />
-            {canEdit && <col class="col-actions" />}
-          </colgroup>
+          <ListColumns canEdit={canEdit} />
           <thead>
             <tr>
               <th scope="col">{t('list.col.name')}</th>
@@ -370,18 +395,21 @@ export function ListView({ ctx, listId, go }: Props) {
         />
       ))}
 
-      <footer class="trek-glass trek-stack" style="padding:12px" data-testid="list-totals">
-        <div>
-          {t('list.total')}: {weight(totals.weightCg, ctx.format)}
-        </div>
-        <div>
-          {t('list.wornWeight')}: {weight(totals.wornCg, ctx.format)}
-        </div>
-        <div>
-          {t('list.packWeight')}: {weight(totals.packCg, ctx.format)}
-        </div>
-        <div>
-          {t('list.totalPrice')}: <Totals totals={totals.price} ctx={ctx} />
+      <footer class="trek-glass" style="padding:12px" data-testid="list-totals">
+        <div class="gc-table-wrap">
+          <table class="trek-table gc-table gc-table--list">
+            <ListColumns canEdit={canEdit} />
+            <tbody>
+              <TotalsRow label={t('list.total')} weightText={weight(totals.weightCg, ctx.format)} canEdit={canEdit} />
+              <TotalsRow label={t('list.wornWeight')} weightText={weight(totals.wornCg, ctx.format)} canEdit={canEdit} />
+              <TotalsRow label={t('list.packWeight')} weightText={weight(totals.packCg, ctx.format)} canEdit={canEdit} />
+              <TotalsRow
+                label={t('list.totalPrice')}
+                price={<Totals totals={totals.price} ctx={ctx} />}
+                canEdit={canEdit}
+              />
+            </tbody>
+          </table>
         </div>
       </footer>
     </div>

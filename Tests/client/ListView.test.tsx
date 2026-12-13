@@ -91,11 +91,12 @@ describe('ListView', () => {
     });
     const { container } = render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Buff');
-    const layouts = [...container.querySelectorAll('table')].map((table) =>
+    const layouts = [...container.querySelectorAll('section table')].map((table) =>
       [...table.querySelectorAll('colgroup > col')].map((col) => col.className).join(' '),
     );
     expect(layouts).toHaveLength(2);
     for (const table of container.querySelectorAll('table')) {
+      // group tables and the totals table alike
       expect(table.parentElement?.classList.contains('gc-table-wrap')).toBe(true);
       expect(table.classList.contains('gc-table--list')).toBe(true);
     }
@@ -109,6 +110,24 @@ describe('ListView', () => {
     const footer = screen.getByTestId('list-totals');
     expect(footer.textContent).toMatch(/CHF/);
     expect(footer.textContent).toMatch(/\$50/);
+  });
+
+  it('lays the totals out in the group table columns, so weight and price line up', async () => {
+    const { container } = render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    const footer = screen.getByTestId('list-totals');
+    const layout = (table: Element | null) => [...(table?.querySelectorAll('colgroup > col') ?? [])].map((c) => c.className);
+    expect(layout(footer.querySelector('table'))).toEqual(layout(container.querySelector('section table')));
+    const row = (label: string) => {
+      const tr = [...footer.querySelectorAll('tr')].find((r) => r.cells[0]?.textContent === label)!;
+      expect(tr.cells[0]!.colSpan).toBe(4);
+      return { weight: tr.cells[1]!.textContent, price: tr.cells[2]!.textContent };
+    };
+    expect(row('Total weight')).toEqual({ weight: '1.00 kg', price: '' });
+    expect(row('Worn weight')).toEqual({ weight: '0 g', price: '' });
+    expect(row('Pack weight')).toEqual({ weight: '1.00 kg', price: '' });
+    expect(row('Total price').weight).toBe('');
+    expect(row('Total price').price).toMatch(/CHF/);
   });
 
   it('renders the converted total when present', async () => {
@@ -147,7 +166,7 @@ describe('ListView', () => {
     await screen.findByText('Tent');
     expect(screen.getByRole('columnheader', { name: 'Manufacturer / product' })).toBeTruthy();
     expect(screen.getByRole('cell', { name: 'MSR / Hubba' })).toBeTruthy();
-    const cols = [...container.querySelectorAll('colgroup > col')].map((c) => c.className);
+    const cols = [...container.querySelectorAll('section colgroup > col')].map((c) => c.className);
     expect(cols).toEqual(['col-name', 'col-product', 'col-qty', 'col-qty', 'col-weight', 'col-price', 'col-actions']);
   });
 
