@@ -11,7 +11,7 @@ afterEach(() => {
   delete (globalThis as { trek?: unknown }).trek;
   setCurrency(undefined);
   clearReadCache();
-  offline.markOnline();
+  offline.reset();
 });
 
 const networkError = () => Promise.reject(Object.assign(new Error('Network Error'), { code: 'error' }));

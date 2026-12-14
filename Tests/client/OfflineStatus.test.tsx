@@ -20,9 +20,7 @@ afterEach(async () => {
   vi.useRealTimers();
   cleanup();
   invoke.mockImplementation(async () => ({ data: null }));
-  offline.markOnline();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  offline.dismissRejected();
+  offline.reset();
 });
 
 const edit = (key: string, label = key) => ({ key, op: 'setArchived', input: { id: key, archived: true }, label });
@@ -63,7 +61,12 @@ describe('OfflineStatus', () => {
     let release: (v: unknown) => void = () => {};
     invoke.mockImplementation(() => new Promise((resolve) => (release = resolve)));
     render(<OfflineStatus />);
-    act(() => offline.enqueue(edit('a')));
+    act(() => {
+      offline.markOffline();
+      offline.enqueue(edit('a'));
+      offline.markOnline();
+    });
+    await flushPromises();
     expect(screen.getByRole('status').textContent).toBe('Saving…');
     release({ data: null });
     await flushPromises();

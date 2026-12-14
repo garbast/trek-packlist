@@ -28,6 +28,10 @@ export interface OfflineStore {
   subscribe(listener: () => void): () => void;
   enqueue(edit: PendingEdit): void;
   pending(op?: string): readonly PendingEdit[];
+  /** What views draw on top of loaded data: queued edits plus sent ones not yet reloaded. */
+  overlay(op?: string): readonly PendingEdit[];
+  /** A view reloaded from the server: sent edits are in its data now. */
+  settle(): void;
   markOffline(): void;
   markOnline(): void;
   flush(): Promise<void>;
@@ -36,6 +40,8 @@ export interface OfflineStore {
   showHint(text: string): void;
   onFlushed(listener: () => void): () => void;
   dispose(): void;
+  /** Drops queue, overlay, rejections and any send still on its way (tests, account change). */
+  reset(): void;
 }
 
 export const PROBE_MS = 30_000;
@@ -78,6 +84,11 @@ export function createOffline(opts: {
   let probeTimer: ReturnType<typeof setInterval> | null = null;
   let version = 0;
   let flushing = false;
+  /** Set when edits made offline are being sent; only then the status says "Saving…". */
+  let catchingUp = false;
+  /** Bumped by reset(), so a send still on its way cannot touch the new state. */
+  let generation = 0;
+  const recent = new Map<string, PendingEdit>();
   let snapshot: OfflineState | null = null;
 
   const emit = () => {
@@ -130,6 +141,17 @@ export function createOffline(opts: {
       const edits = [...queue.values()].map((q) => q.edit);
       return op === undefined ? edits : edits.filter((e) => e.op === op);
     },
+    overlay(op) {
+      const merged = new Map(recent);
+      for (const [key, q] of queue) merged.set(key, q.edit);
+      const edits = [...merged.values()];
+      return op === undefined ? edits : edits.filter((e) => e.op === op);
+    },
+    settle() {
+      if (recent.size === 0) return;
+      recent.clear();
+      emit();
+    },
     markOffline() {
       if (connection !== 'offline') {
         connection = 'offline';
@@ -149,6 +171,7 @@ export function createOffline(opts: {
       stopProbe();
       if (connection === 'offline') {
         connection = 'online';
+        if (queue.size > 0) catchingUp = true;
         emit();
       }
       void store.flush();
@@ -156,7 +179,8 @@ export function createOffline(opts: {
     async flush() {
       if (flushing || connection === 'offline' || queue.size === 0) return;
       flushing = true;
-      connection = 'flushing';
+      const mine = generation;
+      if (catchingUp) connection = 'flushing';
       emit();
       let changed = false;
       while (queue.size > 0) {
@@ -167,8 +191,14 @@ export function createOffline(opts: {
         } catch {
           result = 'rejected';
         }
+        if (mine !== generation) return;
         if (result === 'offline') break;
-        if (result === 'rejected') rejected = [...rejected, entry.edit.label];
+        if (result === 'rejected') {
+          rejected = [...rejected, entry.edit.label];
+          recent.delete(key);
+        } else {
+          recent.set(key, entry.edit);
+        }
         changed = true;
         const newer = queue.get(key);
         if (newer?.version === entry.version) queue.delete(key);
@@ -188,6 +218,7 @@ export function createOffline(opts: {
         store.markOffline();
       } else {
         connection = 'online';
+        catchingUp = false;
       }
       emit();
       if (changed) flushedListeners.forEach((l) => l());
@@ -208,6 +239,7 @@ export function createOffline(opts: {
         inMemory.delete(edit.key);
       }
       for (const edit of inMemory.values()) put(edit);
+      if (queue.size > 0) catchingUp = true;
       mirror();
       emit();
       if (connection === 'online') void store.flush();
@@ -229,6 +261,21 @@ export function createOffline(opts: {
     onFlushed(listener) {
       flushedListeners.add(listener);
       return () => flushedListeners.delete(listener);
+    },
+    reset() {
+      generation++;
+      queue.clear();
+      recent.clear();
+      rejected = [];
+      hint = null;
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = null;
+      stopProbe();
+      flushing = false;
+      catchingUp = false;
+      connection = 'online';
+      mirror();
+      emit();
     },
     dispose() {
       stopProbe();

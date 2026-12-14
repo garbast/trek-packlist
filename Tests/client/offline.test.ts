@@ -143,6 +143,70 @@ describe('offline queue', () => {
     expect(store.pending()).toEqual([]);
   });
 
+  it('keeps sent edits in the overlay until settled', async () => {
+    const store = make(async () => 'ok');
+    store.markOffline();
+    store.enqueue({ ...edit('a', { packed: true }), op: 'setPacked' });
+    store.markOnline();
+    await flushPromises();
+    expect(store.pending()).toEqual([]);
+    expect(store.overlay('setPacked').map((e) => e.input)).toEqual([{ packed: true }]);
+    store.settle();
+    expect(store.overlay('setPacked')).toEqual([]);
+  });
+
+  it('drops refused edits from the overlay at once', async () => {
+    const store = make(async () => 'rejected');
+    store.enqueue(edit('a'));
+    await flushPromises();
+    expect(store.overlay()).toEqual([]);
+  });
+
+  it('lists queued edits after sent ones in the overlay, the queued value winning', async () => {
+    const store = make(async () => 'ok');
+    store.enqueue(edit('a', { v: 1 }));
+    await flushPromises();
+    store.markOffline();
+    store.enqueue(edit('a', { v: 2 }));
+    store.enqueue(edit('b'));
+    expect(store.overlay().map((e) => [e.key, e.input])).toEqual([
+      ['a', { v: 2 }],
+      ['b', {}],
+    ]);
+  });
+
+  it('stays quiet while sending edits made online', async () => {
+    let release: (r: SendResult) => void = () => {};
+    const store = make(() => new Promise((resolve) => (release = resolve)));
+    store.enqueue(edit('a'));
+    await flushPromises();
+    expect(store.state().connection).toBe('online');
+    release('ok');
+    await flushPromises();
+  });
+
+  it('says flushing while catching up after being offline', async () => {
+    let release: (r: SendResult) => void = () => {};
+    const store = make(() => new Promise((resolve) => (release = resolve)));
+    store.markOffline();
+    store.enqueue(edit('a'));
+    store.markOnline();
+    await flushPromises();
+    expect(store.state().connection).toBe('flushing');
+    release('ok');
+    await flushPromises();
+    expect(store.state().connection).toBe('online');
+  });
+
+  it('reset drops everything, also a send that never answers', async () => {
+    const store = make(() => new Promise(() => {}));
+    store.enqueue(edit('a'));
+    await flushPromises();
+    store.reset();
+    expect(store.pending()).toEqual([]);
+    expect(store.state()).toMatchObject({ connection: 'online', pending: 0, rejected: [], hint: null });
+  });
+
   it('mirrors to the session and drops the mirror over 1 KB', () => {
     const store = make(async () => 'ok');
     store.markOffline();

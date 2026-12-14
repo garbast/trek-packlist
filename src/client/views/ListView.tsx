@@ -373,6 +373,7 @@ export function ListView({ ctx, listId, go }: Props) {
     try {
       const next = await call<ListViewModel>('getListView', { listId });
       if (request !== latest.current) return;
+      if (offline.state().connection !== 'offline') offline.settle();
       setView(next);
       setRev((r) => r + 1);
       // Drafts survive reloads; they only follow the server when the server value itself changed.
@@ -400,7 +401,7 @@ export function ListView({ ctx, listId, go }: Props) {
   const isOff = connection.connection === 'offline';
 
   const patches = new Map<string, EntryPatch>();
-  for (const edit of offline.pending('updateEntry')) {
+  for (const edit of offline.overlay('updateEntry')) {
     const input = edit.input as { listId: string; itemId: string } & EntryPatch;
     if (input.listId === listId) patches.set(input.itemId, { quantity: input.quantity, wornQuantity: input.wornQuantity });
   }

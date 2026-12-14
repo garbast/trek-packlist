@@ -1012,6 +1012,9 @@
     let probeTimer = null;
     let version = 0;
     let flushing = false;
+    let catchingUp = false;
+    let generation = 0;
+    const recent = /* @__PURE__ */ new Map();
     let snapshot = null;
     const emit = () => {
       snapshot = null;
@@ -1060,6 +1063,17 @@
         const edits = [...queue.values()].map((q3) => q3.edit);
         return op === void 0 ? edits : edits.filter((e3) => e3.op === op);
       },
+      overlay(op) {
+        const merged = new Map(recent);
+        for (const [key, q3] of queue) merged.set(key, q3.edit);
+        const edits = [...merged.values()];
+        return op === void 0 ? edits : edits.filter((e3) => e3.op === op);
+      },
+      settle() {
+        if (recent.size === 0) return;
+        recent.clear();
+        emit();
+      },
       markOffline() {
         if (connection !== "offline") {
           connection = "offline";
@@ -1080,6 +1094,7 @@
         stopProbe();
         if (connection === "offline") {
           connection = "online";
+          if (queue.size > 0) catchingUp = true;
           emit();
         }
         void store.flush();
@@ -1087,7 +1102,8 @@
       async flush() {
         if (flushing || connection === "offline" || queue.size === 0) return;
         flushing = true;
-        connection = "flushing";
+        const mine = generation;
+        if (catchingUp) connection = "flushing";
         emit();
         let changed = false;
         while (queue.size > 0) {
@@ -1098,8 +1114,14 @@
           } catch {
             result = "rejected";
           }
+          if (mine !== generation) return;
           if (result === "offline") break;
-          if (result === "rejected") rejected = [...rejected, entry.edit.label];
+          if (result === "rejected") {
+            rejected = [...rejected, entry.edit.label];
+            recent.delete(key);
+          } else {
+            recent.set(key, entry.edit);
+          }
           changed = true;
           const newer = queue.get(key);
           if (newer?.version === entry.version) queue.delete(key);
@@ -1117,6 +1139,7 @@
           store.markOffline();
         } else {
           connection = "online";
+          catchingUp = false;
         }
         emit();
         if (changed) flushedListeners.forEach((l3) => l3());
@@ -1136,6 +1159,7 @@
           inMemory.delete(edit.key);
         }
         for (const edit of inMemory.values()) put(edit);
+        if (queue.size > 0) catchingUp = true;
         mirror();
         emit();
         if (connection === "online") void store.flush();
@@ -1157,6 +1181,21 @@
       onFlushed(listener) {
         flushedListeners.add(listener);
         return () => flushedListeners.delete(listener);
+      },
+      reset() {
+        generation++;
+        queue.clear();
+        recent.clear();
+        rejected = [];
+        hint = null;
+        if (hintTimer) clearTimeout(hintTimer);
+        hintTimer = null;
+        stopProbe();
+        flushing = false;
+        catchingUp = false;
+        connection = "online";
+        mirror();
+        emit();
       },
       dispose() {
         stopProbe();
@@ -3232,6 +3271,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       try {
         const next = await call("getCloset", { closetId: summary.id, ...filter });
         if (seq !== loadSeq.current) return;
+        if (offline.state().connection !== "offline") offline.settle();
         setData(next);
         for (const g3 of next.groups) {
           const offset = offsets.current.get(groupKey(g3.categoryId)) ?? 0;
@@ -3327,7 +3367,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     }
     const { canEdit, isOwn } = summary;
     const archived = /* @__PURE__ */ new Map();
-    for (const edit of offline.pending("setArchived")) {
+    for (const edit of offline.overlay("setArchived")) {
       const input = edit.input;
       archived.set(input.id, input.archived);
     }
@@ -3886,6 +3926,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       try {
         const next = await call("getListView", { listId });
         if (request !== latest.current) return;
+        if (offline.state().connection !== "offline") offline.settle();
         setView(next);
         setRev((r3) => r3 + 1);
         if (next.name !== serverName.current) {
@@ -3908,7 +3949,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const onlineOnly = useOnlineOnly();
     const isOff = connection.connection === "offline";
     const patches = /* @__PURE__ */ new Map();
-    for (const edit of offline.pending("updateEntry")) {
+    for (const edit of offline.overlay("updateEntry")) {
       const input = edit.input;
       if (input.listId === listId) patches.set(input.itemId, { quantity: input.quantity, wornQuantity: input.wornQuantity });
     }

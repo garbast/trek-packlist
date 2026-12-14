@@ -169,6 +169,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
     try {
       const next = await call<ClosetData>('getCloset', { closetId: summary.id, ...filter });
       if (seq !== loadSeq.current) return;
+      if (offline.state().connection !== 'offline') offline.settle();
       setData(next);
       for (const g of next.groups) {
         const offset = offsets.current.get(groupKey(g.categoryId)) ?? 0;
@@ -291,7 +292,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
 
   const { canEdit, isOwn } = summary;
   const archived = new Map<string, boolean>();
-  for (const edit of offline.pending('setArchived')) {
+  for (const edit of offline.overlay('setArchived')) {
     const input = edit.input as { id: string; archived: boolean };
     archived.set(input.id, input.archived);
   }

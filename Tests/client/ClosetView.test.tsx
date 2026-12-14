@@ -55,9 +55,7 @@ afterEach(async () => {
   cleanup();
   setLanguage('en');
   invoke.mockImplementation(async () => ({ data: null }));
-  offline.markOnline();
-  await new Promise((r) => setTimeout(r, 0));
-  offline.dismissRejected();
+  offline.reset();
   clearReadCache();
   delete (globalThis as { trek?: unknown }).trek;
 });

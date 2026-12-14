@@ -62,9 +62,7 @@ afterEach(async () => {
   cleanup();
   setLanguage('en');
   invoke.mockImplementation(async () => ({ data: null }));
-  offline.markOnline();
-  await new Promise((r) => setTimeout(r, 0));
-  offline.dismissRejected();
+  offline.reset();
   clearReadCache();
   delete (globalThis as { trek?: unknown }).trek;
 });
@@ -605,7 +603,30 @@ describe('ListView offline', () => {
     expect(edit.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('says a list never loaded is not available offline', async () => {
+  it('keeps a saved value shown until the reload lands', async () => {
+    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 3 })] }] });
+    let releaseReload: () => void = () => {};
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    invoke.mockImplementation(async (sub: string) => {
+      if (sub === '/getListView') {
+        await new Promise<void>((resolve) => (releaseReload = resolve));
+        return { data: current };
+      }
+      return { data: null };
+    });
+    typeInto(wornField(), '2');
+    await waitFor(() => expect(body('updateEntry')).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(offline.pending()).toEqual([]);
+    expect(wornField().value).toBe('2');
+    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 3, wornQuantity: 2 })] }] });
+    releaseReload();
+    await waitFor(() => expect(offline.overlay()).toEqual([]));
+    expect(wornField().value).toBe('2');
+  });
+
+    it('says a list never loaded is not available offline', async () => {
     goOffline();
     render(<ListView ctx={ctx} listId="l9" go={() => {}} />);
     expect((await screen.findByRole('alert')).textContent).toBe('Not available offline');
