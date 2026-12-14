@@ -108,6 +108,13 @@
     .gc-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
     .gc-row-tick { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 44px; cursor: pointer; }
     .gc-row-tick input { width: 20px; height: 20px; margin: 0; }
+    /* Compact closet rows: the item actions sit behind "⋯" at the end of the row. */
+    .gc-row-menu { flex: none; align-self: center; }
+    .gc-menu {
+      z-index: 10; display: flex; flex-direction: column; gap: 2px; padding: 4px; min-width: 11em;
+      background: var(--m-sheetop, var(--bg-card, Canvas));
+    }
+    .gc-menu-item { justify-content: flex-start; gap: 8px; width: 100%; white-space: nowrap; }
     /* "In 2 lists" reads as part of the details line; a tap names the lists. */
     .gc-lists-link {
       padding: 0; border: 0; background: none; color: inherit; font: inherit;

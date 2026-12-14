@@ -209,9 +209,36 @@ describe('ItemTable', () => {
       expect(row.firstElementChild!.querySelector('input[type="checkbox"]')).toBeTruthy();
       expect(within(row).getByRole('checkbox', { name: 'In target list: Tent' })).toBeTruthy();
       expect(within(row).getByLabelText('Quantity: Tent')).toBeTruthy();
-      expect(within(row).getByRole('button', { name: 'Edit' })).toBeTruthy();
-      expect(within(row).getByRole('button', { name: 'Archive' })).toBeTruthy();
-      expect(within(row).getByRole('button', { name: 'Delete item' })).toBeTruthy();
+      // The actions wait behind "⋯" at the end of the row.
+      expect(within(row).queryByRole('button', { name: 'Edit' })).toBeNull();
+      const more = within(row).getByRole('button', { name: 'Actions for Tent' });
+      expect(row.lastElementChild!.contains(more)).toBe(true);
+      expect(more.getAttribute('aria-haspopup')).toBe('menu');
+      fireEvent.click(more);
+      expect(more.getAttribute('aria-expanded')).toBe('true');
+      const menu = screen.getByRole('menu');
+      // In the body: a card's backdrop-filter would otherwise become the frame of the fixed menu.
+      expect(menu.parentElement).toBe(document.body);
+      expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Edit', 'Archive', 'Delete item']);
+      expect(document.activeElement).toBe(within(menu).getAllByRole('menuitem')[0]);
+    });
+
+    it('closes the actions menu with Escape and on a click elsewhere', () => {
+      renderTable(tickable);
+      const more = screen.getByRole('button', { name: 'Actions for Tent' });
+      fireEvent.click(more);
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(document.activeElement).toBe(more);
+      fireEvent.click(more);
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('leaves delete out of the menu in a closet that is not my own', () => {
+      renderTable({ ...tickable, isOwn: false });
+      fireEvent.click(screen.getByRole('button', { name: 'Actions for Tent' }));
+      expect(within(screen.getByRole('menu')).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Edit', 'Archive']);
     });
 
     it('ticks, sets the quantity and edits from a row', () => {
@@ -226,8 +253,10 @@ describe('ItemTable', () => {
       fireEvent.input(qty, { target: { value: '3' } });
       fireEvent.change(qty, { target: { value: '3' } });
       expect(onTargetQuantity).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }), 3);
-      fireEvent.click(within(row).getByRole('button', { name: 'Edit' }));
+      fireEvent.click(within(row).getByRole('button', { name: 'Actions for Tent' }));
+      fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Edit' }));
       expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }));
+      expect(screen.queryByRole('menu')).toBeNull();
     });
 
     it('spells out the lists holding an item and names them on click', () => {
@@ -247,13 +276,21 @@ describe('ItemTable', () => {
       expect(row.textContent).toContain('MSR · In 2 lists');
       fireEvent.click(within(row).getByRole('button', { name: 'In 2 lists' }));
       expect(screen.getByRole('tooltip').textContent).toBe('Alps, Hut');
+      expect(screen.getByRole('tooltip').parentElement).toBe(document.body);
     });
 
     it('shows no fields or actions without a target list and edit rights', () => {
       renderTable({ compact: true, canEdit: false });
       const row = screen.getByText('Tent').closest('li')!;
       expect(row.querySelector('input')).toBeNull();
-      expect(within(row).queryByRole('button', { name: 'Edit' })).toBeNull();
+      expect(within(row).queryByRole('button', { name: 'Actions for Tent' })).toBeNull();
+    });
+
+    it('keeps an item without a target list to two lines, the menu beside them', () => {
+      renderTable({ compact: true });
+      const row = screen.getByText('Tent').closest('li')!;
+      expect(row.querySelector('.gc-row-controls')).toBeNull();
+      expect(within(row).getByRole('button', { name: 'Actions for Tent' })).toBeTruthy();
     });
   });
 });

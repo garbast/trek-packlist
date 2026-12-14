@@ -1,7 +1,8 @@
 import { money, weight, type FormatEnv } from '../../format';
-import { ArchiveIcon, IconButton, PencilIcon, TrashIcon, UnarchiveIcon } from '../../icons';
+import { ArchiveIcon, IconButton, MoreIcon, PencilIcon, TrashIcon, UnarchiveIcon } from '../../icons';
 import { t } from '../../i18n';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import type { CategoryDto, ClosetGroup, ItemDto } from '../../../server/closet/closetService';
 import { CollapsibleCard } from '../Card';
 import { MAX_FIELD_QUANTITY, NumberField } from '../NumberField';
@@ -90,10 +91,20 @@ export function ItemTable(props: Props) {
   );
 }
 
+/** Where a popup fixed to the window opens: below its trigger, on the side the trigger sits. */
+type Anchor = { top: string; left?: string; right?: string };
+
+function anchorBelow(el: HTMLElement): Anchor {
+  const r = el.getBoundingClientRect();
+  const top = `${r.bottom + 4}px`;
+  // A trigger in the left half opens to the right, so the popup never leaves the frame on the left.
+  return r.left < window.innerWidth / 2 ? { top, left: `${r.left}px` } : { top, right: `${window.innerWidth - r.right}px` };
+}
+
 /** The number of lists holding an item; the list names show on click. */
 function InLists({ lists, verbose = false }: { lists: ItemDto['inLists']; verbose?: boolean }) {
   // Fixed to the window: the table's horizontal scroll container would clip it otherwise.
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const [at, setAt] = useState<Anchor | null>(null);
   useEffect(() => {
     if (!at) return;
     const close = () => setAt(null);
@@ -108,8 +119,7 @@ function InLists({ lists, verbose = false }: { lists: ItemDto['inLists']; verbos
   const label = lists.length === 1 ? t('closet.inListsOne') : t('closet.inListsCount', { count: lists.length });
   const toggle = (button: HTMLElement) => {
     if (at) return setAt(null);
-    const r = button.getBoundingClientRect();
-    setAt({ top: r.bottom + 4, right: window.innerWidth - r.right });
+    setAt(anchorBelow(button));
   };
   return (
     <>
@@ -124,11 +134,14 @@ function InLists({ lists, verbose = false }: { lists: ItemDto['inLists']; verbos
       >
         {verbose ? label : lists.length}
       </button>
-      {at && (
-        <span role="tooltip" class="trek-glass gc-popover" style={{ position: 'fixed', top: `${at.top}px`, right: `${at.right}px` }}>
-          {lists.map((l) => l.name).join(', ')}
-        </span>
-      )}
+      {at &&
+        // In the body: the cards' backdrop-filter would make them the frame of a fixed popup.
+        createPortal(
+          <span role="tooltip" class="trek-glass gc-popover" style={{ position: 'fixed', ...at }}>
+            {lists.map((l) => l.name).join(', ')}
+          </span>,
+          document.body,
+        )}
     </>
   );
 }
@@ -166,6 +179,94 @@ function ItemActions({ item, ...props }: Props & { item: ItemDto }) {
   );
 }
 
+/**
+ * Compact layout: edit, archive and delete wait behind a "⋯" button, so a row needs no
+ * line of its own for them. The menu is fixed to the window like the lists popup.
+ */
+function ItemMenu({ item, ...props }: Props & { item: ItemDto }) {
+  const [at, setAt] = useState<Anchor | null>(null);
+  const wrap = useRef<HTMLSpanElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!at) return;
+    const close = () => setAt(null);
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!wrap.current?.contains(target) && !menu.current?.contains(target)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      close();
+      button.current?.focus();
+    };
+    menu.current?.querySelector('button')?.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [at]);
+
+  const toggle = (el: HTMLElement) => {
+    if (at) return setAt(null);
+    setAt(anchorBelow(el));
+  };
+  const pick = (action: () => void) => () => {
+    setAt(null);
+    action();
+  };
+
+  return (
+    <span ref={wrap} class="gc-row-menu">
+      <button
+        ref={button}
+        type="button"
+        class="trek-btn trek-btn--ghost gc-icon-btn"
+        aria-label={t('closet.itemActions', { name: item.name })}
+        title={t('closet.itemActions', { name: item.name })}
+        aria-haspopup="menu"
+        aria-expanded={at !== null}
+        onClick={(e) => toggle(e.currentTarget)}
+      >
+        <MoreIcon />
+      </button>
+      {at &&
+        // In the body: the cards' backdrop-filter would make them the frame of a fixed menu.
+        createPortal(
+          <div
+            ref={menu}
+            role="menu"
+            class="trek-glass gc-menu"
+            style={{ position: 'fixed', ...at }}
+          >
+            <button type="button" role="menuitem" class="trek-btn trek-btn--ghost gc-menu-item" onClick={pick(() => props.onEdit(item))}>
+              <PencilIcon />
+              {t('common.edit')}
+            </button>
+            <button type="button" role="menuitem" class="trek-btn trek-btn--ghost gc-menu-item" onClick={pick(() => props.onArchive(item))}>
+              {item.archived ? <UnarchiveIcon /> : <ArchiveIcon />}
+              {item.archived ? t('closet.unarchive') : t('closet.archive')}
+            </button>
+            {props.isOwn && (
+              <button type="button" role="menuitem" class="trek-btn trek-btn--ghost gc-menu-item" onClick={pick(() => props.onDelete(item))}>
+                <TrashIcon />
+                {t('closet.deleteItem')}
+              </button>
+            )}
+          </div>,
+        document.body,
+      )}
+    </span>
+  );
+}
+
 /** Whether the item is in the target list, and whether the viewer may change that. */
 function targetState(item: ItemDto, props: Props) {
   const entry = item.inLists.find((l) => l.id === props.targetListId);
@@ -175,7 +276,7 @@ function targetState(item: ItemDto, props: Props) {
 
 /**
  * Compact layout: the target-list tick first, name and weight, product, lists and price,
- * then the target quantity and the item actions.
+ * the target quantity below (with a target list), and the item actions behind "⋯" at the end.
  */
 function CategoryRows(props: Props & { items: ItemDto[] }) {
   const { items, env, canEdit, targetListId } = props;
@@ -214,25 +315,23 @@ function CategoryRows(props: Props & { items: ItemDto[] }) {
                 </span>
                 <span class="num">{price}</span>
               </div>
-              {(targetListId || canEdit) && (
+              {targetListId && (
                 <div class="gc-row-controls">
-                  {targetListId && (
-                    <label class="gc-row-field">
-                      <span aria-hidden="true">{t('list.col.quantity')}</span>
-                      <NumberField
-                        value={entry?.quantity}
-                        min={1}
-                        max={MAX_FIELD_QUANTITY}
-                        label={`${t('list.quantity')}: ${item.name}`}
-                        disabled={disabled}
-                        onCommit={(quantity) => props.onTargetQuantity(item, quantity)}
-                      />
-                    </label>
-                  )}
-                  {canEdit && <ItemActions {...props} item={item} />}
+                  <label class="gc-row-field">
+                    <span aria-hidden="true">{t('list.col.quantity')}</span>
+                    <NumberField
+                      value={entry?.quantity}
+                      min={1}
+                      max={MAX_FIELD_QUANTITY}
+                      label={`${t('list.quantity')}: ${item.name}`}
+                      disabled={disabled}
+                      onCommit={(quantity) => props.onTargetQuantity(item, quantity)}
+                    />
+                  </label>
                 </div>
               )}
             </div>
+            {canEdit && <ItemMenu {...props} item={item} />}
           </li>
         );
       })}

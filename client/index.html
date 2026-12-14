@@ -108,6 +108,13 @@
     .gc-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
     .gc-row-tick { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 44px; cursor: pointer; }
     .gc-row-tick input { width: 20px; height: 20px; margin: 0; }
+    /* Compact closet rows: the item actions sit behind "⋯" at the end of the row. */
+    .gc-row-menu { flex: none; align-self: center; }
+    .gc-menu {
+      z-index: 10; display: flex; flex-direction: column; gap: 2px; padding: 4px; min-width: 11em;
+      background: var(--m-sheetop, var(--bg-card, Canvas));
+    }
+    .gc-menu-item { justify-content: flex-start; gap: 8px; width: 100%; white-space: nowrap; }
     /* "In 2 lists" reads as part of the details line; a tap names the lists. */
     .gc-lists-link {
       padding: 0; border: 0; background: none; color: inherit; font: inherit;
@@ -207,19 +214,19 @@
     }
   }
   function L(n2, t4, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
-    var s3, h3, v3, d3, _3, g3, k2, b = i3.__k || y;
-    for (w(t4) || (t4 = [t4]), l3 = H(r3, t4, b, l3, g3 = t4.length), s3 = 0; s3 < g3; s3++) null != (v3 = r3.__k[s3]) && (h3 = ~v3.__i && b[v3.__i] || p, v3.__i = s3, k2 = N(n2, v3, h3, f4, u3, o4, e3, l3, c3, a4), d3 = v3.__e, (h3.ref != v3.ref || 8 & h3.__u) && (h3.ref && E(h3.ref, null, v3, h3), v3.ref && a4.push(v3.ref, v3.__c || d3, v3)), _3 = _3 || d3, !(4 & v3.__u) || v3.__v && l3 && l3 == h3.__e && "function" == typeof v3.type ? "function" == typeof v3.type && void 0 !== k2 ? l3 = k2 : d3 && (l3 = d3.nextSibling) : l3 = I(v3, l3, n2, !h3.__v), h3.__ && (h3.__ = h3.__e = null), v3.__u &= -21);
+    var s3, h3, v3, d3, _3, g3, k3, b2 = i3.__k || y;
+    for (w(t4) || (t4 = [t4]), l3 = H(r3, t4, b2, l3, g3 = t4.length), s3 = 0; s3 < g3; s3++) null != (v3 = r3.__k[s3]) && (h3 = ~v3.__i && b2[v3.__i] || p, v3.__i = s3, k3 = N(n2, v3, h3, f4, u3, o4, e3, l3, c3, a4), d3 = v3.__e, (h3.ref != v3.ref || 8 & h3.__u) && (h3.ref && E(h3.ref, null, v3, h3), v3.ref && a4.push(v3.ref, v3.__c || d3, v3)), _3 = _3 || d3, !(4 & v3.__u) || v3.__v && l3 && l3 == h3.__e && "function" == typeof v3.type ? "function" == typeof v3.type && void 0 !== k3 ? l3 = k3 : d3 && (l3 = d3.nextSibling) : l3 = I(v3, l3, n2, !h3.__v), h3.__ && (h3.__ = h3.__e = null), v3.__u &= -21);
     return r3.__e = _3, l3;
   }
   function H(n2, t4, r3, i3, f4) {
-    var u3, o4, e3, l3, c3, a4, s3, p3, y3, v3 = r3.length, d3 = v3, _3 = 0, g3 = 0, k2 = n2.__k = Array(f4);
-    for (u3 = 0; u3 < f4; u3++) null != (o4 = t4[u3]) && "boolean" != typeof o4 && "function" != typeof o4 ? ("object" != typeof o4 || o4.constructor === String ? o4 = k2[u3] = m(null, o4) : w(o4) ? o4 = k2[u3] = m($, { children: o4 }) : o4.constructor === h && o4.__b ? o4 = k2[u3] = m(o4.type, o4.props, o4.key, o4.ref, o4.__v) : k2[u3] = o4, l3 = u3 + _3, o4.__ = n2, o4.__b = n2.__b + 1, e3 = null, ~(c3 = o4.__i = A(o4, r3, l3, d3)) && (d3--, (e3 = r3[c3]) && (e3.__u |= 2)), e3 && e3.__v ? (o4.__u |= 16, c3 == l3 - 1 ? _3-- : c3 == l3 + 1 ? _3++ : c3 != l3 && (c3 > l3 ? _3-- : _3++, g3 = 1)) : (~c3 || (f4 > v3 ? _3-- : f4 < v3 && _3++), "function" != typeof o4.type && (o4.__u |= 4))) : k2[u3] = null;
+    var u3, o4, e3, l3, c3, a4, s3, p3, y3, v3 = r3.length, d3 = v3, _3 = 0, g3 = 0, k3 = n2.__k = Array(f4);
+    for (u3 = 0; u3 < f4; u3++) null != (o4 = t4[u3]) && "boolean" != typeof o4 && "function" != typeof o4 ? ("object" != typeof o4 || o4.constructor === String ? o4 = k3[u3] = m(null, o4) : w(o4) ? o4 = k3[u3] = m($, { children: o4 }) : o4.constructor === h && o4.__b ? o4 = k3[u3] = m(o4.type, o4.props, o4.key, o4.ref, o4.__v) : k3[u3] = o4, l3 = u3 + _3, o4.__ = n2, o4.__b = n2.__b + 1, e3 = null, ~(c3 = o4.__i = A(o4, r3, l3, d3)) && (d3--, (e3 = r3[c3]) && (e3.__u |= 2)), e3 && e3.__v ? (o4.__u |= 16, c3 == l3 - 1 ? _3-- : c3 == l3 + 1 ? _3++ : c3 != l3 && (c3 > l3 ? _3-- : _3++, g3 = 1)) : (~c3 || (f4 > v3 ? _3-- : f4 < v3 && _3++), "function" != typeof o4.type && (o4.__u |= 4))) : k3[u3] = null;
     if (g3) {
-      for (a4 = [], s3 = [], u3 = 0; u3 < f4; u3++) if ((o4 = k2[u3]) && 16 & o4.__u) {
+      for (a4 = [], s3 = [], u3 = 0; u3 < f4; u3++) if ((o4 = k3[u3]) && 16 & o4.__u) {
         for (_3 = 0, p3 = a4.length; _3 < p3; ) a4[y3 = _3 + p3 >> 1] < o4.__i ? _3 = y3 + 1 : p3 = y3;
         a4[_3] = o4.__i, s3[u3] = _3 + 1;
       }
-      for (_3 = a4.length; u3--; ) s3[u3] && (s3[u3] == _3 ? _3-- : k2[u3].__u |= 4);
+      for (_3 = a4.length; u3--; ) s3[u3] && (s3[u3] == _3 ? _3-- : k3[u3].__u |= 4);
     }
     if (d3) for (u3 = 0; u3 < v3; u3++) !(e3 = r3[u3]) || 2 & e3.__u || (e3.__e == i3 && (i3 = S(e3)), F(e3, e3));
     return i3;
@@ -234,6 +241,11 @@
     for (t4 && !t4.parentNode && (t4 = S(n2)) && !t4.parentNode && (t4 = null), e3 = n2.__e, l3 = t4; l3 && 8 == l3.nodeType; ) l3 = l3.nextSibling;
     for (e3 != l3 && (!i3 && r3.moveBefore && e3.parentNode ? r3.moveBefore(e3, t4) : r3.insertBefore(e3, t4 || null)), t4 = e3; (t4 = t4 && t4.nextSibling) && 8 == t4.nodeType && !t4.data.startsWith("$s"); ) ;
     return t4;
+  }
+  function q(n2, t4) {
+    return t4 = t4 || [], null != n2 && "boolean" != typeof n2 && (w(n2) ? n2.some(function(n3) {
+      q(n3, t4);
+    }) : t4.push(n2)), t4;
   }
   function A(n2, t4, r3, i3) {
     var f4, u3 = n2.key, o4 = n2.type, e3 = t4[r3], l3 = e3 && !(2 & e3.__u);
@@ -276,39 +288,39 @@
     };
   }
   function N(t4, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
-    var s3, p3, v3, w2, d3, k2, b, m3, M, C3, j3, H2, I2, q, A3, O3, P3, T2, N2 = r3.type;
+    var s3, p3, v3, w4, d3, k3, b2, m3, M2, C3, j3, H3, I2, q3, A3, O3, P4, T3, N2 = r3.type;
     if (r3.constructor !== h) return null;
     128 & i3.__u && (c3 = 32 & i3.__u, s3 = i3.__c.__z) && (r3.__u |= c3, p3 = o4 = [], 8 == s3.nodeType ? l3 = V(s3, o4) : o4.push(s3), l3 = o4[0] || l3), (s3 = n.__b) && s3(r3);
     n: if ("function" == typeof N2) {
       v3 = e3.length;
       try {
-        if (m3 = r3.props, M = (s3 = N2.prototype) && s3.render, C3 = (s3 = N2.contextType) && f4[s3.__c], j3 = s3 ? C3 ? C3.props.value : s3.__ : f4, (w2 = i3.__c) ? (r3.__c = w2, 2 & w2.__g && (w2.__g |= 1)) : (M ? r3.__c = w2 = new N2(m3, j3) : (r3.__c = w2 = new x(m3, j3), w2.constructor = N2, w2.render = G), C3 && C3.sub(w2), w2.state || (w2.state = {}), w2.__n = f4, w2.__g |= 8, w2.__h = [], w2.__k = []), M && (w2.__s || (w2.__s = w2.state), N2.getDerivedStateFromProps && (w2.__s == w2.state && (w2.__s = _({}, w2.__s)), _(w2.__s, N2.getDerivedStateFromProps(m3, w2.__s)))), d3 = w2.props, k2 = w2.state, w2.__v = r3, i3.__c) {
-          if (m3 !== d3 && M && !N2.getDerivedStateFromProps && w2.componentWillReceiveProps && w2.componentWillReceiveProps(m3, j3), r3.__v == i3.__v && !(8 & w2.__g) || !(4 & w2.__g) && w2.shouldComponentUpdate && false === w2.shouldComponentUpdate(m3, w2.__s, j3)) {
-            r3.__v != i3.__v && (w2.props = m3, w2.state = w2.__s, w2.__g &= -9), r3.__e = i3.__e, r3.__k = i3.__k, r3.__k.some(function(n2) {
+        if (m3 = r3.props, M2 = (s3 = N2.prototype) && s3.render, C3 = (s3 = N2.contextType) && f4[s3.__c], j3 = s3 ? C3 ? C3.props.value : s3.__ : f4, (w4 = i3.__c) ? (r3.__c = w4, 2 & w4.__g && (w4.__g |= 1)) : (M2 ? r3.__c = w4 = new N2(m3, j3) : (r3.__c = w4 = new x(m3, j3), w4.constructor = N2, w4.render = G), C3 && C3.sub(w4), w4.state || (w4.state = {}), w4.__n = f4, w4.__g |= 8, w4.__h = [], w4.__k = []), M2 && (w4.__s || (w4.__s = w4.state), N2.getDerivedStateFromProps && (w4.__s == w4.state && (w4.__s = _({}, w4.__s)), _(w4.__s, N2.getDerivedStateFromProps(m3, w4.__s)))), d3 = w4.props, k3 = w4.state, w4.__v = r3, i3.__c) {
+          if (m3 !== d3 && M2 && !N2.getDerivedStateFromProps && w4.componentWillReceiveProps && w4.componentWillReceiveProps(m3, j3), r3.__v == i3.__v && !(8 & w4.__g) || !(4 & w4.__g) && w4.shouldComponentUpdate && false === w4.shouldComponentUpdate(m3, w4.__s, j3)) {
+            r3.__v != i3.__v && (w4.props = m3, w4.state = w4.__s, w4.__g &= -9), r3.__e = i3.__e, r3.__k = i3.__k, r3.__k.some(function(n2) {
               n2 && (n2.__ = r3);
-            }), y.push.apply(w2.__h, w2.__k), w2.__k = [], w2.__h.length && e3.push(w2), l3 = S(i3);
+            }), y.push.apply(w4.__h, w4.__k), w4.__k = [], w4.__h.length && e3.push(w4), l3 = S(i3);
             break n;
           }
-          w2.componentWillUpdate && w2.componentWillUpdate(m3, w2.__s, j3), M && w2.componentDidUpdate && w2.__h.push(function() {
-            w2.componentDidUpdate(d3, k2, b);
+          w4.componentWillUpdate && w4.componentWillUpdate(m3, w4.__s, j3), M2 && w4.componentDidUpdate && w4.__h.push(function() {
+            w4.componentDidUpdate(d3, k3, b2);
           });
-        } else M && !N2.getDerivedStateFromProps && w2.componentWillMount && w2.componentWillMount(), M && w2.componentDidMount && w2.__h.push(w2.componentDidMount);
-        w2.context = j3, w2.props = m3, w2.__P = t4, w2.__g &= -5, H2 = n.__r, I2 = M ? 1 : 25;
+        } else M2 && !N2.getDerivedStateFromProps && w4.componentWillMount && w4.componentWillMount(), M2 && w4.componentDidMount && w4.__h.push(w4.componentDidMount);
+        w4.context = j3, w4.props = m3, w4.__P = t4, w4.__g &= -5, H3 = n.__r, I2 = M2 ? 1 : 25;
         do {
-          w2.__g &= -9, H2 && H2(r3), s3 = w2.render(w2.props, w2.state = w2.__s, w2.context);
-        } while (8 & w2.__g && --I2);
-        M && (y.push.apply(w2.__h, w2.__k), w2.__k = []), w2.state = w2.__s, w2.getChildContext && (f4 = _({}, f4, w2.getChildContext())), M && i3.__c && w2.getSnapshotBeforeUpdate && (b = w2.getSnapshotBeforeUpdate(d3, k2)), q = s3 && s3.type === $ && null == s3.key ? s3.props.children : s3, m3.__P && (s3 = l3, u3 = (t4 = m3.__P).namespaceURI, c3 = o4 = null, i3.props && i3.props.__P != t4 && (i3.__k.some(function(n2) {
+          w4.__g &= -9, H3 && H3(r3), s3 = w4.render(w4.props, w4.state = w4.__s, w4.context);
+        } while (8 & w4.__g && --I2);
+        M2 && (y.push.apply(w4.__h, w4.__k), w4.__k = []), w4.state = w4.__s, w4.getChildContext && (f4 = _({}, f4, w4.getChildContext())), M2 && i3.__c && w4.getSnapshotBeforeUpdate && (b2 = w4.getSnapshotBeforeUpdate(d3, k3)), q3 = s3 && s3.type === $ && null == s3.key ? s3.props.children : s3, m3.__P && (s3 = l3, u3 = (t4 = m3.__P).namespaceURI, c3 = o4 = null, i3.props && i3.props.__P != t4 && (i3.__k.some(function(n2) {
           n2 && F(n2, n2);
-        }), i3.__k = null), l3 = i3.__k && S(i3, 0)), l3 = L(t4, q, r3, i3, f4, u3, o4, e3, l3, c3, a4), m3.__P && (r3.__e = null, l3 = s3), r3.__u &= -161, p3 && p3.some(g), w2.__h.length && e3.push(w2), 1 & w2.__g && (w2.__g &= -4);
+        }), i3.__k = null), l3 = i3.__k && S(i3, 0)), l3 = L(t4, q3, r3, i3, f4, u3, o4, e3, l3, c3, a4), m3.__P && (r3.__e = null, l3 = s3), r3.__u &= -161, p3 && p3.some(g), w4.__h.length && e3.push(w4), 1 & w4.__g && (w4.__g &= -4);
       } catch (t5) {
         if (e3.length = v3, r3.__v = null, c3 || o4) if (t5 && t5.then) {
           if (r3.__u |= 128 | c3, o4) {
-            for (~(P3 = o4.indexOf(l3 || void 0)) || (P3 = o4.length); (T2 = o4[P3 - 1]) && 8 == T2.nodeType; ) P3--;
-            for (; P3 < o4.length; P3++) if (T2 = o4[P3]) if (o4[P3] = null, A3) {
-              if (T2 == O3) break;
+            for (~(P4 = o4.indexOf(l3 || void 0)) || (P4 = o4.length); (T3 = o4[P4 - 1]) && 8 == T3.nodeType; ) P4--;
+            for (; P4 < o4.length; P4++) if (T3 = o4[P4]) if (o4[P4] = null, A3) {
+              if (T3 == O3) break;
             } else {
-              if (8 != T2.nodeType) break;
-              T2.data.startsWith("$s") && (O3 = V(A3 = T2));
+              if (8 != T3.nodeType) break;
+              T3.data.startsWith("$s") && (O3 = V(A3 = T3));
             }
           }
           if (!A3) {
@@ -350,23 +362,23 @@
     });
   }
   function D(t4, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
-    var s3, h3, y3, w2, _3, k2, b, m3, M = i3.props || p, $2 = r3.props, x3 = r3.type;
-    if ("svg" == x3 ? u3 = "http://www.w3.org/2000/svg" : "math" == x3 ? u3 = "http://www.w3.org/1998/Math/MathML" : u3 || (u3 = "http://www.w3.org/1999/xhtml"), o4) {
-      for (s3 = 0; s3 < o4.length; s3++) if ((_3 = o4[s3]) && (x3 ? _3.localName == x3 : 3 == _3.nodeType)) {
+    var s3, h3, y3, w4, _3, k3, b2, m3, M2 = i3.props || p, $3 = r3.props, x4 = r3.type;
+    if ("svg" == x4 ? u3 = "http://www.w3.org/2000/svg" : "math" == x4 ? u3 = "http://www.w3.org/1998/Math/MathML" : u3 || (u3 = "http://www.w3.org/1999/xhtml"), o4) {
+      for (s3 = 0; s3 < o4.length; s3++) if ((_3 = o4[s3]) && (x4 ? _3.localName == x4 : 3 == _3.nodeType)) {
         t4 = _3, o4[s3] = null;
         break;
       }
     }
     if (!t4) {
-      if (m3 = a4.ownerDocument || document, !x3) return m3.createTextNode($2);
-      t4 = m3.createElementNS(u3, x3, $2.is ? $2 : a4), l3 && (n.__m && n.__m(r3, o4), l3 = false), o4 = null;
+      if (m3 = a4.ownerDocument || document, !x4) return m3.createTextNode($3);
+      t4 = m3.createElementNS(u3, x4, $3.is ? $3 : a4), l3 && (n.__m && n.__m(r3, o4), l3 = false), o4 = null;
     }
-    if (x3) {
-      if (a4 = "template" == x3 && t4.content || t4, o4 = "textarea" == x3 && null != $2.defaultValue ? null : o4 && d.call(a4.childNodes), !l3 && o4) for (M = {}, s3 = 0; s3 < t4.attributes.length; s3++) M[(_3 = t4.attributes[s3]).name] = _3.value;
-      for (s3 in M) _3 = M[s3], "dangerouslySetInnerHTML" == s3 ? y3 = _3 : "children" == s3 || s3 in $2 || "value" == s3 && "defaultValue" in $2 || "checked" == s3 && "defaultChecked" in $2 || P(t4, s3, null, _3, u3);
-      for (s3 in $2) _3 = $2[s3], "children" == s3 ? w2 = _3 : "dangerouslySetInnerHTML" == s3 ? h3 = _3 : "value" == s3 ? k2 = _3 : "checked" == s3 ? b = _3 : l3 && "function" != typeof _3 || M[s3] === _3 || P(t4, s3, _3, M[s3], u3);
-      h3 ? (l3 || y3 && (h3.__html == y3.__html || h3.__html == t4.innerHTML) || (t4.innerHTML = h3.__html), r3.__k = []) : (y3 && (t4.textContent = ""), ("foreignObject" == x3 || "http://www.w3.org/1998/Math/MathML" == u3 && v.test(x3)) && (u3 = "http://www.w3.org/1999/xhtml"), L(a4, w2, r3, i3, f4, u3, o4, e3, o4 ? o4[0] : i3.__k && S(i3, 0), l3, c3), o4 && o4.some(g)), l3 && "textarea" != x3 || (s3 = "value", "progress" == x3 && null == k2 ? t4.removeAttribute(s3) : null == k2 || k2 === t4[s3] && ("progress" != x3 || k2) || P(t4, s3, k2, M[s3], u3), s3 = "checked", null != b && b != t4[s3] && P(t4, s3, b, M[s3], u3));
-    } else M === $2 || l3 && t4.data == $2 || (t4.data = $2);
+    if (x4) {
+      if (a4 = "template" == x4 && t4.content || t4, o4 = "textarea" == x4 && null != $3.defaultValue ? null : o4 && d.call(a4.childNodes), !l3 && o4) for (M2 = {}, s3 = 0; s3 < t4.attributes.length; s3++) M2[(_3 = t4.attributes[s3]).name] = _3.value;
+      for (s3 in M2) _3 = M2[s3], "dangerouslySetInnerHTML" == s3 ? y3 = _3 : "children" == s3 || s3 in $3 || "value" == s3 && "defaultValue" in $3 || "checked" == s3 && "defaultChecked" in $3 || P(t4, s3, null, _3, u3);
+      for (s3 in $3) _3 = $3[s3], "children" == s3 ? w4 = _3 : "dangerouslySetInnerHTML" == s3 ? h3 = _3 : "value" == s3 ? k3 = _3 : "checked" == s3 ? b2 = _3 : l3 && "function" != typeof _3 || M2[s3] === _3 || P(t4, s3, _3, M2[s3], u3);
+      h3 ? (l3 || y3 && (h3.__html == y3.__html || h3.__html == t4.innerHTML) || (t4.innerHTML = h3.__html), r3.__k = []) : (y3 && (t4.textContent = ""), ("foreignObject" == x4 || "http://www.w3.org/1998/Math/MathML" == u3 && v.test(x4)) && (u3 = "http://www.w3.org/1999/xhtml"), L(a4, w4, r3, i3, f4, u3, o4, e3, o4 ? o4[0] : i3.__k && S(i3, 0), l3, c3), o4 && o4.some(g)), l3 && "textarea" != x4 || (s3 = "value", "progress" == x4 && null == k3 ? t4.removeAttribute(s3) : null == k3 || k3 === t4[s3] && ("progress" != x4 || k3) || P(t4, s3, k3, M2[s3], u3), s3 = "checked", null != b2 && b2 != t4[s3] && P(t4, s3, b2, M2[s3], u3));
+    } else M2 === $3 || l3 && t4.data == $3 || (t4.data = $3);
     return t4;
   }
   function E(t4, r3, i3, f4) {
@@ -395,6 +407,12 @@
   function J(t4, r3) {
     var i3, f4, u3, o4;
     n.__ && n.__(t4, r3), 9 == r3.nodeType && (r3 = r3.documentElement), f4 = (i3 = t4 && 32 & t4.__u) ? null : r3.__k, r3.__k = m($, { children: [t4] }), u3 = [], o4 = [], N(r3, r3.__k, f4 || p, p, r3.namespaceURI, f4 ? null : r3.firstChild ? d.call(r3.childNodes) : null, u3, f4 ? f4.__e : r3.firstChild, i3, o4), B(u3, r3.__k, o4), r3.__k.props.children = null;
+  }
+  function R(n2) {
+    return n2.children;
+  }
+  function U(n2, t4) {
+    return m(R, { __P: t4, children: n2 });
   }
   var n, t, r, i, f, u, o, e, l, c, a, s, h, p, y, v, w, d, _;
   var init_preact = __esm({
@@ -673,6 +691,7 @@
         "closet.archive": "Archive",
         "closet.unarchive": "Unarchive",
         "closet.deleteItem": "Delete item",
+        "closet.itemActions": "Actions for {name}",
         "closet.deleteConfirm": 'Delete "{name}" permanently? It is also removed from all lists.',
         "closet.readOnly": "You can only view this closet.",
         "closet.owner": "Closet of {name}",
@@ -838,6 +857,7 @@
         "closet.archive": "Archivieren",
         "closet.unarchive": "Wiederherstellen",
         "closet.deleteItem": "Gegenstand l\xF6schen",
+        "closet.itemActions": "Aktionen f\xFCr {name}",
         "closet.deleteConfirm": "\u201E{name}\u201C endg\xFCltig l\xF6schen? Der Gegenstand wird auch aus allen Listen entfernt.",
         "closet.readOnly": "Du kannst diesen Schrank nur ansehen.",
         "closet.owner": "Schrank von {name}",
@@ -1373,7 +1393,7 @@
       }
     );
   }
-  var PencilIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, CloseIcon;
+  var PencilIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, MoreIcon, CloseIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1401,10 +1421,92 @@
         /* @__PURE__ */ a3("path", { d: "M10 11v6" }),
         /* @__PURE__ */ a3("path", { d: "M14 11v6" })
       ] });
+      MoreIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("circle", { cx: "12", cy: "12", r: "1" }),
+        /* @__PURE__ */ a3("circle", { cx: "19", cy: "12", r: "1" }),
+        /* @__PURE__ */ a3("circle", { cx: "5", cy: "12", r: "1" })
+      ] });
       CloseIcon = () => /* @__PURE__ */ a3(Icon, { children: [
         /* @__PURE__ */ a3("path", { d: "M18 6 6 18" }),
         /* @__PURE__ */ a3("path", { d: "m6 6 12 12" })
       ] });
+    }
+  });
+
+  // node_modules/preact/compat/dist/compat.mjs
+  function U2(n2, t4) {
+    var e3 = U(n2, t4);
+    return e3.containerInfo = t4, e3;
+  }
+  var w3, x3, P3, $2, z3, H2, Y, J2, K2, Q2;
+  var init_compat = __esm({
+    "node_modules/preact/compat/dist/compat.mjs"() {
+      init_preact();
+      init_preact();
+      init_hooks();
+      init_hooks();
+      w3 = Object.assign;
+      x3 = /^(-|f[lo].*[^se]$|g.{5,}[^ps]$|z|o[pr]|(W.{5})?[lL]i.*(t|mp)$|an|(bo|s).{4}Im|sca|m.{6}[ds]|ta|c.*[st]$|wido|ini|asp|fill|st)/;
+      P3 = /* @__PURE__ */ Symbol.for("react.element");
+      $2 = /^(?:accent|alignment|arabic|baseline|cap|clip(?!PathU)|color|dominant|fill|flood|font|glyph(?!R)|horiz|image(?!S)|letter|lighting|marker(?!H|W|U)|overline|paint|pointer|shape|stop|strikethrough|stroke|text(?!L)|transform|underline|unicode|units|v|vector|vert|word|writing|x(?!C))[A-Z]/;
+      z3 = /[A-Z0-9]/g;
+      H2 = typeof document < "u";
+      Y = function(n2) {
+        return /fil|che|rad/.test(n2);
+      };
+      x.prototype.isReactComponent = true, ["componentWillMount", "componentWillReceiveProps", "componentWillUpdate"].forEach(function(n2) {
+        Object.defineProperty(x.prototype, n2, { configurable: true, get: function() {
+          return this["UNSAFE_" + n2];
+        }, set: function(t4) {
+          Object.defineProperty(this, n2, { configurable: true, writable: true, value: t4 });
+        } });
+      });
+      J2 = n.event;
+      n.event = function(n2) {
+        return J2 && (n2 = J2(n2)), n2.persist = function() {
+        }, n2.isPropagationStopped = function() {
+          return this.cancelBubble;
+        }, n2.isDefaultPrevented = function() {
+          return this.defaultPrevented;
+        }, n2.nativeEvent = n2;
+      };
+      K2 = { configurable: true, get: function() {
+        return this.class;
+      } };
+      Q2 = n.vnode;
+      n.vnode = function(t4) {
+        if ("string" == typeof t4.type) !(function(t5) {
+          var e4 = t5.props, r4 = t5.type, u3 = {}, i3 = -1 == r4.indexOf("-");
+          for (var o4 in e4) {
+            var f4 = e4[o4];
+            if (!("value" == o4 && "defaultValue" in e4 && null == f4 || H2 && "children" == o4 && "noscript" == r4 || "class" == o4 || "className" == o4)) {
+              if ("style" == o4 && f4 && f4.constructor == Object) {
+                var l3 = void 0;
+                for (var a4 in f4) "number" != typeof f4[a4] || x3.test(a4) || (l3 || (l3 = f4 = w3({}, f4)), f4[a4] += "px");
+              } else if ("defaultValue" == o4 && "value" in e4 && null == e4.value) o4 = "value";
+              else if ("download" == o4 && true === f4) f4 = "";
+              else if ("translate" == o4 && "no" === f4) f4 = false;
+              else if ("o" == o4[0] && "n" == o4[1]) {
+                var c3 = o4.toLowerCase();
+                "ondoubleclick" == c3 ? o4 = "ondblclick" : "onchange" != c3 || "input" != r4 && "textarea" != r4 || Y(e4.type) ? "onfocus" == c3 ? o4 = "onfocusin" : "onblur" == c3 && (o4 = "onfocusout") : c3 = o4 = "oninput", "oninput" == c3 && u3[o4 = c3] && (o4 = "oninputCapture");
+              } else i3 && "children" != o4 && $2.test(o4) ? o4 = o4.replace(z3, "-$&").toLowerCase() : null === f4 && (f4 = void 0);
+              u3[o4] = f4;
+            }
+          }
+          "select" == r4 && (function(t6, e5) {
+            var r5 = null != e5.defaultValue ? e5.defaultValue : e5.multiple && Array.isArray(e5.value) ? e5.value : null;
+            null != r5 && (e5.value = q(t6.children).forEach(function(n2) {
+              n2.props.selected = e5.multiple ? -1 != r5.indexOf(n2.props.value) : r5 == n2.props.value;
+            }));
+          })(e4, u3), e4.class && !e4.className ? (u3.class = e4.class, Object.defineProperty(u3, "className", K2)) : e4.className && (u3.class = u3.className = e4.className), t5.props = u3;
+        })(t4);
+        else if ("function" == typeof t4.type && ("ref" in t4.props && "prototype" in t4.type && t4.type.prototype.render && (t4.ref = t4.props.ref, delete t4.props.ref), t4.type.defaultProps)) {
+          var e3 = w3({}, t4.props);
+          for (var r3 in t4.type.defaultProps) void 0 === e3[r3] && (e3[r3] = t4.type.defaultProps[r3]);
+          t4.props = e3;
+        }
+        t4.ref && !("ref" in t4.props) && Object.defineProperty(t4.props, "ref", { value: t4.ref, configurable: true, writable: true }), t4.$$typeof = P3, Q2 && Q2(t4);
+      };
     }
   });
 
@@ -1545,6 +1647,11 @@
       );
     }) });
   }
+  function anchorBelow(el) {
+    const r3 = el.getBoundingClientRect();
+    const top = `${r3.bottom + 4}px`;
+    return r3.left < window.innerWidth / 2 ? { top, left: `${r3.left}px` } : { top, right: `${window.innerWidth - r3.right}px` };
+  }
   function InLists({ lists, verbose = false }) {
     const [at, setAt] = s2(null);
     y2(() => {
@@ -1561,8 +1668,7 @@
     const label = lists.length === 1 ? t3("closet.inListsOne") : t3("closet.inListsCount", { count: lists.length });
     const toggle = (button) => {
       if (at) return setAt(null);
-      const r3 = button.getBoundingClientRect();
-      setAt({ top: r3.bottom + 4, right: window.innerWidth - r3.right });
+      setAt(anchorBelow(button));
     };
     return /* @__PURE__ */ a3($, { children: [
       /* @__PURE__ */ a3(
@@ -1578,7 +1684,11 @@
           children: verbose ? label : lists.length
         }
       ),
-      at && /* @__PURE__ */ a3("span", { role: "tooltip", class: "trek-glass gc-popover", style: { position: "fixed", top: `${at.top}px`, right: `${at.right}px` }, children: lists.map((l3) => l3.name).join(", ") })
+      at && // In the body: the cards' backdrop-filter would make them the frame of a fixed popup.
+      U2(
+        /* @__PURE__ */ a3("span", { role: "tooltip", class: "trek-glass gc-popover", style: { position: "fixed", ...at }, children: lists.map((l3) => l3.name).join(", ") }),
+        document.body
+      )
     ] });
   }
   function ItemName({ item }) {
@@ -1596,6 +1706,87 @@
       /* @__PURE__ */ a3(IconButton, { label: t3("common.edit"), onClick: () => props.onEdit(item), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
       /* @__PURE__ */ a3(IconButton, { label: item.archived ? t3("closet.unarchive") : t3("closet.archive"), onClick: () => props.onArchive(item), children: item.archived ? /* @__PURE__ */ a3(UnarchiveIcon, {}) : /* @__PURE__ */ a3(ArchiveIcon, {}) }),
       props.isOwn && /* @__PURE__ */ a3(IconButton, { label: t3("closet.deleteItem"), onClick: () => props.onDelete(item), children: /* @__PURE__ */ a3(TrashIcon, {}) })
+    ] });
+  }
+  function ItemMenu({ item, ...props }) {
+    const [at, setAt] = s2(null);
+    const wrap = _2(null);
+    const button = _2(null);
+    const menu = _2(null);
+    y2(() => {
+      if (!at) return;
+      const close = () => setAt(null);
+      const onPointer = (e3) => {
+        const target = e3.target;
+        if (!wrap.current?.contains(target) && !menu.current?.contains(target)) close();
+      };
+      const onKey = (e3) => {
+        if (e3.key !== "Escape") return;
+        close();
+        button.current?.focus();
+      };
+      menu.current?.querySelector("button")?.focus({ preventScroll: true });
+      document.addEventListener("pointerdown", onPointer);
+      document.addEventListener("keydown", onKey);
+      window.addEventListener("scroll", close, true);
+      window.addEventListener("resize", close);
+      return () => {
+        document.removeEventListener("pointerdown", onPointer);
+        document.removeEventListener("keydown", onKey);
+        window.removeEventListener("scroll", close, true);
+        window.removeEventListener("resize", close);
+      };
+    }, [at]);
+    const toggle = (el) => {
+      if (at) return setAt(null);
+      setAt(anchorBelow(el));
+    };
+    const pick = (action) => () => {
+      setAt(null);
+      action();
+    };
+    return /* @__PURE__ */ a3("span", { ref: wrap, class: "gc-row-menu", children: [
+      /* @__PURE__ */ a3(
+        "button",
+        {
+          ref: button,
+          type: "button",
+          class: "trek-btn trek-btn--ghost gc-icon-btn",
+          "aria-label": t3("closet.itemActions", { name: item.name }),
+          title: t3("closet.itemActions", { name: item.name }),
+          "aria-haspopup": "menu",
+          "aria-expanded": at !== null,
+          onClick: (e3) => toggle(e3.currentTarget),
+          children: /* @__PURE__ */ a3(MoreIcon, {})
+        }
+      ),
+      at && // In the body: the cards' backdrop-filter would make them the frame of a fixed menu.
+      U2(
+        /* @__PURE__ */ a3(
+          "div",
+          {
+            ref: menu,
+            role: "menu",
+            class: "trek-glass gc-menu",
+            style: { position: "fixed", ...at },
+            children: [
+              /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "trek-btn trek-btn--ghost gc-menu-item", onClick: pick(() => props.onEdit(item)), children: [
+                /* @__PURE__ */ a3(PencilIcon, {}),
+                t3("common.edit")
+              ] }),
+              /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "trek-btn trek-btn--ghost gc-menu-item", onClick: pick(() => props.onArchive(item)), children: [
+                item.archived ? /* @__PURE__ */ a3(UnarchiveIcon, {}) : /* @__PURE__ */ a3(ArchiveIcon, {}),
+                item.archived ? t3("closet.unarchive") : t3("closet.archive")
+              ] }),
+              props.isOwn && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "trek-btn trek-btn--ghost gc-menu-item", onClick: pick(() => props.onDelete(item)), children: [
+                /* @__PURE__ */ a3(TrashIcon, {}),
+                t3("closet.deleteItem")
+              ] })
+            ]
+          }
+        ),
+        document.body
+      )
     ] });
   }
   function targetState(item, props) {
@@ -1634,24 +1825,22 @@
             ] }),
             /* @__PURE__ */ a3("span", { class: "num", children: price })
           ] }),
-          (targetListId || canEdit) && /* @__PURE__ */ a3("div", { class: "gc-row-controls", children: [
-            targetListId && /* @__PURE__ */ a3("label", { class: "gc-row-field", children: [
-              /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: t3("list.col.quantity") }),
-              /* @__PURE__ */ a3(
-                NumberField,
-                {
-                  value: entry?.quantity,
-                  min: 1,
-                  max: MAX_FIELD_QUANTITY,
-                  label: `${t3("list.quantity")}: ${item.name}`,
-                  disabled,
-                  onCommit: (quantity) => props.onTargetQuantity(item, quantity)
-                }
-              )
-            ] }),
-            canEdit && /* @__PURE__ */ a3(ItemActions, { ...props, item })
-          ] })
-        ] })
+          targetListId && /* @__PURE__ */ a3("div", { class: "gc-row-controls", children: /* @__PURE__ */ a3("label", { class: "gc-row-field", children: [
+            /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: t3("list.col.quantity") }),
+            /* @__PURE__ */ a3(
+              NumberField,
+              {
+                value: entry?.quantity,
+                min: 1,
+                max: MAX_FIELD_QUANTITY,
+                label: `${t3("list.quantity")}: ${item.name}`,
+                disabled,
+                onCommit: (quantity) => props.onTargetQuantity(item, quantity)
+              }
+            )
+          ] }) })
+        ] }),
+        canEdit && /* @__PURE__ */ a3(ItemMenu, { ...props, item })
       ] }, item.id);
     }) });
   }
@@ -1721,6 +1910,7 @@
       init_icons();
       init_i18n();
       init_hooks();
+      init_compat();
       init_Card();
       init_NumberField();
       init_jsxRuntime();
@@ -1738,8 +1928,8 @@
         "function" == typeof define && define.amd ? define([], t4) : "object" == typeof module && "undefined" != typeof exports ? module.exports = t4() : e3.Papa = t4();
       })(exports, function r3() {
         var n2 = "undefined" != typeof self ? self : "undefined" != typeof window ? window : void 0 !== n2 ? n2 : {};
-        var s3 = !n2.document && !!n2.postMessage, a4 = n2.IS_PAPA_WORKER || false, o4 = {}, h3 = 0, w2 = {};
-        function q(e3) {
+        var s3 = !n2.document && !!n2.postMessage, a4 = n2.IS_PAPA_WORKER || false, o4 = {}, h3 = 0, w4 = {};
+        function q3(e3) {
           return 65279 === e3.charCodeAt(0) ? e3.slice(1) : e3;
         }
         function u3(e3) {
@@ -1753,25 +1943,25 @@
               let e5 = this._config.newline;
               e5 || (r4 = this._config.quoteChar || '"', e5 = this._handle.guessLineEndings(t4, r4)), t4 = [...t4.split(e5).slice(i4)].join(e5);
             }
-            this.isFirstChunk && U(this._config.beforeFirstChunk) && void 0 !== (r4 = this._config.beforeFirstChunk(t4)) && (t4 = r4), this.isFirstChunk = false, this._halted = false;
+            this.isFirstChunk && U3(this._config.beforeFirstChunk) && void 0 !== (r4 = this._config.beforeFirstChunk(t4)) && (t4 = r4), this.isFirstChunk = false, this._halted = false;
             var i4 = this._partialLine + t4, r4 = (this._partialLine = "", this._handle.parse(i4, this._baseIndex, !this._finished));
             if (!this._handle.paused() && !this._handle.aborted()) {
               t4 = r4.meta.cursor, i4 = (this._finished || (this._partialLine = i4.substring(t4 - this._baseIndex), this._baseIndex = t4), r4 && r4.data && (this._rowCount += r4.data.length), this._finished || this._config.preview && this._rowCount >= this._config.preview);
-              if (a4) n2.postMessage({ results: r4, workerId: w2.WORKER_ID, finished: i4 });
-              else if (U(this._config.chunk) && !e4) {
+              if (a4) n2.postMessage({ results: r4, workerId: w4.WORKER_ID, finished: i4 });
+              else if (U3(this._config.chunk) && !e4) {
                 if (this._config.chunk(r4, this._handle), this._handle.paused() || this._handle.aborted()) return void (this._halted = true);
                 this._completeResults = r4 = void 0;
               }
-              return this._config.step || this._config.chunk || (this._completeResults.data = this._completeResults.data.concat(r4.data), this._completeResults.errors = this._completeResults.errors.concat(r4.errors), this._completeResults.meta = r4.meta), this._completed || !i4 || !U(this._config.complete) || r4 && r4.meta.aborted || (this._config.complete(this._completeResults, this._input), this._completed = true), i4 || r4 && r4.meta.paused || this._nextChunk(), r4;
+              return this._config.step || this._config.chunk || (this._completeResults.data = this._completeResults.data.concat(r4.data), this._completeResults.errors = this._completeResults.errors.concat(r4.errors), this._completeResults.meta = r4.meta), this._completed || !i4 || !U3(this._config.complete) || r4 && r4.meta.aborted || (this._config.complete(this._completeResults, this._input), this._completed = true), i4 || r4 && r4.meta.paused || this._nextChunk(), r4;
             }
             this._halted = true;
           }, this._sendError = function(e4) {
-            U(this._config.error) ? this._config.error(e4) : a4 && this._config.error && n2.postMessage({ workerId: w2.WORKER_ID, error: e4, finished: false });
+            U3(this._config.error) ? this._config.error(e4) : a4 && this._config.error && n2.postMessage({ workerId: w4.WORKER_ID, error: e4, finished: false });
           };
         }
         function d3(e3) {
           var r4;
-          (e3 = e3 || {}).chunkSize || (e3.chunkSize = w2.RemoteChunkSize), u3.call(this, e3), this._nextChunk = s3 ? function() {
+          (e3 = e3 || {}).chunkSize || (e3.chunkSize = w4.RemoteChunkSize), u3.call(this, e3), this._nextChunk = s3 ? function() {
             this._readChunk(), this._chunkLoaded();
           } : function() {
             this._readChunk();
@@ -1803,7 +1993,7 @@
           };
         }
         function l3(e3) {
-          (e3 = e3 || {}).chunkSize || (e3.chunkSize = w2.LocalChunkSize), u3.call(this, e3);
+          (e3 = e3 || {}).chunkSize || (e3.chunkSize = w4.LocalChunkSize), u3.call(this, e3);
           var i4, r4, n3 = "undefined" != typeof FileReader;
           this.stream = function(e4) {
             this._input = e4, r4 = e4.slice || e4.webkitSlice || e4.mozSlice, n3 ? ((i4 = new FileReader()).onload = m3(this._chunkLoaded, this), i4.onerror = m3(this._chunkError, this)) : i4 = new FileReaderSync(), this._nextChunk();
@@ -1860,7 +2050,7 @@
             return "greedy" === m4.skipEmptyLines ? "" === e4.join("").trim() : 1 === e4.length && 0 === e4[0].length;
           }
           function _4() {
-            if (p4 && a5 && (k2("Delimiter", "UndetectableDelimiter", "Unable to auto-detect delimiting character; defaulted to '" + w2.DefaultDelimiter + "'"), a5 = false), m4.skipEmptyLines && (p4.data = p4.data.filter(function(e5) {
+            if (p4 && a5 && (k3("Delimiter", "UndetectableDelimiter", "Unable to auto-detect delimiting character; defaulted to '" + w4.DefaultDelimiter + "'"), a5 = false), m4.skipEmptyLines && (p4.data = p4.data.filter(function(e5) {
               return !y3(e5);
             })), g4()) {
               let t6 = function(e5) {
@@ -1882,7 +2072,7 @@
                 })(t7) ? parseFloat(t7) : d4.test(t7) ? new Date(t7) : "" === t7 ? null : t7) : t7)(n4 = m4.header ? r6 >= c4.length ? "__parsed_extra" : c4[r6] : n4, s5 = m4.transform ? m4.transform(s5, n4) : s5);
                 "__parsed_extra" === n4 ? (i6[n4] = i6[n4] || [], i6[n4].push(s5)) : i6[n4] = s5;
               }
-              return m4.header && (r6 > c4.length ? k2("FieldMismatch", "TooManyFields", "Too many fields: expected " + c4.length + " fields but parsed " + r6, l4 + t6) : r6 < c4.length && k2("FieldMismatch", "TooFewFields", "Too few fields: expected " + c4.length + " fields but parsed " + r6, l4 + t6)), i6;
+              return m4.header && (r6 > c4.length ? k3("FieldMismatch", "TooManyFields", "Too many fields: expected " + c4.length + " fields but parsed " + r6, l4 + t6) : r6 < c4.length && k3("FieldMismatch", "TooFewFields", "Too few fields: expected " + c4.length + " fields but parsed " + r6, l4 + t6)), i6;
             }
             var r5;
             p4 && (m4.header || m4.dynamicTyping || m4.transform) && (r5 = 1, !p4.data.length || Array.isArray(p4.data[0]) ? (p4.data = p4.data.map(i5), r5 = p4.data.length) : p4.data = i5(p4.data, 0), m4.header && p4.meta && (p4.meta.fields = c4), l4 += r5);
@@ -1890,116 +2080,116 @@
           function g4() {
             return m4.header && 0 === c4.length;
           }
-          function k2(e4, t5, i5, r5) {
+          function k3(e4, t5, i5, r5) {
             e4 = { type: e4, code: t5, message: i5 };
             void 0 !== r5 && (e4.row = r5), p4.errors.push(e4);
           }
-          U(m4.step) && (t4 = m4.step, m4.step = function(e4) {
+          U3(m4.step) && (t4 = m4.step, m4.step = function(e4) {
             p4 = e4, g4() ? _4() : (_4(), 0 !== p4.data.length && (r4 += e4.data.length, m4.preview && r4 > m4.preview ? s4.abort() : (p4.data = p4.data[0], t4(p4, i4))));
           }), this.parse = function(e4, t5, i5) {
-            var r5 = m4.quoteChar || '"', r5 = (m4.newline || (m4.newline = this.guessLineEndings(e4, r5)), a5 = false, m4.delimiter ? U(m4.delimiter) && (m4.delimiter = m4.delimiter(e4), p4.meta.delimiter = m4.delimiter) : ((r5 = ((e5, t6, i6, r6, n4) => {
+            var r5 = m4.quoteChar || '"', r5 = (m4.newline || (m4.newline = this.guessLineEndings(e4, r5)), a5 = false, m4.delimiter ? U3(m4.delimiter) && (m4.delimiter = m4.delimiter(e4), p4.meta.delimiter = m4.delimiter) : ((r5 = ((e5, t6, i6, r6, n4) => {
               var s5, a6, o6, h5;
-              n4 = n4 || [",", "	", "|", ";", w2.RECORD_SEP, w2.UNIT_SEP];
+              n4 = n4 || [",", "	", "|", ";", w4.RECORD_SEP, w4.UNIT_SEP];
               for (var u5 = 0; u5 < n4.length; u5++) {
-                for (var d5, l5 = n4[u5], f6 = 0, c5 = 0, p5 = 0, _5 = (o6 = void 0, new b({ comments: r6, delimiter: l5, newline: t6, preview: 10 }).parse(e5)), g5 = 0; g5 < _5.data.length; g5++) i6 && y3(_5.data[g5]) ? p5++ : (d5 = _5.data[g5].length, c5 += d5, void 0 === o6 ? o6 = d5 : 0 < d5 && (f6 += Math.abs(d5 - o6), o6 = d5));
+                for (var d5, l5 = n4[u5], f6 = 0, c5 = 0, p5 = 0, _5 = (o6 = void 0, new b2({ comments: r6, delimiter: l5, newline: t6, preview: 10 }).parse(e5)), g5 = 0; g5 < _5.data.length; g5++) i6 && y3(_5.data[g5]) ? p5++ : (d5 = _5.data[g5].length, c5 += d5, void 0 === o6 ? o6 = d5 : 0 < d5 && (f6 += Math.abs(d5 - o6), o6 = d5));
                 0 < _5.data.length && (c5 /= _5.data.length - p5), 1.99 < c5 && (void 0 === a6 || f6 < a6 || f6 === a6 && h5 < c5) && (a6 = f6, s5 = l5, h5 = c5);
               }
               return { successful: !!(m4.delimiter = s5), bestDelimiter: s5 };
-            })(e4, m4.newline, m4.skipEmptyLines, m4.comments, m4.delimitersToGuess)).successful ? m4.delimiter = r5.bestDelimiter : (a5 = true, m4.delimiter = w2.DefaultDelimiter), p4.meta.delimiter = m4.delimiter), E2(m4));
-            return r5.header = g4(), m4.preview && m4.header && r5.preview++, n3 = e4, s4 = new b(r5), p4 = s4.parse(n3, t5, i5), _4(), f5 ? { meta: { paused: true } } : p4 || { meta: { paused: false } };
+            })(e4, m4.newline, m4.skipEmptyLines, m4.comments, m4.delimitersToGuess)).successful ? m4.delimiter = r5.bestDelimiter : (a5 = true, m4.delimiter = w4.DefaultDelimiter), p4.meta.delimiter = m4.delimiter), E2(m4));
+            return r5.header = g4(), m4.preview && m4.header && r5.preview++, n3 = e4, s4 = new b2(r5), p4 = s4.parse(n3, t5, i5), _4(), f5 ? { meta: { paused: true } } : p4 || { meta: { paused: false } };
           }, this.paused = function() {
             return f5;
           }, this.pause = function() {
-            f5 = true, s4.abort(), n3 = U(m4.chunk) ? "" : n3.substring(s4.getCharIndex());
+            f5 = true, s4.abort(), n3 = U3(m4.chunk) ? "" : n3.substring(s4.getCharIndex());
           }, this.resume = function() {
             i4.streamer._halted ? (f5 = false, i4.streamer.parseChunk(n3, true)) : setTimeout(i4.resume, 3);
           }, this.aborted = function() {
             return e3;
           }, this.abort = function() {
-            e3 = true, s4.abort(), p4.meta.aborted = true, U(m4.complete) && m4.complete(p4), n3 = "";
+            e3 = true, s4.abort(), p4.meta.aborted = true, U3(m4.complete) && m4.complete(p4), n3 = "";
           }, this.guessLineEndings = function(e4, t5) {
             e4 = e4.substring(0, 1048576);
-            var t5 = new RegExp(P3(t5) + "([^]*?)" + P3(t5), "gm"), i5 = (e4 = e4.replace(t5, "")).split("\r"), t5 = e4.split("\n"), e4 = 1 < t5.length && t5[0].length < i5[0].length;
+            var t5 = new RegExp(P4(t5) + "([^]*?)" + P4(t5), "gm"), i5 = (e4 = e4.replace(t5, "")).split("\r"), t5 = e4.split("\n"), e4 = 1 < t5.length && t5[0].length < i5[0].length;
             if (1 === i5.length || e4) return "\n";
             for (var r5 = 0, n4 = 0; n4 < i5.length; n4++) "\n" === i5[n4][0] && r5++;
             return r5 >= i5.length / 2 ? "\r\n" : "\r";
           };
         }
-        function P3(e3) {
+        function P4(e3) {
           return e3.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         }
-        function b(C3) {
-          var S2 = (C3 = C3 || {}).delimiter, O3 = C3.newline, x3 = C3.comments, T2 = C3.step, I2 = C3.preview, A3 = C3.fastMode, D3 = null, L2 = false, F3 = null == C3.quoteChar ? '"' : C3.quoteChar, z3 = F3;
-          if (void 0 !== C3.escapeChar && (z3 = C3.escapeChar), ("string" != typeof S2 || -1 < w2.BAD_DELIMITERS.indexOf(S2)) && (S2 = ","), x3 === S2) throw new Error("Comment character same as delimiter");
-          true === x3 ? x3 = "#" : ("string" != typeof x3 || -1 < w2.BAD_DELIMITERS.indexOf(x3)) && (x3 = false), "\n" !== O3 && "\r" !== O3 && "\r\n" !== O3 && (O3 = "\n");
-          var M = 0, j3 = false;
+        function b2(C3) {
+          var S2 = (C3 = C3 || {}).delimiter, O3 = C3.newline, x4 = C3.comments, T3 = C3.step, I2 = C3.preview, A3 = C3.fastMode, D3 = null, L2 = false, F3 = null == C3.quoteChar ? '"' : C3.quoteChar, z4 = F3;
+          if (void 0 !== C3.escapeChar && (z4 = C3.escapeChar), ("string" != typeof S2 || -1 < w4.BAD_DELIMITERS.indexOf(S2)) && (S2 = ","), x4 === S2) throw new Error("Comment character same as delimiter");
+          true === x4 ? x4 = "#" : ("string" != typeof x4 || -1 < w4.BAD_DELIMITERS.indexOf(x4)) && (x4 = false), "\n" !== O3 && "\r" !== O3 && "\r\n" !== O3 && (O3 = "\n");
+          var M2 = 0, j3 = false;
           this.parse = function(i4, t4, r4) {
             if ("string" != typeof i4) throw new Error("Input must be a string");
-            var n3 = i4.length, e3 = S2.length, s4 = O3.length, a5 = x3.length, o5 = U(T2), h4 = [], u4 = [], d4 = [], l4 = M = 0;
+            var n3 = i4.length, e3 = S2.length, s4 = O3.length, a5 = x4.length, o5 = U3(T3), h4 = [], u4 = [], d4 = [], l4 = M2 = 0;
             if (!i4) return v3();
             if (A3 || false !== A3 && -1 === i4.indexOf(F3)) {
               for (var f5 = i4.split(O3), c4 = 0; c4 < f5.length; c4++) {
-                if (d4 = f5[c4], M += d4.length, c4 !== f5.length - 1) M += O3.length;
+                if (d4 = f5[c4], M2 += d4.length, c4 !== f5.length - 1) M2 += O3.length;
                 else if (r4) return v3();
-                if (!x3 || d4.substring(0, a5) !== x3) {
+                if (!x4 || d4.substring(0, a5) !== x4) {
                   if (o5) {
-                    if (h4 = [], k2(d4.split(S2)), R(), j3) return v3();
-                  } else k2(d4.split(S2));
+                    if (h4 = [], k3(d4.split(S2)), R2(), j3) return v3();
+                  } else k3(d4.split(S2));
                   if (I2 && I2 <= c4) return h4 = h4.slice(0, I2), v3(true);
                 }
               }
               return v3();
             }
-            for (var p4 = i4.indexOf(S2, M), _4 = i4.indexOf(O3, M), g4 = new RegExp(P3(z3) + P3(F3), "g"), m4 = i4.indexOf(F3, M); ; ) if (i4[M] === F3) for (m4 = M, M++; ; ) {
-              if (-1 === (m4 = i4.indexOf(F3, m4 + 1))) return r4 || u4.push({ type: "Quotes", code: "MissingQuotes", message: "Quoted field unterminated", row: h4.length, index: M }), b2();
-              if (m4 === n3 - 1) return b2(i4.substring(M, m4).replace(g4, F3));
-              if (F3 === z3 && i4[m4 + 1] === z3) m4++;
-              else if (F3 === z3 || 0 === m4 || i4[m4 - 1] !== z3) {
+            for (var p4 = i4.indexOf(S2, M2), _4 = i4.indexOf(O3, M2), g4 = new RegExp(P4(z4) + P4(F3), "g"), m4 = i4.indexOf(F3, M2); ; ) if (i4[M2] === F3) for (m4 = M2, M2++; ; ) {
+              if (-1 === (m4 = i4.indexOf(F3, m4 + 1))) return r4 || u4.push({ type: "Quotes", code: "MissingQuotes", message: "Quoted field unterminated", row: h4.length, index: M2 }), b3();
+              if (m4 === n3 - 1) return b3(i4.substring(M2, m4).replace(g4, F3));
+              if (F3 === z4 && i4[m4 + 1] === z4) m4++;
+              else if (F3 === z4 || 0 === m4 || i4[m4 - 1] !== z4) {
                 -1 !== p4 && p4 < m4 + 1 && (p4 = i4.indexOf(S2, m4 + 1));
-                var y3 = w3(-1 === (_4 = -1 !== _4 && _4 < m4 + 1 ? i4.indexOf(O3, m4 + 1) : _4) ? p4 : Math.min(p4, _4));
+                var y3 = w5(-1 === (_4 = -1 !== _4 && _4 < m4 + 1 ? i4.indexOf(O3, m4 + 1) : _4) ? p4 : Math.min(p4, _4));
                 if (i4.substr(m4 + 1 + y3, e3) === S2) {
-                  d4.push(i4.substring(M, m4).replace(g4, F3)), i4[M = m4 + 1 + y3 + e3] !== F3 && (m4 = i4.indexOf(F3, M)), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), -1 !== _4 && _4 < M && (_4 = i4.indexOf(O3, M));
+                  d4.push(i4.substring(M2, m4).replace(g4, F3)), i4[M2 = m4 + 1 + y3 + e3] !== F3 && (m4 = i4.indexOf(F3, M2)), -1 !== p4 && p4 < M2 && (p4 = i4.indexOf(S2, M2)), -1 !== _4 && _4 < M2 && (_4 = i4.indexOf(O3, M2));
                   break;
                 }
-                y3 = w3(_4);
+                y3 = w5(_4);
                 if (i4.substring(m4 + 1 + y3, m4 + 1 + y3 + s4) === O3) {
-                  if (d4.push(i4.substring(M, m4).replace(g4, F3)), E3(m4 + 1 + y3 + s4), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), m4 = i4.indexOf(F3, M), o5 && (R(), j3)) return v3();
+                  if (d4.push(i4.substring(M2, m4).replace(g4, F3)), E3(m4 + 1 + y3 + s4), -1 !== p4 && p4 < M2 && (p4 = i4.indexOf(S2, M2)), m4 = i4.indexOf(F3, M2), o5 && (R2(), j3)) return v3();
                   if (I2 && h4.length >= I2) return v3(true);
                   break;
                 }
-                u4.push({ type: "Quotes", code: "InvalidQuotes", message: "Trailing quote on quoted field is malformed", row: h4.length, index: M }), m4++;
+                u4.push({ type: "Quotes", code: "InvalidQuotes", message: "Trailing quote on quoted field is malformed", row: h4.length, index: M2 }), m4++;
               }
             }
-            else if (x3 && 0 === d4.length && i4.substring(M, M + a5) === x3) {
+            else if (x4 && 0 === d4.length && i4.substring(M2, M2 + a5) === x4) {
               if (-1 === _4) return v3();
-              M = _4 + s4, _4 = i4.indexOf(O3, M), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M));
-            } else if (-1 !== p4 && (p4 < _4 || -1 === _4)) d4.push(i4.substring(M, p4)), M = p4 + e3, p4 = i4.indexOf(S2, M);
+              M2 = _4 + s4, _4 = i4.indexOf(O3, M2), -1 !== p4 && p4 < M2 && (p4 = i4.indexOf(S2, M2));
+            } else if (-1 !== p4 && (p4 < _4 || -1 === _4)) d4.push(i4.substring(M2, p4)), M2 = p4 + e3, p4 = i4.indexOf(S2, M2);
             else {
               if (-1 === _4) break;
-              if (d4.push(i4.substring(M, _4)), E3(_4 + s4), o5 && (R(), j3)) return v3();
+              if (d4.push(i4.substring(M2, _4)), E3(_4 + s4), o5 && (R2(), j3)) return v3();
               if (I2 && h4.length >= I2) return v3(true);
             }
-            return b2();
-            function k2(e4) {
-              h4.push(e4), l4 = M;
+            return b3();
+            function k3(e4) {
+              h4.push(e4), l4 = M2;
             }
-            function w3(e4) {
+            function w5(e4) {
               var t5 = 0;
               return t5 = -1 !== e4 && (e4 = i4.substring(m4 + 1, e4)) && "" === e4.trim() ? e4.length : t5;
             }
-            function b2(e4) {
-              return r4 || (void 0 === e4 && (e4 = i4.substring(M)), d4.push(e4), M = n3, k2(d4), o5 && R()), v3();
+            function b3(e4) {
+              return r4 || (void 0 === e4 && (e4 = i4.substring(M2)), d4.push(e4), M2 = n3, k3(d4), o5 && R2()), v3();
             }
             function E3(e4) {
-              M = e4, k2(d4), d4 = [], _4 = i4.indexOf(O3, M);
+              M2 = e4, k3(d4), d4 = [], _4 = i4.indexOf(O3, M2);
             }
             function v3(e4) {
               if (C3.header && !t4 && h4.length && !L2) {
                 var s5 = h4[0], a6 = /* @__PURE__ */ Object.create(null), o6 = new Set(s5);
                 let n4 = false;
                 for (let r5 = 0; r5 < s5.length; r5++) {
-                  let i5 = q(s5[r5]);
-                  if (a6[i5 = U(C3.transformHeader) ? C3.transformHeader(i5, r5) : i5]) {
+                  let i5 = q3(s5[r5]);
+                  if (a6[i5 = U3(C3.transformHeader) ? C3.transformHeader(i5, r5) : i5]) {
                     let e5, t5 = a6[i5];
                     for (; e5 = i5 + "_" + t5, t5++, o6.has(e5); ) ;
                     o6.add(e5), s5[r5] = e5, a6[i5]++, n4 = true, (D3 = null === D3 ? {} : D3)[e5] = i5;
@@ -2010,13 +2200,13 @@
               }
               return { data: h4, errors: u4, meta: { delimiter: S2, linebreak: O3, aborted: j3, truncated: !!e4, cursor: l4 + (t4 || 0), renamedHeaders: D3 } };
             }
-            function R() {
-              T2(v3()), h4 = [], u4 = [];
+            function R2() {
+              T3(v3()), h4 = [], u4 = [];
             }
           }, this.abort = function() {
             j3 = true;
           }, this.getCharIndex = function() {
-            return M;
+            return M2;
           };
         }
         function p3(e3) {
@@ -2026,16 +2216,16 @@
             var n3 = { abort: function() {
               r4 = true, _3(t4.workerId, { data: [], errors: [], meta: { aborted: true } });
             }, pause: g3, resume: g3 };
-            if (U(i4.userStep)) {
+            if (U3(i4.userStep)) {
               for (var s4 = 0; s4 < t4.results.data.length && (i4.userStep({ data: t4.results.data[s4], errors: t4.results.errors, meta: t4.results.meta }, n3), !r4); s4++) ;
               delete t4.results;
-            } else U(i4.userChunk) && (i4.userChunk(t4.results, n3, t4.file), delete t4.results);
+            } else U3(i4.userChunk) && (i4.userChunk(t4.results, n3, t4.file), delete t4.results);
           }
           t4.finished && !r4 && _3(t4.workerId, t4.results);
         }
         function _3(e3, t4) {
           var i4 = o4[e3];
-          U(i4.userComplete) && i4.userComplete(t4), i4.terminate(), delete o4[e3];
+          U3(i4.userComplete) && i4.userComplete(t4), i4.terminate(), delete o4[e3];
         }
         function g3() {
           throw new Error("Not implemented.");
@@ -2051,29 +2241,29 @@
             e3.apply(t4, arguments);
           };
         }
-        function U(e3) {
+        function U3(e3) {
           return "function" == typeof e3;
         }
-        return w2.parse = function(e3, t4) {
+        return w4.parse = function(e3, t4) {
           var i4 = (t4 = t4 || {}).dynamicTyping || false;
-          U(i4) && (t4.dynamicTypingFunction = i4, i4 = {});
-          if (t4.dynamicTyping = i4, t4.transform = !!U(t4.transform) && t4.transform, void 0 !== t4.downloadTimeout) {
+          U3(i4) && (t4.dynamicTypingFunction = i4, i4 = {});
+          if (t4.dynamicTyping = i4, t4.transform = !!U3(t4.transform) && t4.transform, void 0 !== t4.downloadTimeout) {
             var i4 = parseInt(t4.downloadTimeout);
             if (isNaN(i4)) throw new Error("Config downloadTimeout value (" + t4.downloadTimeout + ") not parsable by parseInt(val).");
             t4.downloadTimeout = i4;
           }
-          if (!t4.worker || !w2.WORKERS_SUPPORTED) return i4 = null, w2.NODE_STREAM_INPUT, "string" == typeof e3 ? (e3 = q(e3), i4 = new (t4.download ? d3 : f4)(t4)) : true === e3.readable && U(e3.read) && U(e3.on) ? i4 = new c3(t4) : (n2.File && e3 instanceof File || e3 instanceof Object) && (i4 = new l3(t4)), i4.stream(e3);
+          if (!t4.worker || !w4.WORKERS_SUPPORTED) return i4 = null, w4.NODE_STREAM_INPUT, "string" == typeof e3 ? (e3 = q3(e3), i4 = new (t4.download ? d3 : f4)(t4)) : true === e3.readable && U3(e3.read) && U3(e3.on) ? i4 = new c3(t4) : (n2.File && e3 instanceof File || e3 instanceof Object) && (i4 = new l3(t4)), i4.stream(e3);
           (i4 = (() => {
             var e4;
-            return !!w2.WORKERS_SUPPORTED && (e4 = (() => {
+            return !!w4.WORKERS_SUPPORTED && (e4 = (() => {
               var e5 = n2.URL || n2.webkitURL || null, t5 = r3.toString();
-              return w2.BLOB_URL || (w2.BLOB_URL = e5.createObjectURL(new Blob(["var global = (function() { if (typeof self !== 'undefined') { return self; } if (typeof window !== 'undefined') { return window; } if (typeof global !== 'undefined') { return global; } return {}; })(); global.IS_PAPA_WORKER=true; ", "(", t5, ")();"], { type: "text/javascript" })));
+              return w4.BLOB_URL || (w4.BLOB_URL = e5.createObjectURL(new Blob(["var global = (function() { if (typeof self !== 'undefined') { return self; } if (typeof window !== 'undefined') { return window; } if (typeof global !== 'undefined') { return global; } return {}; })(); global.IS_PAPA_WORKER=true; ", "(", t5, ")();"], { type: "text/javascript" })));
             })(), (e4 = new n2.Worker(e4)).onmessage = p3, e4.id = h3++, o4[e4.id] = e4);
-          })()).userStep = t4.step, i4.userChunk = t4.chunk, i4.userComplete = t4.complete, i4.userError = t4.error, t4.step = U(t4.step), t4.chunk = U(t4.chunk), t4.complete = U(t4.complete), t4.error = U(t4.error), delete t4.worker, i4.postMessage({ input: e3, config: t4, workerId: i4.id });
-        }, w2.unparse = function(e3, t4) {
+          })()).userStep = t4.step, i4.userChunk = t4.chunk, i4.userComplete = t4.complete, i4.userError = t4.error, t4.step = U3(t4.step), t4.chunk = U3(t4.chunk), t4.complete = U3(t4.complete), t4.error = U3(t4.error), delete t4.worker, i4.postMessage({ input: e3, config: t4, workerId: i4.id });
+        }, w4.unparse = function(e3, t4) {
           var s4 = false, g4 = true, m4 = ",", y3 = "\r\n", a5 = '"', o5 = a5 + a5, i4 = false, r4 = null, h4 = false, u4 = ((() => {
             if ("object" == typeof t4) {
-              if ("string" != typeof t4.delimiter || w2.BAD_DELIMITERS.filter(function(e4) {
+              if ("string" != typeof t4.delimiter || w4.BAD_DELIMITERS.filter(function(e4) {
                 return -1 !== t4.delimiter.indexOf(e4);
               }).length || (m4 = t4.delimiter), "boolean" != typeof t4.quotes && "function" != typeof t4.quotes && !Array.isArray(t4.quotes) || (s4 = t4.quotes), "boolean" != typeof t4.skipEmptyLines && "string" != typeof t4.skipEmptyLines || (i4 = t4.skipEmptyLines), "string" == typeof t4.newline && (y3 = t4.newline), "string" == typeof t4.quoteChar && (a5 = t4.quoteChar, o5 = a5 + a5), "boolean" == typeof t4.header && (g4 = t4.header), Array.isArray(t4.columns)) {
                 if (0 === t4.columns.length) throw new Error("Option columns is empty");
@@ -2081,7 +2271,7 @@
               }
               void 0 !== t4.escapeChar && (o5 = t4.escapeChar + a5), t4.escapeFormulae instanceof RegExp ? h4 = t4.escapeFormulae : "boolean" == typeof t4.escapeFormulae && t4.escapeFormulae && (h4 = /^[=+\-@\t\r].*$/);
             }
-          })(), new RegExp(P3(a5), "g"));
+          })(), new RegExp(P4(a5), "g"));
           "string" == typeof e3 && (e3 = JSON.parse(e3));
           if (Array.isArray(e3)) {
             if (!e3.length) return n3(r4, e3, i4);
@@ -2092,7 +2282,7 @@
           function n3(e4, t5, i5) {
             var r5 = "", n4 = ("string" == typeof e4 && (e4 = JSON.parse(e4)), "string" == typeof t5 && (t5 = JSON.parse(t5)), Array.isArray(e4) && 0 < e4.length), s5 = !Array.isArray(t5[0]);
             if (n4 && g4) {
-              for (var a6 = 0; a6 < e4.length; a6++) 0 < a6 && (r5 += m4), r5 += k2(e4[a6], a6);
+              for (var a6 = 0; a6 < e4.length; a6++) 0 < a6 && (r5 += m4), r5 += k3(e4[a6], a6);
               0 < t5.length && (r5 += y3);
             }
             for (var o6 = 0; o6 < t5.length; o6++) {
@@ -2108,25 +2298,25 @@
                 for (var p4 = 0; p4 < h5; p4++) {
                   0 < p4 && !d4 && (r5 += m4);
                   var _4 = n4 && s5 ? e4[p4] : p4;
-                  r5 += k2(t5[o6][_4], p4);
+                  r5 += k3(t5[o6][_4], p4);
                 }
                 o6 < t5.length - 1 && (!i5 || 0 < h5 && !d4) && (r5 += y3);
               }
             }
             return r5;
           }
-          function k2(e4, t5) {
+          function k3(e4, t5) {
             var i5, r5, n4;
             return null == e4 ? "" : e4.constructor === Date ? isNaN(e4.getTime()) ? "" : e4.toISOString() : (n4 = false, i5 = e4.toString(), h4 && "number" != typeof e4 && "bigint" != typeof e4 && "boolean" != typeof e4 && h4.test(i5) && (e4 = i5 = "'" + i5, n4 = true), r5 = i5.replace(u4, o5), (n4 = n4 || true === s4 || "function" == typeof s4 && s4(e4, t5) || Array.isArray(s4) && s4[t5] || ((e5, t6) => {
               for (var i6 = 0; i6 < t6.length; i6++) if (-1 < e5.indexOf(t6[i6])) return true;
               return false;
-            })(r5, w2.BAD_DELIMITERS) || -1 < r5.indexOf(m4) || -1 < i5.indexOf(a5) || " " === r5.charAt(0) || " " === r5.charAt(r5.length - 1)) ? a5 + r5 + a5 : r5);
+            })(r5, w4.BAD_DELIMITERS) || -1 < r5.indexOf(m4) || -1 < i5.indexOf(a5) || " " === r5.charAt(0) || " " === r5.charAt(r5.length - 1)) ? a5 + r5 + a5 : r5);
           }
-        }, w2.RECORD_SEP = String.fromCharCode(30), w2.UNIT_SEP = String.fromCharCode(31), w2.BYTE_ORDER_MARK = "\uFEFF", w2.BAD_DELIMITERS = ["\r", "\n", '"', w2.BYTE_ORDER_MARK], w2.WORKERS_SUPPORTED = !s3 && !!n2.Worker, w2.NODE_STREAM_INPUT = 1, w2.LocalChunkSize = 10485760, w2.RemoteChunkSize = 5242880, w2.DefaultDelimiter = ",", w2.Parser = b, w2.ParserHandle = i3, w2.NetworkStreamer = d3, w2.FileStreamer = l3, w2.StringStreamer = f4, w2.ReadableStreamStreamer = c3, a4 && (n2.onmessage = function(e3) {
+        }, w4.RECORD_SEP = String.fromCharCode(30), w4.UNIT_SEP = String.fromCharCode(31), w4.BYTE_ORDER_MARK = "\uFEFF", w4.BAD_DELIMITERS = ["\r", "\n", '"', w4.BYTE_ORDER_MARK], w4.WORKERS_SUPPORTED = !s3 && !!n2.Worker, w4.NODE_STREAM_INPUT = 1, w4.LocalChunkSize = 10485760, w4.RemoteChunkSize = 5242880, w4.DefaultDelimiter = ",", w4.Parser = b2, w4.ParserHandle = i3, w4.NetworkStreamer = d3, w4.FileStreamer = l3, w4.StringStreamer = f4, w4.ReadableStreamStreamer = c3, a4 && (n2.onmessage = function(e3) {
           e3 = e3.data;
-          void 0 === w2.WORKER_ID && e3 && (w2.WORKER_ID = e3.workerId);
-          "string" == typeof e3.input ? n2.postMessage({ workerId: w2.WORKER_ID, results: w2.parse(e3.input, e3.config), finished: true }) : (n2.File && e3.input instanceof File || e3.input instanceof Object) && (e3 = w2.parse(e3.input, e3.config)) && n2.postMessage({ workerId: w2.WORKER_ID, results: e3, finished: true });
-        }), (d3.prototype = Object.create(u3.prototype)).constructor = d3, (l3.prototype = Object.create(u3.prototype)).constructor = l3, (f4.prototype = Object.create(f4.prototype)).constructor = f4, (c3.prototype = Object.create(u3.prototype)).constructor = c3, w2;
+          void 0 === w4.WORKER_ID && e3 && (w4.WORKER_ID = e3.workerId);
+          "string" == typeof e3.input ? n2.postMessage({ workerId: w4.WORKER_ID, results: w4.parse(e3.input, e3.config), finished: true }) : (n2.File && e3.input instanceof File || e3.input instanceof Object) && (e3 = w4.parse(e3.input, e3.config)) && n2.postMessage({ workerId: w4.WORKER_ID, results: e3, finished: true });
+        }), (d3.prototype = Object.create(u3.prototype)).constructor = d3, (l3.prototype = Object.create(u3.prototype)).constructor = l3, (f4.prototype = Object.create(f4.prototype)).constructor = f4, (c3.prototype = Object.create(u3.prototype)).constructor = c3, w4;
       });
     }
   });
@@ -3851,7 +4041,7 @@
         { label: "nav.shares", nav: { view: "shares" } },
         { label: "nav.redeem", nav: { view: "redeem" } }
       ];
-      same = (a4, b) => a4.view === b.view && a4.id === b.id && a4.target === b.target;
+      same = (a4, b2) => a4.view === b2.view && a4.id === b2.id && a4.target === b2.target;
       COMPACT_BELOW_PX = 900;
     }
   });
