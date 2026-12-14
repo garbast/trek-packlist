@@ -22,7 +22,7 @@
     /* Totals rows: same 40px rhythm as the item rows, through line height instead of a fixed row height. */
     .gc-totals .gc-table td { line-height: 32px; padding-block: 4px; }
     .gc-table col.col-target { width: 7.5em; }
-    .gc-qty-input { width: 3.5em; min-width: 0; padding-left: 4px; padding-right: 2px; }
+    .gc-qty-input { width: 3.5em; min-width: 0; padding-inline: 4px 2px; }
     /* Name and product share what the fixed columns leave, 30:70 (Chrome and Firefox
        scale percentage columns into the remaining width in a fixed table layout). */
     .gc-table col.col-name { width: 30%; }
@@ -54,13 +54,15 @@
     /* Narrow windows scroll a group table sideways instead of squeezing the name column. */
     .gc-table-wrap { overflow-x: auto; }
     .gc-table--closet { min-width: 64em; }
-    /* Phones: the side menu sits above the content instead of beside it. */
-    @media (max-width: 720px) {
-      .gc-shell { flex-direction: column; align-items: stretch !important; }
-      /* Without this the column grows to the widest table instead of scrolling it. */
-      .gc-shell > * { max-width: 100%; }
-      .gc-shell > nav { min-width: 0 !important; }
-    }
+    /* Compact layout (phone or a narrow frame): the navigation sits above the content. */
+    .gc-shell--compact { flex-direction: column; align-items: stretch !important; }
+    /* Without this the column grows to the widest table instead of scrolling it. */
+    .gc-shell--compact > * { max-width: 100%; }
+    /* Compact navigation: one row of chips that scrolls sideways. */
+    .gc-nav-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .gc-nav-chips > .gc-nav-item { flex: none; white-space: nowrap; }
+    .gc-nav-chips > .trek-btn--ghost { border: 1px solid var(--m-cbr, var(--border-primary, rgba(127, 127, 127, 0.3))); }
+    .gc-nav-chips > [aria-current="page"] { border-color: var(--trek-accent, currentColor); }
     .gc-table--list { min-width: 48em; }
     /* Side menu: entries start at the left edge; the section label lines up with
        the entry text (button padding 16px + 1px border). */
@@ -146,13 +148,13 @@
     }
   }
   function L(n2, t4, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
-    var s3, h3, v3, d2, _3, g3, k2, b = i3.__k || y;
-    for (w(t4) || (t4 = [t4]), l3 = H(r3, t4, b, l3, g3 = t4.length), s3 = 0; s3 < g3; s3++) null != (v3 = r3.__k[s3]) && (h3 = ~v3.__i && b[v3.__i] || p, v3.__i = s3, k2 = N(n2, v3, h3, f4, u3, o4, e3, l3, c3, a4), d2 = v3.__e, (h3.ref != v3.ref || 8 & h3.__u) && (h3.ref && E(h3.ref, null, v3, h3), v3.ref && a4.push(v3.ref, v3.__c || d2, v3)), _3 = _3 || d2, !(4 & v3.__u) || v3.__v && l3 && l3 == h3.__e && "function" == typeof v3.type ? "function" == typeof v3.type && void 0 !== k2 ? l3 = k2 : d2 && (l3 = d2.nextSibling) : l3 = I(v3, l3, n2, !h3.__v), h3.__ && (h3.__ = h3.__e = null), v3.__u &= -21);
+    var s3, h3, v3, d3, _3, g3, k2, b = i3.__k || y;
+    for (w(t4) || (t4 = [t4]), l3 = H(r3, t4, b, l3, g3 = t4.length), s3 = 0; s3 < g3; s3++) null != (v3 = r3.__k[s3]) && (h3 = ~v3.__i && b[v3.__i] || p, v3.__i = s3, k2 = N(n2, v3, h3, f4, u3, o4, e3, l3, c3, a4), d3 = v3.__e, (h3.ref != v3.ref || 8 & h3.__u) && (h3.ref && E(h3.ref, null, v3, h3), v3.ref && a4.push(v3.ref, v3.__c || d3, v3)), _3 = _3 || d3, !(4 & v3.__u) || v3.__v && l3 && l3 == h3.__e && "function" == typeof v3.type ? "function" == typeof v3.type && void 0 !== k2 ? l3 = k2 : d3 && (l3 = d3.nextSibling) : l3 = I(v3, l3, n2, !h3.__v), h3.__ && (h3.__ = h3.__e = null), v3.__u &= -21);
     return r3.__e = _3, l3;
   }
   function H(n2, t4, r3, i3, f4) {
-    var u3, o4, e3, l3, c3, a4, s3, p3, y3, v3 = r3.length, d2 = v3, _3 = 0, g3 = 0, k2 = n2.__k = Array(f4);
-    for (u3 = 0; u3 < f4; u3++) null != (o4 = t4[u3]) && "boolean" != typeof o4 && "function" != typeof o4 ? ("object" != typeof o4 || o4.constructor === String ? o4 = k2[u3] = m(null, o4) : w(o4) ? o4 = k2[u3] = m($, { children: o4 }) : o4.constructor === h && o4.__b ? o4 = k2[u3] = m(o4.type, o4.props, o4.key, o4.ref, o4.__v) : k2[u3] = o4, l3 = u3 + _3, o4.__ = n2, o4.__b = n2.__b + 1, e3 = null, ~(c3 = o4.__i = A(o4, r3, l3, d2)) && (d2--, (e3 = r3[c3]) && (e3.__u |= 2)), e3 && e3.__v ? (o4.__u |= 16, c3 == l3 - 1 ? _3-- : c3 == l3 + 1 ? _3++ : c3 != l3 && (c3 > l3 ? _3-- : _3++, g3 = 1)) : (~c3 || (f4 > v3 ? _3-- : f4 < v3 && _3++), "function" != typeof o4.type && (o4.__u |= 4))) : k2[u3] = null;
+    var u3, o4, e3, l3, c3, a4, s3, p3, y3, v3 = r3.length, d3 = v3, _3 = 0, g3 = 0, k2 = n2.__k = Array(f4);
+    for (u3 = 0; u3 < f4; u3++) null != (o4 = t4[u3]) && "boolean" != typeof o4 && "function" != typeof o4 ? ("object" != typeof o4 || o4.constructor === String ? o4 = k2[u3] = m(null, o4) : w(o4) ? o4 = k2[u3] = m($, { children: o4 }) : o4.constructor === h && o4.__b ? o4 = k2[u3] = m(o4.type, o4.props, o4.key, o4.ref, o4.__v) : k2[u3] = o4, l3 = u3 + _3, o4.__ = n2, o4.__b = n2.__b + 1, e3 = null, ~(c3 = o4.__i = A(o4, r3, l3, d3)) && (d3--, (e3 = r3[c3]) && (e3.__u |= 2)), e3 && e3.__v ? (o4.__u |= 16, c3 == l3 - 1 ? _3-- : c3 == l3 + 1 ? _3++ : c3 != l3 && (c3 > l3 ? _3-- : _3++, g3 = 1)) : (~c3 || (f4 > v3 ? _3-- : f4 < v3 && _3++), "function" != typeof o4.type && (o4.__u |= 4))) : k2[u3] = null;
     if (g3) {
       for (a4 = [], s3 = [], u3 = 0; u3 < f4; u3++) if ((o4 = k2[u3]) && 16 & o4.__u) {
         for (_3 = 0, p3 = a4.length; _3 < p3; ) a4[y3 = _3 + p3 >> 1] < o4.__i ? _3 = y3 + 1 : p3 = y3;
@@ -160,7 +162,7 @@
       }
       for (_3 = a4.length; u3--; ) s3[u3] && (s3[u3] == _3 ? _3-- : k2[u3].__u |= 4);
     }
-    if (d2) for (u3 = 0; u3 < v3; u3++) !(e3 = r3[u3]) || 2 & e3.__u || (e3.__e == i3 && (i3 = S(e3)), F(e3, e3));
+    if (d3) for (u3 = 0; u3 < v3; u3++) !(e3 = r3[u3]) || 2 & e3.__u || (e3.__e == i3 && (i3 = S(e3)), F(e3, e3));
     return i3;
   }
   function I(n2, t4, r3, i3) {
@@ -215,28 +217,28 @@
     };
   }
   function N(t4, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
-    var s3, p3, v3, w2, d2, k2, b, m3, M, C3, j3, H2, I2, q, A3, O3, P3, T2, N2 = r3.type;
+    var s3, p3, v3, w2, d3, k2, b, m3, M, C3, j3, H2, I2, q, A3, O3, P3, T2, N2 = r3.type;
     if (r3.constructor !== h) return null;
     128 & i3.__u && (c3 = 32 & i3.__u, s3 = i3.__c.__z) && (r3.__u |= c3, p3 = o4 = [], 8 == s3.nodeType ? l3 = V(s3, o4) : o4.push(s3), l3 = o4[0] || l3), (s3 = n.__b) && s3(r3);
     n: if ("function" == typeof N2) {
       v3 = e3.length;
       try {
-        if (m3 = r3.props, M = (s3 = N2.prototype) && s3.render, C3 = (s3 = N2.contextType) && f4[s3.__c], j3 = s3 ? C3 ? C3.props.value : s3.__ : f4, (w2 = i3.__c) ? (r3.__c = w2, 2 & w2.__g && (w2.__g |= 1)) : (M ? r3.__c = w2 = new N2(m3, j3) : (r3.__c = w2 = new x(m3, j3), w2.constructor = N2, w2.render = G), C3 && C3.sub(w2), w2.state || (w2.state = {}), w2.__n = f4, w2.__g |= 8, w2.__h = [], w2.__k = []), M && (w2.__s || (w2.__s = w2.state), N2.getDerivedStateFromProps && (w2.__s == w2.state && (w2.__s = _({}, w2.__s)), _(w2.__s, N2.getDerivedStateFromProps(m3, w2.__s)))), d2 = w2.props, k2 = w2.state, w2.__v = r3, i3.__c) {
-          if (m3 !== d2 && M && !N2.getDerivedStateFromProps && w2.componentWillReceiveProps && w2.componentWillReceiveProps(m3, j3), r3.__v == i3.__v && !(8 & w2.__g) || !(4 & w2.__g) && w2.shouldComponentUpdate && false === w2.shouldComponentUpdate(m3, w2.__s, j3)) {
+        if (m3 = r3.props, M = (s3 = N2.prototype) && s3.render, C3 = (s3 = N2.contextType) && f4[s3.__c], j3 = s3 ? C3 ? C3.props.value : s3.__ : f4, (w2 = i3.__c) ? (r3.__c = w2, 2 & w2.__g && (w2.__g |= 1)) : (M ? r3.__c = w2 = new N2(m3, j3) : (r3.__c = w2 = new x(m3, j3), w2.constructor = N2, w2.render = G), C3 && C3.sub(w2), w2.state || (w2.state = {}), w2.__n = f4, w2.__g |= 8, w2.__h = [], w2.__k = []), M && (w2.__s || (w2.__s = w2.state), N2.getDerivedStateFromProps && (w2.__s == w2.state && (w2.__s = _({}, w2.__s)), _(w2.__s, N2.getDerivedStateFromProps(m3, w2.__s)))), d3 = w2.props, k2 = w2.state, w2.__v = r3, i3.__c) {
+          if (m3 !== d3 && M && !N2.getDerivedStateFromProps && w2.componentWillReceiveProps && w2.componentWillReceiveProps(m3, j3), r3.__v == i3.__v && !(8 & w2.__g) || !(4 & w2.__g) && w2.shouldComponentUpdate && false === w2.shouldComponentUpdate(m3, w2.__s, j3)) {
             r3.__v != i3.__v && (w2.props = m3, w2.state = w2.__s, w2.__g &= -9), r3.__e = i3.__e, r3.__k = i3.__k, r3.__k.some(function(n2) {
               n2 && (n2.__ = r3);
             }), y.push.apply(w2.__h, w2.__k), w2.__k = [], w2.__h.length && e3.push(w2), l3 = S(i3);
             break n;
           }
           w2.componentWillUpdate && w2.componentWillUpdate(m3, w2.__s, j3), M && w2.componentDidUpdate && w2.__h.push(function() {
-            w2.componentDidUpdate(d2, k2, b);
+            w2.componentDidUpdate(d3, k2, b);
           });
         } else M && !N2.getDerivedStateFromProps && w2.componentWillMount && w2.componentWillMount(), M && w2.componentDidMount && w2.__h.push(w2.componentDidMount);
         w2.context = j3, w2.props = m3, w2.__P = t4, w2.__g &= -5, H2 = n.__r, I2 = M ? 1 : 25;
         do {
           w2.__g &= -9, H2 && H2(r3), s3 = w2.render(w2.props, w2.state = w2.__s, w2.context);
         } while (8 & w2.__g && --I2);
-        M && (y.push.apply(w2.__h, w2.__k), w2.__k = []), w2.state = w2.__s, w2.getChildContext && (f4 = _({}, f4, w2.getChildContext())), M && i3.__c && w2.getSnapshotBeforeUpdate && (b = w2.getSnapshotBeforeUpdate(d2, k2)), q = s3 && s3.type === $ && null == s3.key ? s3.props.children : s3, m3.__P && (s3 = l3, u3 = (t4 = m3.__P).namespaceURI, c3 = o4 = null, i3.props && i3.props.__P != t4 && (i3.__k.some(function(n2) {
+        M && (y.push.apply(w2.__h, w2.__k), w2.__k = []), w2.state = w2.__s, w2.getChildContext && (f4 = _({}, f4, w2.getChildContext())), M && i3.__c && w2.getSnapshotBeforeUpdate && (b = w2.getSnapshotBeforeUpdate(d3, k2)), q = s3 && s3.type === $ && null == s3.key ? s3.props.children : s3, m3.__P && (s3 = l3, u3 = (t4 = m3.__P).namespaceURI, c3 = o4 = null, i3.props && i3.props.__P != t4 && (i3.__k.some(function(n2) {
           n2 && F(n2, n2);
         }), i3.__k = null), l3 = i3.__k && S(i3, 0)), l3 = L(t4, q, r3, i3, f4, u3, o4, e3, l3, c3, a4), m3.__P && (r3.__e = null, l3 = s3), r3.__u &= -161, p3 && p3.some(g), w2.__h.length && e3.push(w2), 1 & w2.__g && (w2.__g &= -4);
       } catch (t5) {
@@ -399,6 +401,10 @@
   function y2(n2, t4) {
     var u3 = m2(3);
     !e2.__s && C2(u3.__H, t4) && (u3.__P = true, u3.__ = n2, u3.u = t4, r2.__H.__h.push(u3));
+  }
+  function d2(n2, t4) {
+    var u3 = m2(4);
+    !e2.__s && C2(u3.__H, t4) && (u3.__P = false, u3.__ = n2, u3.u = t4, r2.__h.push(u3));
   }
   function _2(n2) {
     return i2 = 5, A2(function() {
@@ -1031,7 +1037,8 @@
       language: pickLanguage(raw.locale ?? locale),
       dir: raw.dir === "rtl" ? "rtl" : "ltr",
       currency: raw.formats?.currency,
-      format: { locale, system: systemFor(raw.formats?.distanceUnit) }
+      format: { locale, system: systemFor(raw.formats?.distanceUnit) },
+      compact: raw.viewport?.formFactor === "phone"
     };
   }
   var init_context = __esm({
@@ -1551,7 +1558,7 @@
             U(this._config.error) ? this._config.error(e4) : a4 && this._config.error && n2.postMessage({ workerId: w2.WORKER_ID, error: e4, finished: false });
           };
         }
-        function d2(e3) {
+        function d3(e3) {
           var r4;
           (e3 = e3 || {}).chunkSize || (e3.chunkSize = w2.RemoteChunkSize), u3.call(this, e3), this._nextChunk = s3 ? function() {
             this._readChunk(), this._chunkLoaded();
@@ -1637,7 +1644,7 @@
           }, this);
         }
         function i3(m4) {
-          var n3, s4, a5, t4, o5 = Math.pow(2, 53), h4 = -o5, u4 = /^\s*-?(\d+\.?|\.\d+|\d+\.\d+)([eE][-+]?\d+)?\s*$/, d3 = /^((\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z)))$/, i4 = this, r4 = 0, l4 = 0, f5 = false, e3 = false, c4 = [], p4 = { data: [], errors: [], meta: {} };
+          var n3, s4, a5, t4, o5 = Math.pow(2, 53), h4 = -o5, u4 = /^\s*-?(\d+\.?|\.\d+|\d+\.\d+)([eE][-+]?\d+)?\s*$/, d4 = /^((\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z)))$/, i4 = this, r4 = 0, l4 = 0, f5 = false, e3 = false, c4 = [], p4 = { data: [], errors: [], meta: {} };
           function y3(e4) {
             return "greedy" === m4.skipEmptyLines ? "" === e4.join("").trim() : 1 === e4.length && 0 === e4[0].length;
           }
@@ -1661,7 +1668,7 @@
                     e7 = parseFloat(e7);
                     if (h4 < e7 && e7 < o5) return 1;
                   }
-                })(t7) ? parseFloat(t7) : d3.test(t7) ? new Date(t7) : "" === t7 ? null : t7) : t7)(n4 = m4.header ? r6 >= c4.length ? "__parsed_extra" : c4[r6] : n4, s5 = m4.transform ? m4.transform(s5, n4) : s5);
+                })(t7) ? parseFloat(t7) : d4.test(t7) ? new Date(t7) : "" === t7 ? null : t7) : t7)(n4 = m4.header ? r6 >= c4.length ? "__parsed_extra" : c4[r6] : n4, s5 = m4.transform ? m4.transform(s5, n4) : s5);
                 "__parsed_extra" === n4 ? (i6[n4] = i6[n4] || [], i6[n4].push(s5)) : i6[n4] = s5;
               }
               return m4.header && (r6 > c4.length ? k2("FieldMismatch", "TooManyFields", "Too many fields: expected " + c4.length + " fields but parsed " + r6, l4 + t6) : r6 < c4.length && k2("FieldMismatch", "TooFewFields", "Too few fields: expected " + c4.length + " fields but parsed " + r6, l4 + t6)), i6;
@@ -1683,7 +1690,7 @@
               var s5, a6, o6, h5;
               n4 = n4 || [",", "	", "|", ";", w2.RECORD_SEP, w2.UNIT_SEP];
               for (var u5 = 0; u5 < n4.length; u5++) {
-                for (var d4, l5 = n4[u5], f6 = 0, c5 = 0, p5 = 0, _5 = (o6 = void 0, new b({ comments: r6, delimiter: l5, newline: t6, preview: 10 }).parse(e5)), g5 = 0; g5 < _5.data.length; g5++) i6 && y3(_5.data[g5]) ? p5++ : (d4 = _5.data[g5].length, c5 += d4, void 0 === o6 ? o6 = d4 : 0 < d4 && (f6 += Math.abs(d4 - o6), o6 = d4));
+                for (var d5, l5 = n4[u5], f6 = 0, c5 = 0, p5 = 0, _5 = (o6 = void 0, new b({ comments: r6, delimiter: l5, newline: t6, preview: 10 }).parse(e5)), g5 = 0; g5 < _5.data.length; g5++) i6 && y3(_5.data[g5]) ? p5++ : (d5 = _5.data[g5].length, c5 += d5, void 0 === o6 ? o6 = d5 : 0 < d5 && (f6 += Math.abs(d5 - o6), o6 = d5));
                 0 < _5.data.length && (c5 /= _5.data.length - p5), 1.99 < c5 && (void 0 === a6 || f6 < a6 || f6 === a6 && h5 < c5) && (a6 = f6, s5 = l5, h5 = c5);
               }
               return { successful: !!(m4.delimiter = s5), bestDelimiter: s5 };
@@ -1717,16 +1724,16 @@
           var M = 0, j3 = false;
           this.parse = function(i4, t4, r4) {
             if ("string" != typeof i4) throw new Error("Input must be a string");
-            var n3 = i4.length, e3 = S2.length, s4 = O3.length, a5 = x3.length, o5 = U(T2), h4 = [], u4 = [], d3 = [], l4 = M = 0;
+            var n3 = i4.length, e3 = S2.length, s4 = O3.length, a5 = x3.length, o5 = U(T2), h4 = [], u4 = [], d4 = [], l4 = M = 0;
             if (!i4) return v3();
             if (A3 || false !== A3 && -1 === i4.indexOf(F3)) {
               for (var f5 = i4.split(O3), c4 = 0; c4 < f5.length; c4++) {
-                if (d3 = f5[c4], M += d3.length, c4 !== f5.length - 1) M += O3.length;
+                if (d4 = f5[c4], M += d4.length, c4 !== f5.length - 1) M += O3.length;
                 else if (r4) return v3();
-                if (!x3 || d3.substring(0, a5) !== x3) {
+                if (!x3 || d4.substring(0, a5) !== x3) {
                   if (o5) {
-                    if (h4 = [], k2(d3.split(S2)), R(), j3) return v3();
-                  } else k2(d3.split(S2));
+                    if (h4 = [], k2(d4.split(S2)), R(), j3) return v3();
+                  } else k2(d4.split(S2));
                   if (I2 && I2 <= c4) return h4 = h4.slice(0, I2), v3(true);
                 }
               }
@@ -1740,25 +1747,25 @@
                 -1 !== p4 && p4 < m4 + 1 && (p4 = i4.indexOf(S2, m4 + 1));
                 var y3 = w3(-1 === (_4 = -1 !== _4 && _4 < m4 + 1 ? i4.indexOf(O3, m4 + 1) : _4) ? p4 : Math.min(p4, _4));
                 if (i4.substr(m4 + 1 + y3, e3) === S2) {
-                  d3.push(i4.substring(M, m4).replace(g4, F3)), i4[M = m4 + 1 + y3 + e3] !== F3 && (m4 = i4.indexOf(F3, M)), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), -1 !== _4 && _4 < M && (_4 = i4.indexOf(O3, M));
+                  d4.push(i4.substring(M, m4).replace(g4, F3)), i4[M = m4 + 1 + y3 + e3] !== F3 && (m4 = i4.indexOf(F3, M)), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), -1 !== _4 && _4 < M && (_4 = i4.indexOf(O3, M));
                   break;
                 }
                 y3 = w3(_4);
                 if (i4.substring(m4 + 1 + y3, m4 + 1 + y3 + s4) === O3) {
-                  if (d3.push(i4.substring(M, m4).replace(g4, F3)), E3(m4 + 1 + y3 + s4), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), m4 = i4.indexOf(F3, M), o5 && (R(), j3)) return v3();
+                  if (d4.push(i4.substring(M, m4).replace(g4, F3)), E3(m4 + 1 + y3 + s4), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M)), m4 = i4.indexOf(F3, M), o5 && (R(), j3)) return v3();
                   if (I2 && h4.length >= I2) return v3(true);
                   break;
                 }
                 u4.push({ type: "Quotes", code: "InvalidQuotes", message: "Trailing quote on quoted field is malformed", row: h4.length, index: M }), m4++;
               }
             }
-            else if (x3 && 0 === d3.length && i4.substring(M, M + a5) === x3) {
+            else if (x3 && 0 === d4.length && i4.substring(M, M + a5) === x3) {
               if (-1 === _4) return v3();
               M = _4 + s4, _4 = i4.indexOf(O3, M), -1 !== p4 && p4 < M && (p4 = i4.indexOf(S2, M));
-            } else if (-1 !== p4 && (p4 < _4 || -1 === _4)) d3.push(i4.substring(M, p4)), M = p4 + e3, p4 = i4.indexOf(S2, M);
+            } else if (-1 !== p4 && (p4 < _4 || -1 === _4)) d4.push(i4.substring(M, p4)), M = p4 + e3, p4 = i4.indexOf(S2, M);
             else {
               if (-1 === _4) break;
-              if (d3.push(i4.substring(M, _4)), E3(_4 + s4), o5 && (R(), j3)) return v3();
+              if (d4.push(i4.substring(M, _4)), E3(_4 + s4), o5 && (R(), j3)) return v3();
               if (I2 && h4.length >= I2) return v3(true);
             }
             return b2();
@@ -1770,10 +1777,10 @@
               return t5 = -1 !== e4 && (e4 = i4.substring(m4 + 1, e4)) && "" === e4.trim() ? e4.length : t5;
             }
             function b2(e4) {
-              return r4 || (void 0 === e4 && (e4 = i4.substring(M)), d3.push(e4), M = n3, k2(d3), o5 && R()), v3();
+              return r4 || (void 0 === e4 && (e4 = i4.substring(M)), d4.push(e4), M = n3, k2(d4), o5 && R()), v3();
             }
             function E3(e4) {
-              M = e4, k2(d3), d3 = [], _4 = i4.indexOf(O3, M);
+              M = e4, k2(d4), d4 = [], _4 = i4.indexOf(O3, M);
             }
             function v3(e4) {
               if (C3.header && !t4 && h4.length && !L2) {
@@ -1844,7 +1851,7 @@
             if (isNaN(i4)) throw new Error("Config downloadTimeout value (" + t4.downloadTimeout + ") not parsable by parseInt(val).");
             t4.downloadTimeout = i4;
           }
-          if (!t4.worker || !w2.WORKERS_SUPPORTED) return i4 = null, w2.NODE_STREAM_INPUT, "string" == typeof e3 ? (e3 = q(e3), i4 = new (t4.download ? d2 : f4)(t4)) : true === e3.readable && U(e3.read) && U(e3.on) ? i4 = new c3(t4) : (n2.File && e3 instanceof File || e3 instanceof Object) && (i4 = new l3(t4)), i4.stream(e3);
+          if (!t4.worker || !w2.WORKERS_SUPPORTED) return i4 = null, w2.NODE_STREAM_INPUT, "string" == typeof e3 ? (e3 = q(e3), i4 = new (t4.download ? d3 : f4)(t4)) : true === e3.readable && U(e3.read) && U(e3.on) ? i4 = new c3(t4) : (n2.File && e3 instanceof File || e3 instanceof Object) && (i4 = new l3(t4)), i4.stream(e3);
           (i4 = (() => {
             var e4;
             return !!w2.WORKERS_SUPPORTED && (e4 = (() => {
@@ -1878,7 +1885,7 @@
               0 < t5.length && (r5 += y3);
             }
             for (var o6 = 0; o6 < t5.length; o6++) {
-              var h5 = (n4 ? e4 : t5[o6]).length, u5 = false, d3 = n4 ? 0 === Object.keys(t5[o6]).length : 0 === t5[o6].length;
+              var h5 = (n4 ? e4 : t5[o6]).length, u5 = false, d4 = n4 ? 0 === Object.keys(t5[o6]).length : 0 === t5[o6].length;
               if (i5 && !n4 && (u5 = "greedy" === i5 ? "" === t5[o6].join("").trim() : 1 === t5[o6].length && (null == t5[o6][0] || 0 === t5[o6][0].length)), "greedy" === i5 && n4) {
                 for (var l4 = [], f5 = 0; f5 < h5; f5++) {
                   var c4 = s5 ? e4[f5] : f5;
@@ -1888,11 +1895,11 @@
               }
               if (!u5) {
                 for (var p4 = 0; p4 < h5; p4++) {
-                  0 < p4 && !d3 && (r5 += m4);
+                  0 < p4 && !d4 && (r5 += m4);
                   var _4 = n4 && s5 ? e4[p4] : p4;
                   r5 += k2(t5[o6][_4], p4);
                 }
-                o6 < t5.length - 1 && (!i5 || 0 < h5 && !d3) && (r5 += y3);
+                o6 < t5.length - 1 && (!i5 || 0 < h5 && !d4) && (r5 += y3);
               }
             }
             return r5;
@@ -1904,11 +1911,11 @@
               return false;
             })(r5, w2.BAD_DELIMITERS) || -1 < r5.indexOf(m4) || -1 < i5.indexOf(a5) || " " === r5.charAt(0) || " " === r5.charAt(r5.length - 1)) ? a5 + r5 + a5 : r5);
           }
-        }, w2.RECORD_SEP = String.fromCharCode(30), w2.UNIT_SEP = String.fromCharCode(31), w2.BYTE_ORDER_MARK = "\uFEFF", w2.BAD_DELIMITERS = ["\r", "\n", '"', w2.BYTE_ORDER_MARK], w2.WORKERS_SUPPORTED = !s3 && !!n2.Worker, w2.NODE_STREAM_INPUT = 1, w2.LocalChunkSize = 10485760, w2.RemoteChunkSize = 5242880, w2.DefaultDelimiter = ",", w2.Parser = b, w2.ParserHandle = i3, w2.NetworkStreamer = d2, w2.FileStreamer = l3, w2.StringStreamer = f4, w2.ReadableStreamStreamer = c3, a4 && (n2.onmessage = function(e3) {
+        }, w2.RECORD_SEP = String.fromCharCode(30), w2.UNIT_SEP = String.fromCharCode(31), w2.BYTE_ORDER_MARK = "\uFEFF", w2.BAD_DELIMITERS = ["\r", "\n", '"', w2.BYTE_ORDER_MARK], w2.WORKERS_SUPPORTED = !s3 && !!n2.Worker, w2.NODE_STREAM_INPUT = 1, w2.LocalChunkSize = 10485760, w2.RemoteChunkSize = 5242880, w2.DefaultDelimiter = ",", w2.Parser = b, w2.ParserHandle = i3, w2.NetworkStreamer = d3, w2.FileStreamer = l3, w2.StringStreamer = f4, w2.ReadableStreamStreamer = c3, a4 && (n2.onmessage = function(e3) {
           e3 = e3.data;
           void 0 === w2.WORKER_ID && e3 && (w2.WORKER_ID = e3.workerId);
           "string" == typeof e3.input ? n2.postMessage({ workerId: w2.WORKER_ID, results: w2.parse(e3.input, e3.config), finished: true }) : (n2.File && e3.input instanceof File || e3.input instanceof Object) && (e3 = w2.parse(e3.input, e3.config)) && n2.postMessage({ workerId: w2.WORKER_ID, results: e3, finished: true });
-        }), (d2.prototype = Object.create(u3.prototype)).constructor = d2, (l3.prototype = Object.create(u3.prototype)).constructor = l3, (f4.prototype = Object.create(f4.prototype)).constructor = f4, (c3.prototype = Object.create(u3.prototype)).constructor = c3, w2;
+        }), (d3.prototype = Object.create(u3.prototype)).constructor = d3, (l3.prototype = Object.create(u3.prototype)).constructor = l3, (f4.prototype = Object.create(f4.prototype)).constructor = f4, (c3.prototype = Object.create(u3.prototype)).constructor = c3, w2;
       });
     }
   });
@@ -2445,7 +2452,7 @@
         const group = next.groups[0];
         if (seq !== loadSeq.current || !group) return;
         offsets.current.set(groupKey(categoryId), offset);
-        setData((d2) => d2 && { ...d2, groups: d2.groups.map((g3) => g3.categoryId === categoryId ? group : g3) });
+        setData((d3) => d3 && { ...d3, groups: d3.groups.map((g3) => g3.categoryId === categoryId ? group : g3) });
       } catch (err) {
         if (seq === loadSeq.current) fail(err);
       }
@@ -2486,7 +2493,7 @@
         const others = i3.inLists.filter((l3) => l3.id !== listId);
         return { ...i3, inLists: quantity === null ? others : [...others, { id: listId, name: listName, quantity }] };
       };
-      setData((d2) => d2 && { ...d2, groups: d2.groups.map((g3) => ({ ...g3, items: g3.items.map(patch) })) });
+      setData((d3) => d3 && { ...d3, groups: d3.groups.map((g3) => ({ ...g3, items: g3.items.map(patch) })) });
     };
     const toggleTarget = async (itemId, checked) => {
       setError("");
@@ -2789,7 +2796,8 @@
     if (!price) return null;
     const shown = price.converted ?? price.original;
     const unit = money(shown.cents, shown.currency, ctx.format);
-    const original = price.converted ? ` (${money(price.original.cents, price.original.currency, ctx.format)})` : "";
+    const foreign = !!price.converted && price.converted.currency !== price.original.currency;
+    const original = foreign ? ` (${money(price.original.cents, price.original.currency, ctx.format)})` : "";
     return /* @__PURE__ */ a3("span", { title: t3("list.unitPrice", { price: `${unit}${original}` }), children: money(shown.cents * quantity, shown.currency, ctx.format) });
   }
   function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
@@ -3347,7 +3355,7 @@
     if (nav.view === "closet" && nav.id === SHARED_CLOSETS) return t3("view.sharedClosets");
     return t3(`view.${nav.view}`);
   }
-  function Sidebar({ nav, go }) {
+  function Sidebar({ nav, go, compact }) {
     const link = (entry) => {
       const current = same(entry.nav, nav);
       return /* @__PURE__ */ a3(
@@ -3362,6 +3370,9 @@
         entry.label
       );
     };
+    if (compact) {
+      return /* @__PURE__ */ a3("nav", { class: "gc-nav-chips", "aria-label": t3("app.title"), children: [LISTS, ...CLOSET, ...OTHER].map(link) });
+    }
     return /* @__PURE__ */ a3("nav", { class: "trek-glass trek-stack", style: "padding:12px;min-width:180px", "aria-label": t3("app.title"), children: [
       link(LISTS),
       /* @__PURE__ */ a3("span", { class: "trek-muted gc-nav-label", children: t3("nav.closet") }),
@@ -3388,9 +3399,25 @@
     if (nav.view === "redeem") return /* @__PURE__ */ a3(RedeemView, { go });
     return /* @__PURE__ */ a3("h1", { class: "trek-title", children: viewTitle(nav) });
   }
+  function useNarrow(ref, below, active) {
+    const [narrow, setNarrow] = s2(false);
+    d2(() => {
+      const el = ref.current;
+      if (!active || !el || typeof ResizeObserver === "undefined") return;
+      const measure = () => setNarrow(el.getBoundingClientRect().width < below);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [ref, below, active]);
+    return narrow;
+  }
   function App() {
     const [ctx, setCtx] = s2(null);
     const [nav, setNav] = s2(DEFAULT_NAV);
+    const scrollRef = _2(null);
+    const narrow = useNarrow(scrollRef, COMPACT_BELOW_PX, ctx !== null);
+    const layoutCtx = A2(() => ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx, [ctx, narrow]);
     y2(() => {
       Promise.resolve(trek.session.get("nav")).then(
         (stored) => setNav(parseNav(stored)),
@@ -3412,13 +3439,20 @@
       Promise.resolve(trek.session.set("nav", next)).catch(() => {
       });
     };
-    if (!ctx) return null;
-    return /* @__PURE__ */ a3("div", { class: "trek-scroll", children: /* @__PURE__ */ a3("div", { class: "trek-cluster gc-shell", style: "align-items:flex-start;gap:16px;padding:16px", children: [
-      /* @__PURE__ */ a3(Sidebar, { nav, go }),
-      /* @__PURE__ */ a3("main", { style: "flex:1;min-width:0", children: /* @__PURE__ */ a3(Content, { nav, ctx, go }) })
-    ] }) });
+    if (!layoutCtx) return null;
+    return /* @__PURE__ */ a3("div", { class: "trek-scroll", ref: scrollRef, children: /* @__PURE__ */ a3(
+      "div",
+      {
+        class: layoutCtx.compact ? "trek-cluster gc-shell gc-shell--compact" : "trek-cluster gc-shell",
+        style: "align-items:flex-start;gap:16px;padding:16px",
+        children: [
+          /* @__PURE__ */ a3(Sidebar, { nav, go, compact: layoutCtx.compact }),
+          /* @__PURE__ */ a3("main", { style: "flex:1;min-width:0", children: /* @__PURE__ */ a3(Content, { nav, ctx: layoutCtx, go }) })
+        ]
+      }
+    ) });
   }
-  var VIEWS, DEFAULT_NAV, SHARED_CLOSETS, LISTS, CLOSET, OTHER, same;
+  var VIEWS, DEFAULT_NAV, SHARED_CLOSETS, LISTS, CLOSET, OTHER, same, COMPACT_BELOW_PX;
   var init_app = __esm({
     "src/client/app.tsx"() {
       "use strict";
@@ -3445,6 +3479,7 @@
         { label: "nav.redeem", nav: { view: "redeem" } }
       ];
       same = (a4, b) => a4.view === b.view && a4.id === b.id && a4.target === b.target;
+      COMPACT_BELOW_PX = 900;
     }
   });
 

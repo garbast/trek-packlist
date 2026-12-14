@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { setCurrency } from './api';
 import { normalizeContext, type TrekContext } from './context';
 import { setLanguage, t, type MessageKey } from './i18n';
@@ -53,7 +54,7 @@ const OTHER: Entry[] = [
 
 const same = (a: Nav, b: Nav) => a.view === b.view && a.id === b.id && a.target === b.target;
 
-function Sidebar({ nav, go }: { nav: Nav; go: (next: Nav) => void }) {
+function Sidebar({ nav, go, compact }: { nav: Nav; go: (next: Nav) => void; compact: boolean }) {
   const link = (entry: Entry) => {
     const current = same(entry.nav, nav);
     return (
@@ -68,6 +69,14 @@ function Sidebar({ nav, go }: { nav: Nav; go: (next: Nav) => void }) {
       </button>
     );
   };
+  // Compact: one row of chips that scrolls sideways, so the content starts right below it.
+  if (compact) {
+    return (
+      <nav class="gc-nav-chips" aria-label={t('app.title')}>
+        {[LISTS, ...CLOSET, ...OTHER].map(link)}
+      </nav>
+    );
+  }
   return (
     <nav class="trek-glass trek-stack" style="padding:12px;min-width:180px" aria-label={t('app.title')}>
       {link(LISTS)}
@@ -97,9 +106,36 @@ function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav)
   return <h1 class="trek-title">{viewTitle(nav)}</h1>;
 }
 
+/**
+ * Below this frame width the side menu plus the group tables do not fit (a tablet in
+ * portrait or a split view reports the desktop form factor), so the page goes compact.
+ */
+export const COMPACT_BELOW_PX = 900;
+
+/** Whether the element is narrower than `below`, kept current with a ResizeObserver. */
+function useNarrow(ref: RefObject<HTMLElement | null>, below: number, active: boolean): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!active || !el || typeof ResizeObserver === 'undefined') return;
+    // Measured before the first paint, so a narrow frame never flashes the tables. The
+    // border box ignores the scrollbar, so the switch cannot flip-flop when one appears.
+    const measure = () => setNarrow(el.getBoundingClientRect().width < below);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, below, active]);
+  return narrow;
+}
+
 export function App() {
   const [ctx, setCtx] = useState<TrekContext | null>(null);
   const [nav, setNav] = useState<Nav>(DEFAULT_NAV);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // The scroll container only exists once the context arrived, so measuring starts then.
+  const narrow = useNarrow(scrollRef, COMPACT_BELOW_PX, ctx !== null);
+  const layoutCtx = useMemo(() => (ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx), [ctx, narrow]);
 
   useEffect(() => {
     Promise.resolve(trek.session.get('nav')).then(
@@ -122,15 +158,18 @@ export function App() {
     Promise.resolve(trek.session.set('nav', next)).catch(() => {});
   };
 
-  if (!ctx) return null;
+  if (!layoutCtx) return null;
   // The host gives a page a fixed-height frame and the design kit locks the body in
   // that case, so the page scrolls its own content (.trek-scroll applies only then).
   return (
-    <div class="trek-scroll">
-      <div class="trek-cluster gc-shell" style="align-items:flex-start;gap:16px;padding:16px">
-        <Sidebar nav={nav} go={go} />
+    <div class="trek-scroll" ref={scrollRef}>
+      <div
+        class={layoutCtx.compact ? 'trek-cluster gc-shell gc-shell--compact' : 'trek-cluster gc-shell'}
+        style="align-items:flex-start;gap:16px;padding:16px"
+      >
+        <Sidebar nav={nav} go={go} compact={layoutCtx.compact} />
         <main style="flex:1;min-width:0">
-          <Content nav={nav} ctx={ctx} go={go} />
+          <Content nav={nav} ctx={layoutCtx} go={go} />
         </main>
       </div>
     </div>

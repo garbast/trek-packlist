@@ -39,7 +39,9 @@ function LinePrice({ price, quantity, ctx }: { price: EntryView['price']; quanti
   if (!price) return null;
   const shown = price.converted ?? price.original;
   const unit = money(shown.cents, shown.currency, ctx.format);
-  const original = price.converted ? ` (${money(price.original.cents, price.original.currency, ctx.format)})` : '';
+  // The server also "converts" a price already in the display currency; only another currency counts.
+  const foreign = !!price.converted && price.converted.currency !== price.original.currency;
+  const original = foreign ? ` (${money(price.original.cents, price.original.currency, ctx.format)})` : '';
   return (
     <span title={t('list.unitPrice', { price: `${unit}${original}` })}>
       {money(shown.cents * quantity, shown.currency, ctx.format)}

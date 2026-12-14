@@ -10,6 +10,11 @@ export interface TrekContext {
   dir: 'ltr' | 'rtl';
   currency: string | undefined;
   format: FormatEnv;
+  /**
+   * Rows instead of tables and chips instead of the side menu: the host's phone layout,
+   * or (set by the shell) a frame too narrow for the tables, such as a tablet in portrait.
+   */
+  compact: boolean;
 }
 
 export function normalizeContext(raw: TrekHostContext): TrekContext {
@@ -22,5 +27,6 @@ export function normalizeContext(raw: TrekHostContext): TrekContext {
     dir: raw.dir === 'rtl' ? 'rtl' : 'ltr',
     currency: raw.formats?.currency,
     format: { locale, system: systemFor(raw.formats?.distanceUnit) },
+    compact: raw.viewport?.formFactor === 'phone',
   };
 }

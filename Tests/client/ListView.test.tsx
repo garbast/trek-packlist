@@ -247,6 +247,17 @@ describe('ListView', () => {
     expect(title(screen.getByText('€210.00'))).toBe('Unit price: €105.00 (CHF 100.00)');
   });
 
+  it('leaves the original price out of the tooltip when it is in the same currency', async () => {
+    const same = entry({
+      quantity: 2,
+      price: { original: { cents: 4500, currency: 'EUR' }, converted: { cents: 4500, currency: 'EUR' } },
+    });
+    current = view({ groups: [{ ...view().groups[0]!, entries: [same] }] });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    expect(screen.getByText('€90.00').getAttribute('title')).toBe('Unit price: €45.00');
+  });
+
   it('flags foreign and archived entries', async () => {
     current = view({
       groups: [{ ...view().groups[0]!, entries: [entry({ owner: { userId: 2, name: 'Ann' }, archived: true, itemEditable: false })] }],

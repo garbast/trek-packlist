@@ -5,6 +5,11 @@ export interface TrekHostContext {
   locale?: string;
   dir?: 'ltr' | 'rtl';
   user: { name: string; avatar?: string | null; isAdmin?: boolean } | null;
+  viewport?: {
+    /** TREK sends `'phone'` or `'desktop'`. */
+    formFactor?: string;
+    [key: string]: unknown;
+  };
   formats?: {
     locale?: string;
     currency?: string;

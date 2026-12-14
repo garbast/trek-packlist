@@ -20,4 +20,10 @@ describe('measurement system from the host context', () => {
     expect(normalizeContext({ userId: '1', user: null, formats: { distanceUnit: 'metric' } }).format.system).toBe('metric');
     expect(normalizeContext({ userId: '1', user: null }).format.system).toBe('metric');
   });
+
+  it('turns the phone form factor into the compact layout', () => {
+    expect(normalizeContext({ userId: '1', user: null, viewport: { formFactor: 'phone' } }).compact).toBe(true);
+    expect(normalizeContext({ userId: '1', user: null, viewport: { formFactor: 'desktop' } }).compact).toBe(false);
+    expect(normalizeContext({ userId: '1', user: null }).compact).toBe(false);
+  });
 });
