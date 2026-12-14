@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
-/** Two digits fit the field; the closet and the list cap entries there (the server allows more). */
-export const MAX_FIELD_QUANTITY = 99;
+/** Three digits fit the field; the closet and the list cap entries there (the server allows up to 1000). */
+export const MAX_FIELD_QUANTITY = 999;
 
 interface Props {
   /** `undefined` shows an empty field. */

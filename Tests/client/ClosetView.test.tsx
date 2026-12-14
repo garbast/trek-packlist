@@ -126,9 +126,19 @@ describe('ClosetView', () => {
     const qty = screen.getByLabelText('Quantity: Alpha') as HTMLInputElement;
     typeInto(qty, '0');
     expect(qty.value).toBe('2');
-    typeInto(qty, '100');
+    typeInto(qty, '1000');
     expect(qty.value).toBe('2');
     expect(invoke.mock.calls.some(([sub]) => sub === '/updateEntry')).toBe(false);
+  });
+
+  it('takes a three-digit quantity', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+    const qty = screen.getByLabelText('Quantity: Alpha') as HTMLInputElement;
+    expect(qty.max).toBe('999');
+    typeInto(qty, '120');
+    await waitFor(() => expect(invoke.mock.calls.some(([sub]) => sub === '/updateEntry')).toBe(true));
   });
 
   it('shows quantity 1 after ticking an item', async () => {
