@@ -95,7 +95,8 @@ test('builds a list and sees totals', async () => {
   }
   await app.getByRole('button', { name: 'My lists' }).click();
   await app.getByRole('listitem').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
-  await expect(app.getByText(/Pack weight/i)).toBeVisible();
+  // The docked bar repeats the pack weight; the totals are what this checks.
+  await expect(app.getByTestId('list-totals').getByText(/Pack weight/i)).toBeVisible();
   await expect(app.getByText(/^Total/i).first()).toBeVisible();
 });
 

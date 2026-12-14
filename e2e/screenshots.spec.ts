@@ -62,9 +62,16 @@ async function capture(page: Page, tripId: number) {
     await worn.blur();
     await expect(worn).toHaveValue('1');
   }
-  await expect(app.getByText(/Pack weight/i)).toBeVisible();
+  // The docked bar repeats the pack weight; the totals are what this waits for.
+  await expect(app.getByTestId('list-totals').getByText(/Pack weight/i)).toBeVisible();
   // Start the shot at the first group: the rename/description fields above it say little.
-  await app.getByRole('heading', { level: 3 }).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  // The card starts right below the docked bar (list name and pack weight), not under it.
+  await app.getByRole('heading', { level: 3 }).first().evaluate((el) => {
+    const card = el.closest('section') ?? el;
+    card.scrollIntoView({ block: 'start' });
+    const bar = document.querySelector('.gc-progress');
+    card.closest('.trek-scroll')?.scrollBy(0, -((bar?.getBoundingClientRect().height ?? 0) + 8));
+  });
   await page.waitForTimeout(1000);
   await page.screenshot({ path: join(__dirname, '../docs/screenshot.png') });
 

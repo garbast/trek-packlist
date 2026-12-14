@@ -38,7 +38,7 @@ Applies to both plugins: `trek-packlist` (this repository) and `trek-packlist-tr
    When both are released together they get the same number. Example: core 0.0.10,
    trip stays 0.0.9 → next joint release 0.0.11 for both → trip alone 0.0.12, core
    stays 0.0.11 → next joint release 0.0.13. The trip plugin's dependency range on
-   `trek-packlist` stays within the core's minor (`>=0.1.0 <0.2.0` for 0.1.x).
+   `trek-packlist` stays within the core's minor (`>=0.2.0 <0.3.0` for 0.2.x).
 3. **Tag on Forgejo:** `git tag vX.Y.Z && git push origin vX.Y.Z`, then trigger the
    mirror sync and wait until the tag on GitHub points at the same commit:
    `gh api repos/garbast/<repo>/git/ref/tags/vX.Y.Z --jq .object.sha`.
