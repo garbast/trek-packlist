@@ -1,0 +1,255 @@
+import { useEffect, useState } from 'preact/hooks';
+import { probeServer, sendEdit } from './api';
+
+export type Connection = 'online' | 'offline' | 'flushing';
+
+/** One queued change: the target state for `key`, sent as `op` with `input`. */
+export interface PendingEdit {
+  key: string;
+  op: string;
+  input: Record<string, unknown>;
+  /** Names the change in the rejection modal. */
+  label: string;
+}
+
+export type SendResult = 'ok' | 'offline' | 'rejected';
+
+export interface OfflineState {
+  connection: Connection;
+  pending: number;
+  /** False when the queue is too large for the host session and lives in memory only. */
+  persisted: boolean;
+  rejected: string[];
+  hint: string | null;
+}
+
+export interface OfflineStore {
+  state(): OfflineState;
+  subscribe(listener: () => void): () => void;
+  enqueue(edit: PendingEdit): void;
+  pending(op?: string): readonly PendingEdit[];
+  markOffline(): void;
+  markOnline(): void;
+  flush(): Promise<void>;
+  restore(): Promise<void>;
+  dismissRejected(): void;
+  showHint(text: string): void;
+  onFlushed(listener: () => void): () => void;
+  dispose(): void;
+}
+
+export const PROBE_MS = 30_000;
+export const HINT_MS = 3000;
+/** The host keeps at most this many bytes per session value. */
+const SESSION_MAX_BYTES = 1024;
+
+function isEdit(value: unknown): value is PendingEdit {
+  const v = value as PendingEdit | null;
+  return (
+    !!v &&
+    typeof v === 'object' &&
+    typeof v.key === 'string' &&
+    typeof v.op === 'string' &&
+    typeof v.label === 'string' &&
+    !!v.input &&
+    typeof v.input === 'object'
+  );
+}
+
+/**
+ * Edits that wait for the connection: one target state per key (later edits merge into it
+ * and keep its place), sent in order once online, mirrored to the host session so a frame
+ * remount in the same app session keeps them.
+ */
+export function createOffline(opts: {
+  send(edit: PendingEdit): Promise<SendResult>;
+  probe(): Promise<boolean>;
+  sessionKey?: string;
+}): OfflineStore {
+  const sessionKey = opts.sessionKey ?? 'pending';
+  const queue = new Map<string, { edit: PendingEdit; version: number }>();
+  const listeners = new Set<() => void>();
+  const flushedListeners = new Set<() => void>();
+  let connection: Connection = 'online';
+  let persisted = true;
+  let rejected: string[] = [];
+  let hint: string | null = null;
+  let hintTimer: ReturnType<typeof setTimeout> | null = null;
+  let probeTimer: ReturnType<typeof setInterval> | null = null;
+  let version = 0;
+  let flushing = false;
+  let snapshot: OfflineState | null = null;
+
+  const emit = () => {
+    snapshot = null;
+    listeners.forEach((l) => l());
+  };
+
+  const mirror = () => {
+    try {
+      const edits = [...queue.values()].map((q) => q.edit);
+      if (edits.length > 0 && new TextEncoder().encode(JSON.stringify(edits)).length <= SESSION_MAX_BYTES) {
+        persisted = true;
+        void Promise.resolve(trek.session.set(sessionKey, edits)).catch(() => {});
+      } else {
+        persisted = edits.length === 0;
+        void Promise.resolve(trek.session.remove(sessionKey)).catch(() => {});
+      }
+    } catch {
+      // the session store is a convenience only
+    }
+  };
+
+  const put = (edit: PendingEdit) => {
+    const current = queue.get(edit.key);
+    const merged = current ? { ...edit, input: { ...current.edit.input, ...edit.input } } : edit;
+    queue.set(edit.key, { edit: merged, version: ++version });
+  };
+
+  const stopProbe = () => {
+    if (probeTimer) clearInterval(probeTimer);
+    probeTimer = null;
+  };
+
+  const store: OfflineStore = {
+    state() {
+      snapshot ??= { connection, pending: queue.size, persisted, rejected, hint };
+      return snapshot;
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    enqueue(edit) {
+      put(edit);
+      mirror();
+      emit();
+      if (connection === 'online') void store.flush();
+    },
+    pending(op) {
+      const edits = [...queue.values()].map((q) => q.edit);
+      return op === undefined ? edits : edits.filter((e) => e.op === op);
+    },
+    markOffline() {
+      if (connection !== 'offline') {
+        connection = 'offline';
+        emit();
+      }
+      probeTimer ??= setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        void opts.probe().then(
+          (ok) => {
+            if (ok && connection === 'offline') store.markOnline();
+          },
+          () => {},
+        );
+      }, PROBE_MS);
+    },
+    markOnline() {
+      stopProbe();
+      if (connection === 'offline') {
+        connection = 'online';
+        emit();
+      }
+      void store.flush();
+    },
+    async flush() {
+      if (flushing || connection === 'offline' || queue.size === 0) return;
+      flushing = true;
+      connection = 'flushing';
+      emit();
+      let changed = false;
+      while (queue.size > 0) {
+        const [key, entry] = queue.entries().next().value as [string, { edit: PendingEdit; version: number }];
+        let result: SendResult;
+        try {
+          result = await opts.send(entry.edit);
+        } catch {
+          result = 'rejected';
+        }
+        if (result === 'offline') break;
+        if (result === 'rejected') rejected = [...rejected, entry.edit.label];
+        changed = true;
+        if (queue.get(key)?.version === entry.version) queue.delete(key);
+        else if (result === 'ok') {
+          // A newer edit arrived while this one was on its way; send it next, from the back of the line.
+          const newer = queue.get(key)!;
+          queue.delete(key);
+          queue.set(key, newer);
+        }
+        mirror();
+        emit();
+      }
+      flushing = false;
+      if (queue.size > 0) {
+        store.markOffline();
+      } else {
+        connection = 'online';
+      }
+      emit();
+      if (changed) flushedListeners.forEach((l) => l());
+    },
+    async restore() {
+      let stored: unknown;
+      try {
+        stored = await trek.session.get(sessionKey);
+      } catch {
+        return;
+      }
+      if (!Array.isArray(stored)) return;
+      const inMemory = new Map([...queue].map(([key, q]) => [key, q.edit]));
+      queue.clear();
+      // Stored order first; an edit made since replaces its stored version.
+      for (const edit of stored.filter(isEdit)) {
+        put(inMemory.get(edit.key) ?? edit);
+        inMemory.delete(edit.key);
+      }
+      for (const edit of inMemory.values()) put(edit);
+      mirror();
+      emit();
+      if (connection === 'online') void store.flush();
+    },
+    dismissRejected() {
+      rejected = [];
+      emit();
+    },
+    showHint(text) {
+      if (hintTimer) clearTimeout(hintTimer);
+      hint = text;
+      emit();
+      hintTimer = setTimeout(() => {
+        hint = null;
+        hintTimer = null;
+        emit();
+      }, HINT_MS);
+    },
+    onFlushed(listener) {
+      flushedListeners.add(listener);
+      return () => flushedListeners.delete(listener);
+    },
+    dispose() {
+      stopProbe();
+      if (hintTimer) clearTimeout(hintTimer);
+      globalThis.removeEventListener?.('online', onOnline);
+      globalThis.removeEventListener?.('offline', onOffline);
+    },
+  };
+
+  const onOnline = () => store.markOnline();
+  const onOffline = () => store.markOffline();
+  globalThis.addEventListener?.('online', onOnline);
+  globalThis.addEventListener?.('offline', onOffline);
+  return store;
+}
+
+/** The app's queue, sending through `api.ts`. */
+export const offline: OfflineStore = createOffline({ send: (edit) => sendEdit(edit), probe: () => probeServer() });
+
+export function useOffline(): OfflineState {
+  const [state, setState] = useState(offline.state());
+  useEffect(() => {
+    setState(offline.state());
+    return offline.subscribe(() => setState(offline.state()));
+  }, []);
+  return state;
+}

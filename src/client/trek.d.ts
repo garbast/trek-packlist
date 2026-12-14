@@ -25,6 +25,7 @@ export interface TrekBridge {
   session: {
     get(key: string): Promise<unknown>;
     set(key: string, value: unknown): Promise<unknown>;
+    remove(key: string): Promise<unknown>;
   };
   notify(kind: string, text: string): void;
   /** Asks the host to open an http(s) URL in a new tab (the frame itself may not open popups). */

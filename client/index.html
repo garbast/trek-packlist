@@ -717,6 +717,15 @@
         "error.not_found": "Not found.",
         "error.conflict": "This conflicts with the current state. Reload and try again.",
         "error.internal": "Something went wrong.",
+        "offline.offline": "Offline",
+        "offline.waiting": "Offline \u2013 {count} changes waiting",
+        "offline.saving": "Saving\u2026",
+        "offline.notPersisted": "not kept if TREK is closed",
+        "offline.needsConnection": "Needs a connection",
+        "offline.unavailable": "Not available offline",
+        "offline.searchLoaded": "Offline: searching loaded items only",
+        "offline.rejectedTitle": "Some changes could not be saved",
+        "offline.rejectedOk": "OK",
         "lists.mine": "My lists",
         "lists.shared": "Shared with me",
         "lists.none": "No lists yet.",
@@ -883,6 +892,15 @@
         "error.not_found": "Nicht gefunden.",
         "error.conflict": "Das passt nicht zum aktuellen Stand. Neu laden und erneut versuchen.",
         "error.internal": "Etwas ist schiefgelaufen.",
+        "offline.offline": "Offline",
+        "offline.waiting": "Offline \u2013 {count} \xC4nderungen warten",
+        "offline.saving": "Speichere\u2026",
+        "offline.notPersisted": "geht verloren, wenn TREK geschlossen wird",
+        "offline.needsConnection": "Braucht Verbindung",
+        "offline.unavailable": "Offline nicht verf\xFCgbar",
+        "offline.searchLoaded": "Offline: nur geladene Items durchsucht",
+        "offline.rejectedTitle": "Einige \xC4nderungen konnten nicht gespeichert werden",
+        "offline.rejectedOk": "OK",
         "lists.mine": "Meine Listen",
         "lists.shared": "Mit mir geteilt",
         "lists.none": "Noch keine Listen.",
@@ -968,6 +986,194 @@
     }
   });
 
+  // src/client/offline.ts
+  function isEdit(value) {
+    const v3 = value;
+    return !!v3 && typeof v3 === "object" && typeof v3.key === "string" && typeof v3.op === "string" && typeof v3.label === "string" && !!v3.input && typeof v3.input === "object";
+  }
+  function createOffline(opts) {
+    const sessionKey = opts.sessionKey ?? "pending";
+    const queue = /* @__PURE__ */ new Map();
+    const listeners = /* @__PURE__ */ new Set();
+    const flushedListeners = /* @__PURE__ */ new Set();
+    let connection = "online";
+    let persisted = true;
+    let rejected = [];
+    let hint = null;
+    let hintTimer = null;
+    let probeTimer = null;
+    let version = 0;
+    let flushing = false;
+    let snapshot = null;
+    const emit = () => {
+      snapshot = null;
+      listeners.forEach((l3) => l3());
+    };
+    const mirror = () => {
+      try {
+        const edits = [...queue.values()].map((q3) => q3.edit);
+        if (edits.length > 0 && new TextEncoder().encode(JSON.stringify(edits)).length <= SESSION_MAX_BYTES) {
+          persisted = true;
+          void Promise.resolve(trek.session.set(sessionKey, edits)).catch(() => {
+          });
+        } else {
+          persisted = edits.length === 0;
+          void Promise.resolve(trek.session.remove(sessionKey)).catch(() => {
+          });
+        }
+      } catch {
+      }
+    };
+    const put = (edit) => {
+      const current = queue.get(edit.key);
+      const merged = current ? { ...edit, input: { ...current.edit.input, ...edit.input } } : edit;
+      queue.set(edit.key, { edit: merged, version: ++version });
+    };
+    const stopProbe = () => {
+      if (probeTimer) clearInterval(probeTimer);
+      probeTimer = null;
+    };
+    const store = {
+      state() {
+        snapshot ??= { connection, pending: queue.size, persisted, rejected, hint };
+        return snapshot;
+      },
+      subscribe(listener) {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      enqueue(edit) {
+        put(edit);
+        mirror();
+        emit();
+        if (connection === "online") void store.flush();
+      },
+      pending(op) {
+        const edits = [...queue.values()].map((q3) => q3.edit);
+        return op === void 0 ? edits : edits.filter((e3) => e3.op === op);
+      },
+      markOffline() {
+        if (connection !== "offline") {
+          connection = "offline";
+          emit();
+        }
+        probeTimer ??= setInterval(() => {
+          if (document.visibilityState !== "visible") return;
+          void opts.probe().then(
+            (ok) => {
+              if (ok && connection === "offline") store.markOnline();
+            },
+            () => {
+            }
+          );
+        }, PROBE_MS);
+      },
+      markOnline() {
+        stopProbe();
+        if (connection === "offline") {
+          connection = "online";
+          emit();
+        }
+        void store.flush();
+      },
+      async flush() {
+        if (flushing || connection === "offline" || queue.size === 0) return;
+        flushing = true;
+        connection = "flushing";
+        emit();
+        let changed = false;
+        while (queue.size > 0) {
+          const [key, entry] = queue.entries().next().value;
+          let result;
+          try {
+            result = await opts.send(entry.edit);
+          } catch {
+            result = "rejected";
+          }
+          if (result === "offline") break;
+          if (result === "rejected") rejected = [...rejected, entry.edit.label];
+          changed = true;
+          if (queue.get(key)?.version === entry.version) queue.delete(key);
+          else if (result === "ok") {
+            const newer = queue.get(key);
+            queue.delete(key);
+            queue.set(key, newer);
+          }
+          mirror();
+          emit();
+        }
+        flushing = false;
+        if (queue.size > 0) {
+          store.markOffline();
+        } else {
+          connection = "online";
+        }
+        emit();
+        if (changed) flushedListeners.forEach((l3) => l3());
+      },
+      async restore() {
+        let stored;
+        try {
+          stored = await trek.session.get(sessionKey);
+        } catch {
+          return;
+        }
+        if (!Array.isArray(stored)) return;
+        const inMemory = new Map([...queue].map(([key, q3]) => [key, q3.edit]));
+        queue.clear();
+        for (const edit of stored.filter(isEdit)) {
+          put(inMemory.get(edit.key) ?? edit);
+          inMemory.delete(edit.key);
+        }
+        for (const edit of inMemory.values()) put(edit);
+        mirror();
+        emit();
+        if (connection === "online") void store.flush();
+      },
+      dismissRejected() {
+        rejected = [];
+        emit();
+      },
+      showHint(text) {
+        if (hintTimer) clearTimeout(hintTimer);
+        hint = text;
+        emit();
+        hintTimer = setTimeout(() => {
+          hint = null;
+          hintTimer = null;
+          emit();
+        }, HINT_MS);
+      },
+      onFlushed(listener) {
+        flushedListeners.add(listener);
+        return () => flushedListeners.delete(listener);
+      },
+      dispose() {
+        stopProbe();
+        if (hintTimer) clearTimeout(hintTimer);
+        globalThis.removeEventListener?.("online", onOnline);
+        globalThis.removeEventListener?.("offline", onOffline);
+      }
+    };
+    const onOnline = () => store.markOnline();
+    const onOffline = () => store.markOffline();
+    globalThis.addEventListener?.("online", onOnline);
+    globalThis.addEventListener?.("offline", onOffline);
+    return store;
+  }
+  var PROBE_MS, HINT_MS, SESSION_MAX_BYTES, offline;
+  var init_offline = __esm({
+    "src/client/offline.ts"() {
+      "use strict";
+      init_hooks();
+      init_api();
+      PROBE_MS = 3e4;
+      HINT_MS = 3e3;
+      SESSION_MAX_BYTES = 1024;
+      offline = createOffline({ send: (edit) => sendEdit(edit), probe: () => probeServer() });
+    }
+  });
+
   // src/client/api.ts
   function setCurrency(value) {
     currency = value && /^[A-Z]{3}$/.test(value) ? value : void 0;
@@ -979,10 +1185,13 @@
     if (body && typeof body.error === "string") {
       return new ApiError(body.error, typeof body.message === "string" ? body.message : body.error);
     }
+    if (e3.code !== void 0 && e3.code !== null && typeof e3.code !== "number") {
+      return new ApiError("offline", t3("offline.offline"));
+    }
     const code = typeof e3.code === "number" ? STATUS_CODES[e3.code] ?? "internal" : "internal";
     return new ApiError(code, t3(`error.${code}`));
   }
-  async function call(op, input) {
+  async function invoke(op, input) {
     try {
       const response = await trek.invoke(`/${op}`, {
         method: "POST",
@@ -993,11 +1202,42 @@
       throw toApiError(err);
     }
   }
-  var ApiError, STATUS_CODES, currency;
+  async function call(op, input) {
+    const cacheKey = READ_CACHE.has(op) ? `${op}:${JSON.stringify(input)}` : null;
+    try {
+      const data = await invoke(op, input);
+      if (offline.state().connection === "offline") offline.markOnline();
+      if (cacheKey) readCache.set(cacheKey, data);
+      return data;
+    } catch (err) {
+      if (!isOffline(err)) throw err;
+      offline.markOffline();
+      if (cacheKey && readCache.has(cacheKey)) return readCache.get(cacheKey);
+      throw err;
+    }
+  }
+  async function sendEdit(edit) {
+    try {
+      await call(edit.op, edit.input);
+      return "ok";
+    } catch (err) {
+      return isOffline(err) ? "offline" : "rejected";
+    }
+  }
+  async function probeServer() {
+    try {
+      await invoke("listClosets", {});
+      return true;
+    } catch (err) {
+      return !isOffline(err);
+    }
+  }
+  var ApiError, STATUS_CODES, currency, isOffline, READ_CACHE, readCache;
   var init_api = __esm({
     "src/client/api.ts"() {
       "use strict";
       init_i18n();
+      init_offline();
       ApiError = class extends Error {
         constructor(code, message) {
           super(message);
@@ -1012,6 +1252,9 @@
         404: "not_found",
         409: "conflict"
       };
+      isOffline = (err) => err instanceof ApiError && err.code === "offline";
+      READ_CACHE = /* @__PURE__ */ new Set(["getListView", "getCloset", "getClosetSummary", "listClosets", "myLists"]);
+      readCache = /* @__PURE__ */ new Map();
     }
   });
 

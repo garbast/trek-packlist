@@ -1,4 +1,5 @@
 import { t, type MessageKey } from './i18n';
+import { offline, type PendingEdit, type SendResult } from './offline';
 
 export class ApiError extends Error {
   constructor(
@@ -33,11 +34,25 @@ function toApiError(err: unknown): ApiError {
   if (body && typeof body.error === 'string') {
     return new ApiError(body.error, typeof body.message === 'string' ? body.message : body.error);
   }
+  // A rejection without an HTTP status (the host sends `'error'`) means the request never got an answer.
+  if (e.code !== undefined && e.code !== null && typeof e.code !== 'number') {
+    return new ApiError('offline', t('offline.offline'));
+  }
   const code = typeof e.code === 'number' ? (STATUS_CODES[e.code] ?? 'internal') : 'internal';
   return new ApiError(code, t(`error.${code}` as MessageKey));
 }
 
-export async function call<T>(op: string, input: unknown): Promise<T> {
+export const isOffline = (err: unknown): boolean => err instanceof ApiError && err.code === 'offline';
+
+/** Reads answered from memory while offline: the last success per op and input. */
+const READ_CACHE = new Set(['getListView', 'getCloset', 'getClosetSummary', 'listClosets', 'myLists']);
+const readCache = new Map<string, unknown>();
+
+export function clearReadCache(): void {
+  readCache.clear();
+}
+
+async function invoke<T>(op: string, input: unknown): Promise<T> {
   try {
     const response = (await trek.invoke(`/${op}`, {
       method: 'POST',
@@ -46,5 +61,40 @@ export async function call<T>(op: string, input: unknown): Promise<T> {
     return response.data;
   } catch (err) {
     throw toApiError(err);
+  }
+}
+
+export async function call<T>(op: string, input: unknown): Promise<T> {
+  const cacheKey = READ_CACHE.has(op) ? `${op}:${JSON.stringify(input)}` : null;
+  try {
+    const data = await invoke<T>(op, input);
+    if (offline.state().connection === 'offline') offline.markOnline();
+    if (cacheKey) readCache.set(cacheKey, data);
+    return data;
+  } catch (err) {
+    if (!isOffline(err)) throw err;
+    offline.markOffline();
+    if (cacheKey && readCache.has(cacheKey)) return readCache.get(cacheKey) as T;
+    throw err;
+  }
+}
+
+/** Sends one queued edit; a network failure leaves it queued, any server answer settles it. */
+export async function sendEdit(edit: PendingEdit): Promise<SendResult> {
+  try {
+    await call(edit.op, edit.input);
+    return 'ok';
+  } catch (err) {
+    return isOffline(err) ? 'offline' : 'rejected';
+  }
+}
+
+/** True when the server answers; never served from the read cache. */
+export async function probeServer(): Promise<boolean> {
+  try {
+    await invoke('listClosets', {});
+    return true;
+  } catch (err) {
+    return !isOffline(err);
   }
 }
