@@ -505,16 +505,16 @@ export function ListView({ ctx, listId, go }: Props) {
 
   return (
     <div class="trek-stack">
+      {/* A direct child of the view, so it stays docked while the whole list scrolls. */}
+      <div class="trek-cluster gc-progress">
+        <h1 class="trek-title">{view.name}</h1>
+        <span class="gc-pack-weight">
+          <span class="trek-muted">{t('list.packWeight')}</span>{' '}
+          <span class="num">{weight(totals.packCg, ctx.format)}</span>
+        </span>
+      </div>
       {ctx.compact ? (
         <>
-          {/* A direct child of the view, so it stays docked while the whole list scrolls. */}
-          <div class="trek-cluster gc-progress">
-            <h1 class="trek-title">{view.name}</h1>
-            <span class="gc-pack-weight">
-              <span class="trek-muted">{t('list.packWeight')}</span>{' '}
-              <span class="num">{weight(totals.packCg, ctx.format)}</span>
-            </span>
-          </div>
           <header class="trek-stack">
             <p class="trek-muted">{shareState}</p>
             {!canEdit && view.description && <p>{view.description}</p>}
@@ -545,7 +545,6 @@ export function ListView({ ctx, listId, go }: Props) {
         </>
       ) : (
         <header class="trek-stack">
-          <h1 class="trek-title">{view.name}</h1>
           <p class="trek-muted">{shareState}</p>
           {!canEdit && view.description && <p>{view.description}</p>}
           {actions}

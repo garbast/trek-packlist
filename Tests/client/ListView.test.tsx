@@ -411,14 +411,17 @@ describe('ListView', () => {
       await waitFor(() => expect(body('removeEntry')).toEqual({ listId: 'l1', itemId: 'i1' }));
     });
 
-    it('docks the list name with the pack weight', async () => {
-      renderCompact();
-      await screen.findByText('Tent');
-      const bar = screen.getByRole('heading', { level: 1, name: 'Alps' }).closest('.gc-progress')!;
-      expect(bar.textContent).toContain('Pack weight');
-      expect(bar.textContent).toContain('1.00 kg');
-      // Sticky only holds within its parent, so the bar sits right in the view, not in the header.
-      expect(bar.closest('header')).toBeNull();
+    it('docks the list name with the pack weight, on the desktop too', async () => {
+      for (const layout of [compact, ctx]) {
+        render(<ListView ctx={layout} listId="l1" go={() => {}} />);
+        await screen.findByText('Tent');
+        const bar = screen.getByRole('heading', { level: 1, name: 'Alps' }).closest('.gc-progress')!;
+        expect(bar.textContent).toContain('Pack weight');
+        expect(bar.textContent).toContain('1.00 kg');
+        // Sticky only holds within its parent, so the bar sits right in the view, not in the header.
+        expect(bar.closest('header')).toBeNull();
+        cleanup();
+      }
     });
 
     it('keeps the list editing behind "Edit list"', async () => {

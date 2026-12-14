@@ -63,7 +63,7 @@
     .gc-nav-chips > .gc-nav-item { flex: none; white-space: nowrap; }
     .gc-nav-chips > .trek-btn--ghost { border: 1px solid var(--m-cbr, var(--border-primary, rgba(127, 127, 127, 0.3))); }
     .gc-nav-chips > [aria-current="page"] { border-color: var(--trek-accent, currentColor); }
-    /* Compact list: the name with the pack weight docks at the top of the frame. The bar spans
+    /* List view: the name with the pack weight docks at the top of the frame. The bar spans
        the shell padding (16px) and takes the screen colour so the rows slide under it unseen. */
     .gc-progress {
       position: sticky; top: 0; z-index: 1;
@@ -3157,38 +3157,35 @@
       ] })
     ] });
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
-      ctx.compact ? /* @__PURE__ */ a3($, { children: [
-        /* @__PURE__ */ a3("div", { class: "trek-cluster gc-progress", children: [
-          /* @__PURE__ */ a3("h1", { class: "trek-title", children: view.name }),
-          /* @__PURE__ */ a3("span", { class: "gc-pack-weight", children: [
-            /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("list.packWeight") }),
-            " ",
-            /* @__PURE__ */ a3("span", { class: "num", children: weight(totals.packCg, ctx.format) })
-          ] })
-        ] }),
-        /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
-          /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
-          !canEdit && view.description && /* @__PURE__ */ a3("p", { children: view.description }),
-          (canEdit || isOwner) && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-            canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--primary", onClick: () => go(closetNav), children: t3("list.fromCloset") }),
-            /* @__PURE__ */ a3(
-              "button",
-              {
-                type: "button",
-                class: "trek-btn trek-btn--secondary",
-                "aria-expanded": editing,
-                onClick: () => setEditing(!editing),
-                children: t3("list.editDetails")
-              }
-            )
-          ] }),
-          editing && /* @__PURE__ */ a3("div", { class: "trek-glass trek-stack gc-edit-panel", children: [
-            actions,
-            fields
-          ] })
-        ] })
-      ] }) : /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
+      /* @__PURE__ */ a3("div", { class: "trek-cluster gc-progress", children: [
         /* @__PURE__ */ a3("h1", { class: "trek-title", children: view.name }),
+        /* @__PURE__ */ a3("span", { class: "gc-pack-weight", children: [
+          /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("list.packWeight") }),
+          " ",
+          /* @__PURE__ */ a3("span", { class: "num", children: weight(totals.packCg, ctx.format) })
+        ] })
+      ] }),
+      ctx.compact ? /* @__PURE__ */ a3($, { children: /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
+        /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
+        !canEdit && view.description && /* @__PURE__ */ a3("p", { children: view.description }),
+        (canEdit || isOwner) && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+          canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--primary", onClick: () => go(closetNav), children: t3("list.fromCloset") }),
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "trek-btn trek-btn--secondary",
+              "aria-expanded": editing,
+              onClick: () => setEditing(!editing),
+              children: t3("list.editDetails")
+            }
+          )
+        ] }),
+        editing && /* @__PURE__ */ a3("div", { class: "trek-glass trek-stack gc-edit-panel", children: [
+          actions,
+          fields
+        ] })
+      ] }) }) : /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
         /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
         !canEdit && view.description && /* @__PURE__ */ a3("p", { children: view.description }),
         actions,
