@@ -1,17 +1,20 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Nav } from '../app';
-import { call } from '../api';
+import { call, isOffline } from '../api';
 import type { TrekContext } from '../context';
 import { money, weight } from '../format';
 import { IconButton, TrashIcon } from '../icons';
 import { useCollapsed } from '../collapsed';
 import { t } from '../i18n';
+import { applyEntryPatches, entryKey, type EntryPatch } from '../listPatch';
+import { offline, useOffline } from '../offline';
 import type { ListUsage } from '../../server/lists/listService';
 import type { CategoryGroup, EntryView, ListView as ListViewModel, Money, PriceTotals } from '../../shared/types';
 import { ImportDialog } from './ImportDialog';
 import { CollapsibleCard } from './Card';
 import { MAX_FIELD_QUANTITY, NumberField } from './NumberField';
+import { OfflineStatus, useOnlineOnly } from './OfflineStatus';
 
 const MAX_DESCRIPTION = 2000;
 
@@ -76,14 +79,14 @@ interface RowProps {
   entry: EntryView;
   ctx: TrekContext;
   canEdit: boolean;
-  busy: boolean;
   rev: number;
   onUpdate(entry: EntryView, patch: { quantity?: number; wornQuantity?: number }): void;
   onRemove(entry: EntryView): void;
 }
 
-function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowProps) {
-  const locked = !canEdit || busy;
+function EntryRow({ entry, ctx, canEdit, rev, onUpdate, onRemove }: RowProps) {
+  const locked = !canEdit;
+  const onlineOnly = useOnlineOnly();
   return (
     <tr style={entry.archived ? 'opacity:0.6' : undefined}>
       <td>
@@ -119,7 +122,7 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
       </td>
       {canEdit && (
         <td class="center">
-          <IconButton label={`${t('list.remove')}: ${entry.name}`} onClick={() => onRemove(entry)}>
+          <IconButton label={`${t('list.remove')}: ${entry.name}`} guard={onlineOnly(() => onRemove(entry))}>
             <TrashIcon />
           </IconButton>
         </td>
@@ -153,8 +156,9 @@ function EntryBadges({ entry }: { entry: EntryView }) {
  * Compact layout of an entry: name and weight, then product, quantity and line price, then
  * (when the list can be edited) the quantity and worn fields with the remove button.
  */
-function EntryLine({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowProps) {
-  const locked = !canEdit || busy;
+function EntryLine({ entry, ctx, canEdit, rev, onUpdate, onRemove }: RowProps) {
+  const locked = !canEdit;
+  const onlineOnly = useOnlineOnly();
   // With the quantity field below, the details only add the unit price where it tells something.
   const unitPrice =
     entry.price && (entry.quantity > 1 || shownPrice(entry.price).foreign)
@@ -208,7 +212,7 @@ function EntryLine({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPr
               onCommit={(wornQuantity) => onUpdate(entry, { wornQuantity })}
             />
           </label>
-          <IconButton label={`${t('list.remove')}: ${entry.name}`} onClick={() => onRemove(entry)}>
+          <IconButton label={`${t('list.remove')}: ${entry.name}`} guard={onlineOnly(() => onRemove(entry))}>
             <TrashIcon />
           </IconButton>
         </div>
@@ -262,7 +266,6 @@ function Group({
   group,
   ctx,
   canEdit,
-  busy,
   rev,
   onUpdate,
   onRemove,
@@ -289,7 +292,6 @@ function Group({
               entry={entry}
               ctx={ctx}
               canEdit={canEdit}
-              busy={busy}
               rev={rev}
               onUpdate={onUpdate}
               onRemove={onRemove}
@@ -330,7 +332,6 @@ function Group({
               entry={entry}
               ctx={ctx}
               canEdit={canEdit}
-              busy={busy}
               rev={rev}
               onUpdate={onUpdate}
               onRemove={onRemove}
@@ -384,13 +385,26 @@ export function ListView({ ctx, listId, go }: Props) {
         setDescription(next.description);
       }
     } catch (err) {
-      setError(errorMessage(err));
+      if (request === latest.current) setError(isOffline(err) ? t('offline.unavailable') : errorMessage(err));
     }
   }, [listId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Sent edits (or refused ones) are now the server's state; show that.
+  useEffect(() => offline.onFlushed(() => void load()), [load]);
+  const connection = useOffline();
+  const onlineOnly = useOnlineOnly();
+  const isOff = connection.connection === 'offline';
+
+  const patches = new Map<string, EntryPatch>();
+  for (const edit of offline.pending('updateEntry')) {
+    const input = edit.input as { listId: string; itemId: string } & EntryPatch;
+    if (input.listId === listId) patches.set(input.itemId, { quantity: input.quantity, wornQuantity: input.wornQuantity });
+  }
+  const loaded = view && applyEntryPatches(view, patches);
 
   const run = async (action: () => Promise<unknown>) => {
     if (busy) return;
@@ -406,8 +420,22 @@ export function ListView({ ctx, listId, go }: Props) {
     }
   };
 
-  const update = (entry: EntryView, patch: { quantity?: number; wornQuantity?: number }) =>
-    run(() => call('updateEntry', { listId, itemId: entry.itemId, ...patch }));
+  /**
+   * Queues the entry's full target state (quantity and worn together, worn never above the
+   * quantity), so it can be sent late or twice. Online the queue sends it at once.
+   */
+  const update = (entry: EntryView, patch: EntryPatch) => {
+    if (!view) return;
+    setError('');
+    const quantity = patch.quantity ?? entry.quantity;
+    const wornQuantity = Math.min(patch.wornQuantity ?? entry.wornQuantity, quantity);
+    offline.enqueue({
+      key: entryKey(listId, entry.itemId),
+      op: 'updateEntry',
+      input: { listId, itemId: entry.itemId, quantity, wornQuantity },
+      label: `${entry.name} – ${view.name}`,
+    });
+  };
   const remove = (entry: EntryView) => run(() => call('removeEntry', { listId, itemId: entry.itemId }));
 
   const rename = () => {
@@ -448,7 +476,7 @@ export function ListView({ ctx, listId, go }: Props) {
     }
   };
 
-  if (!view) {
+  if (!loaded) {
     return error ? (
       <p class="trek-error" role="alert">
         {error}
@@ -458,35 +486,35 @@ export function ListView({ ctx, listId, go }: Props) {
     );
   }
 
-  const { canEdit, isOwner, totals } = view;
+  const { canEdit, isOwner, totals } = loaded;
   // A list grantee adds from the list owner's closet; the owner (or a grantee whose owner has no closet yet) from their own.
   const closetNav: Nav =
-    !isOwner && view.ownerClosetId
-      ? { view: 'closet', id: view.ownerClosetId, target: listId }
+    !isOwner && loaded.ownerClosetId
+      ? { view: 'closet', id: loaded.ownerClosetId, target: listId }
       : { view: 'closet', target: listId };
   const shareState = isOwner
     ? t('list.owned')
-    : t(canEdit ? 'list.sharedEdit' : 'list.sharedRead', { name: view.ownerName });
+    : t(canEdit ? 'list.sharedEdit' : 'list.sharedRead', { name: loaded.ownerName });
 
   const actions = (
     <div class="trek-cluster">
       {canEdit && !ctx.compact && (
-        <button type="button" class="trek-btn trek-btn--primary" onClick={() => go(closetNav)}>
+        <button type="button" {...onlineOnly(() => go(closetNav), 'trek-btn trek-btn--primary')}>
           {t('list.fromCloset')}
         </button>
       )}
       {isOwner && (
-        <button type="button" class="trek-btn trek-btn--secondary" onClick={() => go({ view: 'shares', id: listId })}>
+        <button type="button" {...onlineOnly(() => go({ view: 'shares', id: listId }), 'trek-btn trek-btn--secondary')}>
           {t('list.share')}
         </button>
       )}
       {canEdit && (
-        <button type="button" class="trek-btn trek-btn--secondary" onClick={() => setImporting(!importing)}>
+        <button type="button" {...onlineOnly(() => setImporting(!importing), 'trek-btn trek-btn--secondary')}>
           {t('list.import')}
         </button>
       )}
       {isOwner && (
-        <button type="button" class="trek-btn trek-btn--ghost" onClick={() => void deleteList()}>
+        <button type="button" {...onlineOnly(() => void deleteList(), 'trek-btn trek-btn--ghost')}>
           {t('list.delete')}
         </button>
       )}
@@ -500,10 +528,11 @@ export function ListView({ ctx, listId, go }: Props) {
           aria-label={t('list.rename')}
           maxLength={200}
           value={name}
+          readOnly={isOff}
           onInput={(e) => setName(e.currentTarget.value)}
-          onKeyDown={(e) => e.key === 'Enter' && rename()}
+          onKeyDown={(e) => e.key === 'Enter' && !isOff && rename()}
         />
-        <button type="button" class="trek-btn trek-btn--ghost" disabled={busy} onClick={rename}>
+        <button type="button" disabled={busy} {...onlineOnly(rename, 'trek-btn trek-btn--ghost')}>
           {t('list.rename')}
         </button>
       </div>
@@ -514,9 +543,10 @@ export function ListView({ ctx, listId, go }: Props) {
           aria-label={t('list.description')}
           maxLength={MAX_DESCRIPTION}
           value={description}
+          readOnly={isOff}
           onInput={(e) => setDescription(e.currentTarget.value)}
         />
-        <button type="button" class="trek-btn trek-btn--ghost" disabled={busy} onClick={saveDescription}>
+        <button type="button" disabled={busy} {...onlineOnly(saveDescription, 'trek-btn trek-btn--ghost')}>
           {t('list.saveDescription')}
         </button>
       </div>
@@ -527,7 +557,8 @@ export function ListView({ ctx, listId, go }: Props) {
     <div class="trek-stack">
       {/* A direct child of the view, so it stays docked while the whole list scrolls. */}
       <div class="trek-cluster gc-progress">
-        <h1 class="trek-title">{view.name}</h1>
+        <h1 class="trek-title">{loaded.name}</h1>
+        <OfflineStatus />
         <span class="gc-pack-weight">
           <span class="trek-muted">{t('list.packWeight')}</span>{' '}
           <span class="num">{weight(totals.packCg, ctx.format)}</span>
@@ -537,25 +568,24 @@ export function ListView({ ctx, listId, go }: Props) {
         <>
           <header class="trek-stack">
             <p class="trek-muted">{shareState}</p>
-            {!canEdit && view.description && <p>{view.description}</p>}
+            {!canEdit && loaded.description && <p>{loaded.description}</p>}
             {(canEdit || isOwner) && (
               <div class="trek-cluster">
                 {canEdit && (
-                  <button type="button" class="trek-btn trek-btn--primary" onClick={() => go(closetNav)}>
+                  <button type="button" {...onlineOnly(() => go(closetNav), 'trek-btn trek-btn--primary')}>
                     {t('list.fromCloset')}
                   </button>
                 )}
                 <button
                   type="button"
-                  class="trek-btn trek-btn--secondary"
-                  aria-expanded={editing}
-                  onClick={() => setEditing(!editing)}
+                  aria-expanded={editing && !isOff}
+                  {...onlineOnly(() => setEditing(!editing), 'trek-btn trek-btn--secondary')}
                 >
                   {t('list.editDetails')}
                 </button>
               </div>
             )}
-            {editing && (
+            {editing && !isOff && (
               <div class="trek-glass trek-stack gc-edit-panel">
                 {actions}
                 {fields}
@@ -566,7 +596,7 @@ export function ListView({ ctx, listId, go }: Props) {
       ) : (
         <header class="trek-stack">
           <p class="trek-muted">{shareState}</p>
-          {!canEdit && view.description && <p>{view.description}</p>}
+          {!canEdit && loaded.description && <p>{loaded.description}</p>}
           {actions}
           {fields}
         </header>
@@ -580,14 +610,13 @@ export function ListView({ ctx, listId, go }: Props) {
 
       {importing && <ImportDialog ctx={ctx} target={{ kind: 'list', listId }} onDone={() => void load()} />}
 
-      {view.groups.length === 0 && <p class="trek-muted">{t('list.empty')}</p>}
-      {view.groups.map((group) => (
+      {loaded.groups.length === 0 && <p class="trek-muted">{t('list.empty')}</p>}
+      {loaded.groups.map((group) => (
         <Group
           key={group.name ?? ''}
           group={group}
           ctx={ctx}
           canEdit={canEdit}
-          busy={busy}
           rev={rev}
           onUpdate={update}
           onRemove={remove}

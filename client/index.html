@@ -1638,17 +1638,19 @@
     label,
     onClick,
     disabled,
+    guard,
     children
   }) {
     return /* @__PURE__ */ a3(
       "button",
       {
         type: "button",
-        class: "trek-btn trek-btn--ghost gc-icon-btn",
+        class: guard?.class ? `trek-btn trek-btn--ghost gc-icon-btn ${guard.class}` : "trek-btn trek-btn--ghost gc-icon-btn",
         "aria-label": label,
-        title: label,
+        title: guard?.title ?? label,
+        "aria-disabled": guard?.["aria-disabled"],
         disabled,
-        onClick,
+        onClick: guard ? guard.onClick : onClick,
         children
       }
     );
@@ -3462,6 +3464,107 @@
     }
   });
 
+  // src/client/listPatch.ts
+  function priceTotals(entries, fallback) {
+    if (!entries.some((e3) => e3.price)) return fallback;
+    const sums = /* @__PURE__ */ new Map();
+    let convertedCents = 0;
+    let viewerCurrency = null;
+    let convertible = true;
+    for (const e3 of entries) {
+      if (!e3.price) continue;
+      const { original, converted: converted2 } = e3.price;
+      sums.set(original.currency, (sums.get(original.currency) ?? 0) + original.cents * e3.quantity);
+      if (!converted2) convertible = false;
+      else {
+        convertedCents += converted2.cents * e3.quantity;
+        viewerCurrency = converted2.currency;
+      }
+    }
+    const converted = convertible && viewerCurrency !== null ? { cents: convertedCents, currency: viewerCurrency } : null;
+    return {
+      converted,
+      perCurrency: [...sums].sort(([a4], [b2]) => a4 < b2 ? -1 : a4 > b2 ? 1 : 0).map(([currency2, cents]) => ({ cents, currency: currency2 }))
+    };
+  }
+  function applyEntryPatches(view, patches) {
+    if (patches.size === 0) return view;
+    const groups = view.groups.map((group) => {
+      if (!group.entries.some((e3) => patches.has(e3.itemId))) return group;
+      const entries = group.entries.map((e3) => {
+        const patch = patches.get(e3.itemId);
+        if (!patch) return e3;
+        const quantity = patch.quantity ?? e3.quantity;
+        const wornQuantity = Math.min(patch.wornQuantity ?? e3.wornQuantity, quantity);
+        return { ...e3, quantity, wornQuantity, lineWeightCg: e3.weightCg * quantity };
+      });
+      return {
+        ...group,
+        entries,
+        weightCg: entries.reduce((sum, e3) => sum + e3.lineWeightCg, 0),
+        price: priceTotals(entries, group.price)
+      };
+    });
+    const all = groups.flatMap((g3) => g3.entries);
+    const weightCg = all.reduce((sum, e3) => sum + e3.lineWeightCg, 0);
+    const wornCg = all.reduce((sum, e3) => sum + e3.weightCg * e3.wornQuantity, 0);
+    return { ...view, groups, totals: { weightCg, wornCg, packCg: weightCg - wornCg, price: priceTotals(all, view.totals.price) } };
+  }
+  var entryKey;
+  var init_listPatch = __esm({
+    "src/client/listPatch.ts"() {
+      "use strict";
+      entryKey = (listId, itemId) => `entry:${listId}:${itemId}`;
+    }
+  });
+
+  // src/client/views/OfflineStatus.tsx
+  function OfflineStatus() {
+    const state = useOffline();
+    let text = "";
+    if (state.hint) text = state.hint;
+    else if (state.connection === "flushing") text = t3("offline.saving");
+    else if (state.connection === "offline") {
+      text = state.pending > 0 ? t3("offline.waiting", { count: state.pending }) : t3("offline.offline");
+      if (!state.persisted) text += ` (${t3("offline.notPersisted")})`;
+    }
+    if (!text) return null;
+    return /* @__PURE__ */ a3("span", { class: "trek-muted gc-offline-status", role: "status", children: text });
+  }
+  function RejectedModal() {
+    const { rejected } = useOffline();
+    if (rejected.length === 0) return null;
+    const close = () => offline.dismissRejected();
+    return /* @__PURE__ */ a3(Modal, { title: t3("offline.rejectedTitle"), onClose: close, children: [
+      /* @__PURE__ */ a3("ul", { class: "gc-rejected", children: rejected.map((label, index) => /* @__PURE__ */ a3("li", { children: label }, index)) }),
+      /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "justify-content:flex-end", children: /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn", onClick: close, children: t3("offline.rejectedOk") }) })
+    ] });
+  }
+  function useOnlineOnly() {
+    const { connection } = useOffline();
+    return (action, cls) => {
+      if (connection !== "offline") return { class: cls, onClick: (e3) => action?.(e3) };
+      return {
+        "aria-disabled": "true",
+        class: cls ? `${cls} gc-offline-disabled` : "gc-offline-disabled",
+        title: t3("offline.needsConnection"),
+        onClick: (e3) => {
+          e3.preventDefault();
+          offline.showHint(t3("offline.needsConnection"));
+        }
+      };
+    };
+  }
+  var init_OfflineStatus = __esm({
+    "src/client/views/OfflineStatus.tsx"() {
+      "use strict";
+      init_i18n();
+      init_offline();
+      init_Modal();
+      init_jsxRuntime();
+    }
+  });
+
   // src/client/views/ListView.tsx
   function Totals({ totals, ctx }) {
     const lines = totals.converted ? [totals.converted] : totals.perCurrency;
@@ -3486,8 +3589,9 @@
     if (!price || quantity === 1 && !shownPrice(price).foreign) return t3("list.quantityCount", { quantity });
     return t3("list.quantityPrice", { quantity, price: unitPriceText(price, ctx) });
   }
-  function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
-    const locked = !canEdit || busy;
+  function EntryRow({ entry, ctx, canEdit, rev, onUpdate, onRemove }) {
+    const locked = !canEdit;
+    const onlineOnly = useOnlineOnly();
     return /* @__PURE__ */ a3("tr", { style: entry.archived ? "opacity:0.6" : void 0, children: [
       /* @__PURE__ */ a3("td", { children: [
         entry.name,
@@ -3520,7 +3624,7 @@
       ) }),
       /* @__PURE__ */ a3("td", { class: "num", children: weight(entry.lineWeightCg, ctx.format) }),
       /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(LinePrice, { price: entry.price, quantity: entry.quantity, ctx }) }),
-      canEdit && /* @__PURE__ */ a3("td", { class: "center", children: /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, onClick: () => onRemove(entry), children: /* @__PURE__ */ a3(TrashIcon, {}) }) })
+      canEdit && /* @__PURE__ */ a3("td", { class: "center", children: /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, guard: onlineOnly(() => onRemove(entry)), children: /* @__PURE__ */ a3(TrashIcon, {}) }) })
     ] });
   }
   function EntryBadges({ entry }) {
@@ -3535,8 +3639,9 @@
       ] })
     ] });
   }
-  function EntryLine({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
-    const locked = !canEdit || busy;
+  function EntryLine({ entry, ctx, canEdit, rev, onUpdate, onRemove }) {
+    const locked = !canEdit;
+    const onlineOnly = useOnlineOnly();
     const unitPrice = entry.price && (entry.quantity > 1 || shownPrice(entry.price).foreign) ? t3("list.unitPrice", { price: unitPriceText(entry.price, ctx) }) : "";
     const details = [
       [entry.manufacturer, entry.product].filter(Boolean).join(" / "),
@@ -3586,7 +3691,7 @@
             }
           )
         ] }),
-        /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, onClick: () => onRemove(entry), children: /* @__PURE__ */ a3(TrashIcon, {}) })
+        /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, guard: onlineOnly(() => onRemove(entry)), children: /* @__PURE__ */ a3(TrashIcon, {}) })
       ] })
     ] });
   }
@@ -3619,7 +3724,6 @@
     group,
     ctx,
     canEdit,
-    busy,
     rev,
     onUpdate,
     onRemove,
@@ -3645,7 +3749,6 @@
               entry,
               ctx,
               canEdit,
-              busy,
               rev,
               onUpdate,
               onRemove
@@ -3677,7 +3780,6 @@
             entry,
             ctx,
             canEdit,
-            busy,
             rev,
             onUpdate,
             onRemove
@@ -3722,12 +3824,22 @@
           setDescription(next.description);
         }
       } catch (err) {
-        setError(errorMessage3(err));
+        if (request === latest.current) setError(isOffline(err) ? t3("offline.unavailable") : errorMessage3(err));
       }
     }, [listId]);
     y2(() => {
       void load();
     }, [load]);
+    y2(() => offline.onFlushed(() => void load()), [load]);
+    const connection = useOffline();
+    const onlineOnly = useOnlineOnly();
+    const isOff = connection.connection === "offline";
+    const patches = /* @__PURE__ */ new Map();
+    for (const edit of offline.pending("updateEntry")) {
+      const input = edit.input;
+      if (input.listId === listId) patches.set(input.itemId, { quantity: input.quantity, wornQuantity: input.wornQuantity });
+    }
+    const loaded = view && applyEntryPatches(view, patches);
     const run = async (action) => {
       if (busy) return;
       setError("");
@@ -3741,7 +3853,18 @@
         setBusy(false);
       }
     };
-    const update = (entry, patch) => run(() => call("updateEntry", { listId, itemId: entry.itemId, ...patch }));
+    const update = (entry, patch) => {
+      if (!view) return;
+      setError("");
+      const quantity = patch.quantity ?? entry.quantity;
+      const wornQuantity = Math.min(patch.wornQuantity ?? entry.wornQuantity, quantity);
+      offline.enqueue({
+        key: entryKey(listId, entry.itemId),
+        op: "updateEntry",
+        input: { listId, itemId: entry.itemId, quantity, wornQuantity },
+        label: `${entry.name} \u2013 ${view.name}`
+      });
+    };
     const remove = (entry) => run(() => call("removeEntry", { listId, itemId: entry.itemId }));
     const rename = () => {
       const next = name.trim();
@@ -3778,17 +3901,17 @@
         setError(err.code === "forbidden" ? t3("list.deleteForbidden") : errorMessage3(err));
       }
     };
-    if (!view) {
+    if (!loaded) {
       return error ? /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") });
     }
-    const { canEdit, isOwner, totals } = view;
-    const closetNav = !isOwner && view.ownerClosetId ? { view: "closet", id: view.ownerClosetId, target: listId } : { view: "closet", target: listId };
-    const shareState = isOwner ? t3("list.owned") : t3(canEdit ? "list.sharedEdit" : "list.sharedRead", { name: view.ownerName });
+    const { canEdit, isOwner, totals } = loaded;
+    const closetNav = !isOwner && loaded.ownerClosetId ? { view: "closet", id: loaded.ownerClosetId, target: listId } : { view: "closet", target: listId };
+    const shareState = isOwner ? t3("list.owned") : t3(canEdit ? "list.sharedEdit" : "list.sharedRead", { name: loaded.ownerName });
     const actions = /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-      canEdit && !ctx.compact && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--primary", onClick: () => go(closetNav), children: t3("list.fromCloset") }),
-      isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => go({ view: "shares", id: listId }), children: t3("list.share") }),
-      canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => setImporting(!importing), children: t3("list.import") }),
-      isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => void deleteList(), children: t3("list.delete") })
+      canEdit && !ctx.compact && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => go(closetNav), "trek-btn trek-btn--primary"), children: t3("list.fromCloset") }),
+      isOwner && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => go({ view: "shares", id: listId }), "trek-btn trek-btn--secondary"), children: t3("list.share") }),
+      canEdit && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => setImporting(!importing), "trek-btn trek-btn--secondary"), children: t3("list.import") }),
+      isOwner && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => void deleteList(), "trek-btn trek-btn--ghost"), children: t3("list.delete") })
     ] });
     const fields = canEdit && /* @__PURE__ */ a3($, { children: [
       /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
@@ -3799,11 +3922,12 @@
             "aria-label": t3("list.rename"),
             maxLength: 200,
             value: name,
+            readOnly: isOff,
             onInput: (e3) => setName(e3.currentTarget.value),
-            onKeyDown: (e3) => e3.key === "Enter" && rename()
+            onKeyDown: (e3) => e3.key === "Enter" && !isOff && rename()
           }
         ),
-        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: busy, onClick: rename, children: t3("list.rename") })
+        /* @__PURE__ */ a3("button", { type: "button", disabled: busy, ...onlineOnly(rename, "trek-btn trek-btn--ghost"), children: t3("list.rename") })
       ] }),
       /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
         /* @__PURE__ */ a3(
@@ -3814,15 +3938,17 @@
             "aria-label": t3("list.description"),
             maxLength: MAX_DESCRIPTION3,
             value: description,
+            readOnly: isOff,
             onInput: (e3) => setDescription(e3.currentTarget.value)
           }
         ),
-        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: busy, onClick: saveDescription, children: t3("list.saveDescription") })
+        /* @__PURE__ */ a3("button", { type: "button", disabled: busy, ...onlineOnly(saveDescription, "trek-btn trek-btn--ghost"), children: t3("list.saveDescription") })
       ] })
     ] });
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
       /* @__PURE__ */ a3("div", { class: "trek-cluster gc-progress", children: [
-        /* @__PURE__ */ a3("h1", { class: "trek-title", children: view.name }),
+        /* @__PURE__ */ a3("h1", { class: "trek-title", children: loaded.name }),
+        /* @__PURE__ */ a3(OfflineStatus, {}),
         /* @__PURE__ */ a3("span", { class: "gc-pack-weight", children: [
           /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("list.packWeight") }),
           " ",
@@ -3831,40 +3957,38 @@
       ] }),
       ctx.compact ? /* @__PURE__ */ a3($, { children: /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
         /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
-        !canEdit && view.description && /* @__PURE__ */ a3("p", { children: view.description }),
+        !canEdit && loaded.description && /* @__PURE__ */ a3("p", { children: loaded.description }),
         (canEdit || isOwner) && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-          canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--primary", onClick: () => go(closetNav), children: t3("list.fromCloset") }),
+          canEdit && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => go(closetNav), "trek-btn trek-btn--primary"), children: t3("list.fromCloset") }),
           /* @__PURE__ */ a3(
             "button",
             {
               type: "button",
-              class: "trek-btn trek-btn--secondary",
-              "aria-expanded": editing,
-              onClick: () => setEditing(!editing),
+              "aria-expanded": editing && !isOff,
+              ...onlineOnly(() => setEditing(!editing), "trek-btn trek-btn--secondary"),
               children: t3("list.editDetails")
             }
           )
         ] }),
-        editing && /* @__PURE__ */ a3("div", { class: "trek-glass trek-stack gc-edit-panel", children: [
+        editing && !isOff && /* @__PURE__ */ a3("div", { class: "trek-glass trek-stack gc-edit-panel", children: [
           actions,
           fields
         ] })
       ] }) }) : /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
         /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
-        !canEdit && view.description && /* @__PURE__ */ a3("p", { children: view.description }),
+        !canEdit && loaded.description && /* @__PURE__ */ a3("p", { children: loaded.description }),
         actions,
         fields
       ] }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
       importing && /* @__PURE__ */ a3(ImportDialog, { ctx, target: { kind: "list", listId }, onDone: () => void load() }),
-      view.groups.length === 0 && /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("list.empty") }),
-      view.groups.map((group) => /* @__PURE__ */ a3(
+      loaded.groups.length === 0 && /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("list.empty") }),
+      loaded.groups.map((group) => /* @__PURE__ */ a3(
         Group,
         {
           group,
           ctx,
           canEdit,
-          busy,
           rev,
           onUpdate: update,
           onRemove: remove,
@@ -3906,32 +4030,15 @@
       init_icons();
       init_collapsed();
       init_i18n();
+      init_listPatch();
+      init_offline();
       init_ImportDialog();
       init_Card();
       init_NumberField();
+      init_OfflineStatus();
       init_jsxRuntime();
       MAX_DESCRIPTION3 = 2e3;
       errorMessage3 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
-    }
-  });
-
-  // src/client/views/OfflineStatus.tsx
-  function RejectedModal() {
-    const { rejected } = useOffline();
-    if (rejected.length === 0) return null;
-    const close = () => offline.dismissRejected();
-    return /* @__PURE__ */ a3(Modal, { title: t3("offline.rejectedTitle"), onClose: close, children: [
-      /* @__PURE__ */ a3("ul", { class: "gc-rejected", children: rejected.map((label, index) => /* @__PURE__ */ a3("li", { children: label }, index)) }),
-      /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "justify-content:flex-end", children: /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn", onClick: close, children: t3("offline.rejectedOk") }) })
-    ] });
-  }
-  var init_OfflineStatus = __esm({
-    "src/client/views/OfflineStatus.tsx"() {
-      "use strict";
-      init_i18n();
-      init_offline();
-      init_Modal();
-      init_jsxRuntime();
     }
   });
 

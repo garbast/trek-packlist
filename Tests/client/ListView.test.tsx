@@ -2,7 +2,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
+import { clearReadCache } from '../../src/client/api';
 import { setLanguage } from '../../src/client/i18n';
+import { offline } from '../../src/client/offline';
 import { ListView } from '../../src/client/views/ListView';
 import type { EntryView, ListView as ListViewModel } from '../../src/shared/types';
 
@@ -56,11 +58,23 @@ beforeEach(() => {
   (globalThis as { trek?: unknown }).trek = { invoke, confirm };
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   setLanguage('en');
+  invoke.mockImplementation(async () => ({ data: null }));
+  offline.markOnline();
+  await new Promise((r) => setTimeout(r, 0));
+  offline.dismissRejected();
+  clearReadCache();
   delete (globalThis as { trek?: unknown }).trek;
 });
+
+const networkError = () => Promise.reject(Object.assign(new Error('Network Error'), { code: 'error' }));
+/** Every call from now on fails like a request without a connection. */
+const goOffline = () => {
+  invoke.mockImplementation(networkError);
+  offline.markOffline();
+};
 
 /** Types into a field the way a browser does: input events while typing, change on commit. */
 const typeInto = (field: HTMLElement, value: string) => {
@@ -156,7 +170,7 @@ describe('ListView', () => {
     expect(wornField().value).toBe('0');
     expect(screen.queryByRole('button', { name: /^Worn/ })).toBeNull();
     typeInto(wornField(), '2');
-    await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', wornQuantity: 2 }));
+    await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', quantity: 3, wornQuantity: 2 }));
   });
 
   it('resets a worn count above the quantity without a request', async () => {
@@ -184,7 +198,7 @@ describe('ListView', () => {
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
     fireEvent.change(screen.getByLabelText('Quantity: Tent'), { target: { value: '3' } });
-    await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', quantity: 3 }));
+    await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', quantity: 3, wornQuantity: 0 }));
   });
 
   it('delete confirmation names visible trips and counts others', async () => {
@@ -303,18 +317,20 @@ describe('ListView', () => {
     expect(wornField().value).toBe('1');
   });
 
-  it('disables entry controls while a mutation is in flight', async () => {
+  it('keeps entry controls usable while an update is on its way', async () => {
     let release!: () => void;
     invoke.mockImplementation(async (sub: string) => {
       if (sub === '/updateEntry') await new Promise<void>((resolve) => (release = resolve));
       return { data: sub === '/getListView' ? current : null };
     });
+    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 3 })] }] });
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
     typeInto(wornField(), '1');
-    await waitFor(() => expect(wornField().disabled).toBe(true));
+    await waitFor(() => expect(body('updateEntry')).toBeTruthy());
+    expect(wornField().disabled).toBe(false);
+    expect(wornField().value).toBe('1');
     release();
-    await waitFor(() => expect(wornField().disabled).toBe(false));
   });
 
   it('keeps a rename draft when an entry is toggled', async () => {
@@ -433,7 +449,7 @@ describe('ListView', () => {
       renderCompact();
       await screen.findByText('Tent');
       typeInto(screen.getByLabelText('Quantity: Tent'), '3');
-      await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', quantity: 3 }));
+      await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', quantity: 3, wornQuantity: 0 }));
       await waitFor(() => expect((screen.getByLabelText('Quantity: Tent') as HTMLInputElement).disabled).toBe(false));
       fireEvent.click(screen.getByRole('button', { name: 'Remove from list: Tent' }));
       await waitFor(() => expect(body('removeEntry')).toEqual({ listId: 'l1', itemId: 'i1' }));
@@ -499,5 +515,99 @@ describe('ListView', () => {
       expect(value('Pack weight')).toBe('1.00 kg');
       expect(value('Total price')).toContain('CHF');
     });
+  });
+});
+
+describe('ListView offline', () => {
+  const twoTents = () => view({ groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 2, lineWeightCg: 200000 })], weightCg: 200000 }], totals: { ...view().totals, weightCg: 200000, packCg: 200000 } });
+  const packWeight = (container: Element) => container.querySelector('.gc-pack-weight')!.textContent;
+
+  it('applies a worn change at once and says it waits', async () => {
+    current = twoTents();
+    const { container } = render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    expect(packWeight(container)).toContain('2.00 kg');
+    goOffline();
+    typeInto(wornField(), '1');
+    await waitFor(() => expect(packWeight(container)).toContain('1.00 kg'));
+    expect(wornField().value).toBe('1');
+    const bar = container.querySelector('.gc-progress')!;
+    expect(within(bar as HTMLElement).getByRole('status').textContent).toBe('Offline – 1 changes waiting');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('cached reload keeps queued worn', async () => {
+    current = twoTents();
+    const { container, rerender } = render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    goOffline();
+    typeInto(wornField(), '1');
+    await waitFor(() => expect(packWeight(container)).toContain('1.00 kg'));
+    rerender(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(wornField().value).toBe('1');
+  });
+
+  it('lowering qty below worn lowers worn in the same patch', async () => {
+    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 2, wornQuantity: 2 })] }] });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    goOffline();
+    typeInto(screen.getByLabelText('Quantity: Tent'), '1');
+    await waitFor(() => expect(offline.pending('updateEntry')).toHaveLength(1));
+    expect(offline.pending('updateEntry')[0]!.input).toEqual({ listId: 'l1', itemId: 'i1', quantity: 1, wornQuantity: 1 });
+    expect(offline.pending('updateEntry')[0]!.label).toBe('Tent – Alps');
+  });
+
+  it('sends the merged edit once when back online and reloads', async () => {
+    current = twoTents();
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    goOffline();
+    typeInto(screen.getByLabelText('Quantity: Tent'), '3');
+    typeInto(wornField(), '1');
+    await waitFor(() => expect(offline.pending('updateEntry')).toHaveLength(1));
+    invoke.mockReset();
+    invoke.mockImplementation(async (sub: string) => ({ data: sub === '/getListView' ? current : null }));
+    offline.markOnline();
+    await waitFor(() => expect(invoke.mock.calls.filter((c) => c[0] === '/getListView')).toHaveLength(1));
+    const updates = invoke.mock.calls.filter((c) => c[0] === '/updateEntry');
+    expect(updates).toHaveLength(1);
+    expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', quantity: 3, wornQuantity: 1 });
+  });
+
+  it('blocks the actions that need a connection on the desktop', async () => {
+    const go = vi.fn();
+    render(<ListView ctx={ctx} listId="l1" go={go} />);
+    await screen.findByText('Tent');
+    goOffline();
+    const fromCloset = await screen.findByRole('button', { name: '+ from closet' });
+    await waitFor(() => expect(fromCloset.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(fromCloset);
+    expect(go).not.toHaveBeenCalled();
+    expect(offline.state().hint).toBe('Needs a connection');
+    expect(screen.getByRole('button', { name: 'Remove from list: Tent' }).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from list: Tent' }));
+    expect(body('removeEntry')).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Share' }).getAttribute('aria-disabled')).toBe('true');
+    expect((screen.getByLabelText('Rename list') as HTMLInputElement).readOnly).toBe(true);
+    expect((screen.getByLabelText('List description') as HTMLTextAreaElement).readOnly).toBe(true);
+    expect(screen.getByRole('button', { name: 'Rename list' }).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('blocks "Edit list" in the compact layout', async () => {
+    render(<ListView ctx={{ ...ctx, compact: true }} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    goOffline();
+    const edit = await screen.findByRole('button', { name: 'Edit list' });
+    await waitFor(() => expect(edit.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(edit);
+    expect(edit.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('says a list never loaded is not available offline', async () => {
+    goOffline();
+    render(<ListView ctx={ctx} listId="l9" go={() => {}} />);
+    expect((await screen.findByRole('alert')).textContent).toBe('Not available offline');
   });
 });

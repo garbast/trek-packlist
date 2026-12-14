@@ -81,21 +81,25 @@ export function IconButton({
   label,
   onClick,
   disabled,
+  guard,
   children,
 }: {
   label: string;
-  onClick(): void;
+  onClick?(): void;
   disabled?: boolean;
+  /** Online-only guard props (useOnlineOnly); they replace onClick and add the disabled look offline. */
+  guard?: { 'aria-disabled'?: 'true'; class?: string; title?: string; onClick(e: Event): void };
   children: ComponentChildren;
 }) {
   return (
     <button
       type="button"
-      class="trek-btn trek-btn--ghost gc-icon-btn"
+      class={guard?.class ? `trek-btn trek-btn--ghost gc-icon-btn ${guard.class}` : 'trek-btn trek-btn--ghost gc-icon-btn'}
       aria-label={label}
-      title={label}
+      title={guard?.title ?? label}
+      aria-disabled={guard?.['aria-disabled']}
       disabled={disabled}
-      onClick={onClick}
+      onClick={guard ? guard.onClick : onClick}
     >
       {children}
     </button>
