@@ -63,6 +63,34 @@
     .gc-nav-chips > .gc-nav-item { flex: none; white-space: nowrap; }
     .gc-nav-chips > .trek-btn--ghost { border: 1px solid var(--m-cbr, var(--border-primary, rgba(127, 127, 127, 0.3))); }
     .gc-nav-chips > [aria-current="page"] { border-color: var(--trek-accent, currentColor); }
+    /* Compact list: the name with the pack weight docks at the top of the frame. The bar spans
+       the shell padding (16px) and takes the screen colour so the rows slide under it unseen. */
+    .gc-progress {
+      position: sticky; top: 0; z-index: 1;
+      justify-content: space-between; flex-wrap: nowrap;
+      margin-inline: -16px; padding: 8px 16px;
+      background: var(--m-bg, var(--bg-primary, Canvas));
+    }
+    .gc-progress > h1 { min-width: 0; overflow-wrap: anywhere; }
+    .gc-pack-weight { flex: none; white-space: nowrap; }
+    .gc-edit-panel { padding: 12px; }
+    /* Compact list entries: name and weight, details and price, then the fields. */
+    .gc-rows { list-style: none; margin: 0; padding: 0; }
+    .gc-row { display: flex; flex-direction: column; gap: 2px; padding-block: 8px; }
+    .gc-rows > li + li, .gc-row-sum { border-top: 1px solid var(--m-rowbr, var(--border-primary, rgba(127, 127, 127, 0.2))); }
+    .gc-row-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .gc-row-line > :first-child { min-width: 0; overflow-wrap: anywhere; }
+    .gc-row-line.trek-muted { font-size: 0.87em; }
+    .gc-row-name { font-weight: 600; }
+    .gc-row-controls { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+    .gc-row-controls > :last-child { margin-inline-start: auto; }
+    .gc-row-field { display: inline-flex; align-items: center; gap: 6px; font-size: 0.87em; }
+    .gc-row-sum { display: flex; gap: 12px; padding-block: 8px 0; font-weight: 600; }
+    .gc-row-sum > :first-child { margin-inline-end: auto; }
+    .gc-sums { margin: 0; }
+    .gc-sum-line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 4px; }
+    .gc-sum-line dd { margin: 0; }
+    .gc-row .num, .gc-row-sum .num, .gc-sums .num, .gc-pack-weight .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .gc-table--list { min-width: 48em; }
     /* Side menu: entries start at the left edge; the section label lines up with
        the entry text (button padding 16px + 1px border). */
@@ -668,6 +696,10 @@
         "list.packWeight": "Pack weight",
         "list.totalPrice": "Total price",
         "list.unitPrice": "Unit price: {price}",
+        "list.quantityCount": "{quantity}\xD7",
+        "list.quantityPrice": "{quantity} \xD7 {price}",
+        "list.wornCount": "{worn} worn",
+        "list.editDetails": "Edit list",
         "list.deleteMessage": 'Delete list "{name}" permanently?',
         "list.deleteTrips": "It is assigned in these trips:",
         "list.deleteTripLine": "{title} ({members})",
@@ -829,6 +861,10 @@
         "list.packWeight": "Packgewicht",
         "list.totalPrice": "Gesamtpreis",
         "list.unitPrice": "St\xFCckpreis: {price}",
+        "list.quantityCount": "{quantity}\xD7",
+        "list.quantityPrice": "{quantity} \xD7 {price}",
+        "list.wornCount": "{worn} getragen",
+        "list.editDetails": "Liste bearbeiten",
         "list.deleteMessage": "Liste \u201E{name}\u201C endg\xFCltig l\xF6schen?",
         "list.deleteTrips": "Sie ist in diesen Reisen zugewiesen:",
         "list.deleteTripLine": "{title} ({members})",
@@ -2792,27 +2828,31 @@
     const lines = totals.converted ? [totals.converted] : totals.perCurrency;
     return /* @__PURE__ */ a3($, { children: lines.map((m3) => /* @__PURE__ */ a3("div", { children: money(m3.cents, m3.currency, ctx.format) }, m3.currency)) });
   }
+  function shownPrice(price) {
+    const foreign = !!price.converted && price.converted.currency !== price.original.currency;
+    return { shown: price.converted ?? price.original, foreign };
+  }
+  function unitPriceText(price, ctx) {
+    const { shown, foreign } = shownPrice(price);
+    const unit = money(shown.cents, shown.currency, ctx.format);
+    return foreign ? `${unit} (${money(price.original.cents, price.original.currency, ctx.format)})` : unit;
+  }
   function LinePrice({ price, quantity, ctx }) {
     if (!price) return null;
-    const shown = price.converted ?? price.original;
-    const unit = money(shown.cents, shown.currency, ctx.format);
-    const foreign = !!price.converted && price.converted.currency !== price.original.currency;
-    const original = foreign ? ` (${money(price.original.cents, price.original.currency, ctx.format)})` : "";
-    return /* @__PURE__ */ a3("span", { title: t3("list.unitPrice", { price: `${unit}${original}` }), children: money(shown.cents * quantity, shown.currency, ctx.format) });
+    const { shown } = shownPrice(price);
+    return /* @__PURE__ */ a3("span", { title: t3("list.unitPrice", { price: unitPriceText(price, ctx) }), children: money(shown.cents * quantity, shown.currency, ctx.format) });
+  }
+  function quantityText(entry, ctx) {
+    const { price, quantity } = entry;
+    if (!price || quantity === 1 && !shownPrice(price).foreign) return t3("list.quantityCount", { quantity });
+    return t3("list.quantityPrice", { quantity, price: unitPriceText(price, ctx) });
   }
   function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
     const locked = !canEdit || busy;
     return /* @__PURE__ */ a3("tr", { style: entry.archived ? "opacity:0.6" : void 0, children: [
       /* @__PURE__ */ a3("td", { children: [
         entry.name,
-        entry.archived && /* @__PURE__ */ a3($, { children: [
-          " ",
-          /* @__PURE__ */ a3("span", { class: "trek-badge", children: t3("closet.archived") })
-        ] }),
-        entry.owner && /* @__PURE__ */ a3($, { children: [
-          " ",
-          /* @__PURE__ */ a3("span", { class: "trek-badge", title: t3("list.ownedByOther", { name: entry.owner.name }), children: entry.owner.name })
-        ] })
+        /* @__PURE__ */ a3(EntryBadges, { entry })
       ] }),
       /* @__PURE__ */ a3("td", { children: [entry.manufacturer, entry.product].filter(Boolean).join(" / ") }),
       /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(
@@ -2844,6 +2884,79 @@
       canEdit && /* @__PURE__ */ a3("td", { class: "center", children: /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, onClick: () => onRemove(entry), children: /* @__PURE__ */ a3(TrashIcon, {}) }) })
     ] });
   }
+  function EntryBadges({ entry }) {
+    return /* @__PURE__ */ a3($, { children: [
+      entry.archived && /* @__PURE__ */ a3($, { children: [
+        " ",
+        /* @__PURE__ */ a3("span", { class: "trek-badge", children: t3("closet.archived") })
+      ] }),
+      entry.owner && /* @__PURE__ */ a3($, { children: [
+        " ",
+        /* @__PURE__ */ a3("span", { class: "trek-badge", title: t3("list.ownedByOther", { name: entry.owner.name }), children: entry.owner.name })
+      ] })
+    ] });
+  }
+  function EntryLine({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
+    const locked = !canEdit || busy;
+    const unitPrice = entry.price && (entry.quantity > 1 || shownPrice(entry.price).foreign) ? t3("list.unitPrice", { price: unitPriceText(entry.price, ctx) }) : "";
+    const details = [
+      [entry.manufacturer, entry.product].filter(Boolean).join(" / "),
+      canEdit ? unitPrice : quantityText(entry, ctx),
+      !canEdit && entry.wornQuantity > 0 ? t3("list.wornCount", { worn: entry.wornQuantity }) : ""
+    ].filter(Boolean).join(" \xB7 ");
+    return /* @__PURE__ */ a3("li", { class: "gc-row", style: entry.archived ? "opacity:0.6" : void 0, children: [
+      /* @__PURE__ */ a3("div", { class: "gc-row-line", children: [
+        /* @__PURE__ */ a3("span", { class: "gc-row-name", children: [
+          entry.name,
+          /* @__PURE__ */ a3(EntryBadges, { entry })
+        ] }),
+        /* @__PURE__ */ a3("span", { class: "num", children: weight(entry.lineWeightCg, ctx.format) })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "gc-row-line trek-muted", children: [
+        /* @__PURE__ */ a3("span", { children: details }),
+        /* @__PURE__ */ a3("span", { class: "num", children: /* @__PURE__ */ a3(LinePrice, { price: entry.price, quantity: entry.quantity, ctx }) })
+      ] }),
+      canEdit && /* @__PURE__ */ a3("div", { class: "gc-row-controls", children: [
+        /* @__PURE__ */ a3("label", { class: "gc-row-field", children: [
+          /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: t3("list.col.quantity") }),
+          /* @__PURE__ */ a3(
+            NumberField,
+            {
+              value: entry.quantity,
+              min: 1,
+              max: Math.max(MAX_FIELD_QUANTITY, entry.quantity),
+              label: `${t3("list.quantity")}: ${entry.name}`,
+              disabled: locked,
+              rev,
+              onCommit: (quantity) => onUpdate(entry, { quantity })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ a3("label", { class: "gc-row-field", children: [
+          /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: t3("list.col.worn") }),
+          /* @__PURE__ */ a3(
+            NumberField,
+            {
+              value: entry.wornQuantity,
+              min: 0,
+              max: entry.quantity,
+              label: `${t3("list.col.worn")}: ${entry.name}`,
+              disabled: locked,
+              rev,
+              onCommit: (wornQuantity) => onUpdate(entry, { wornQuantity })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ a3(IconButton, { label: `${t3("list.remove")}: ${entry.name}`, onClick: () => onRemove(entry), children: /* @__PURE__ */ a3(TrashIcon, {}) })
+      ] })
+    ] });
+  }
+  function SumLine({ label, children }) {
+    return /* @__PURE__ */ a3("div", { class: "gc-sum-line", children: [
+      /* @__PURE__ */ a3("dt", { children: label }),
+      /* @__PURE__ */ a3("dd", { class: "num", children })
+    ] });
+  }
   function ListColumns({ canEdit }) {
     return /* @__PURE__ */ a3("colgroup", { children: [
       /* @__PURE__ */ a3("col", { class: "col-name" }),
@@ -2864,6 +2977,27 @@
     ] });
   }
   function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
+    if (ctx.compact) {
+      return /* @__PURE__ */ a3(Card, { title: group.name ?? t3("list.uncategorized"), children: [
+        /* @__PURE__ */ a3("ul", { class: "gc-rows", children: group.entries.map((entry) => /* @__PURE__ */ a3(
+          EntryLine,
+          {
+            entry,
+            ctx,
+            canEdit,
+            busy,
+            rev,
+            onUpdate,
+            onRemove
+          },
+          entry.itemId
+        )) }),
+        /* @__PURE__ */ a3("div", { class: "gc-row-sum", children: [
+          /* @__PURE__ */ a3("span", { children: t3("list.total") }),
+          /* @__PURE__ */ a3("span", { class: "num", children: weight(group.weightCg, ctx.format) })
+        ] })
+      ] });
+    }
     return /* @__PURE__ */ a3(Card, { title: group.name ?? t3("list.uncategorized"), children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
       /* @__PURE__ */ a3(ListColumns, { canEdit }),
       /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
@@ -2902,6 +3036,7 @@
     const [name, setName] = s2("");
     const [description, setDescription] = s2("");
     const [importing, setImporting] = s2(false);
+    const [editing, setEditing] = s2(false);
     const [busy, setBusy] = s2(false);
     const [rev, setRev] = s2(0);
     const latest = _2(0);
@@ -2985,53 +3120,79 @@
     const { canEdit, isOwner, totals } = view;
     const closetNav = !isOwner && view.ownerClosetId ? { view: "closet", id: view.ownerClosetId, target: listId } : { view: "closet", target: listId };
     const shareState = isOwner ? t3("list.owned") : t3(canEdit ? "list.sharedEdit" : "list.sharedRead", { name: view.ownerName });
+    const actions = /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+      canEdit && !ctx.compact && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--primary", onClick: () => go(closetNav), children: t3("list.fromCloset") }),
+      isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => go({ view: "shares", id: listId }), children: t3("list.share") }),
+      canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => setImporting(!importing), children: t3("list.import") }),
+      isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => void deleteList(), children: t3("list.delete") })
+    ] });
+    const fields = canEdit && /* @__PURE__ */ a3($, { children: [
+      /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+        /* @__PURE__ */ a3(
+          "input",
+          {
+            class: "trek-input",
+            "aria-label": t3("list.rename"),
+            maxLength: 200,
+            value: name,
+            onInput: (e3) => setName(e3.currentTarget.value),
+            onKeyDown: (e3) => e3.key === "Enter" && rename()
+          }
+        ),
+        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: busy, onClick: rename, children: t3("list.rename") })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+        /* @__PURE__ */ a3(
+          "textarea",
+          {
+            class: "trek-input",
+            rows: 2,
+            "aria-label": t3("list.description"),
+            maxLength: MAX_DESCRIPTION3,
+            value: description,
+            onInput: (e3) => setDescription(e3.currentTarget.value)
+          }
+        ),
+        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: busy, onClick: saveDescription, children: t3("list.saveDescription") })
+      ] })
+    ] });
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
-      /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
+      ctx.compact ? /* @__PURE__ */ a3($, { children: [
+        /* @__PURE__ */ a3("div", { class: "trek-cluster gc-progress", children: [
+          /* @__PURE__ */ a3("h1", { class: "trek-title", children: view.name }),
+          /* @__PURE__ */ a3("span", { class: "gc-pack-weight", children: [
+            /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("list.packWeight") }),
+            " ",
+            /* @__PURE__ */ a3("span", { class: "num", children: weight(totals.packCg, ctx.format) })
+          ] })
+        ] }),
+        /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
+          /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
+          !canEdit && view.description && /* @__PURE__ */ a3("p", { children: view.description }),
+          (canEdit || isOwner) && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+            canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--primary", onClick: () => go(closetNav), children: t3("list.fromCloset") }),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "trek-btn trek-btn--secondary",
+                "aria-expanded": editing,
+                onClick: () => setEditing(!editing),
+                children: t3("list.editDetails")
+              }
+            )
+          ] }),
+          editing && /* @__PURE__ */ a3("div", { class: "trek-glass trek-stack gc-edit-panel", children: [
+            actions,
+            fields
+          ] })
+        ] })
+      ] }) : /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
         /* @__PURE__ */ a3("h1", { class: "trek-title", children: view.name }),
         /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
         !canEdit && view.description && /* @__PURE__ */ a3("p", { children: view.description }),
-        /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-          canEdit && /* @__PURE__ */ a3(
-            "button",
-            {
-              type: "button",
-              class: "trek-btn trek-btn--primary",
-              onClick: () => go(closetNav),
-              children: t3("list.fromCloset")
-            }
-          ),
-          isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => go({ view: "shares", id: listId }), children: t3("list.share") }),
-          canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => setImporting(!importing), children: t3("list.import") }),
-          isOwner && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => void deleteList(), children: t3("list.delete") })
-        ] }),
-        canEdit && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-          /* @__PURE__ */ a3(
-            "input",
-            {
-              class: "trek-input",
-              "aria-label": t3("list.rename"),
-              maxLength: 200,
-              value: name,
-              onInput: (e3) => setName(e3.currentTarget.value),
-              onKeyDown: (e3) => e3.key === "Enter" && rename()
-            }
-          ),
-          /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: busy, onClick: rename, children: t3("list.rename") })
-        ] }),
-        canEdit && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-          /* @__PURE__ */ a3(
-            "textarea",
-            {
-              class: "trek-input",
-              rows: 2,
-              "aria-label": t3("list.description"),
-              maxLength: MAX_DESCRIPTION3,
-              value: description,
-              onInput: (e3) => setDescription(e3.currentTarget.value)
-            }
-          ),
-          /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", disabled: busy, onClick: saveDescription, children: t3("list.saveDescription") })
-        ] })
+        actions,
+        fields
       ] }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
       importing && /* @__PURE__ */ a3(ImportDialog, { ctx, target: { kind: "list", listId }, onDone: () => void load() }),
@@ -3049,7 +3210,12 @@
         },
         group.name ?? ""
       )),
-      /* @__PURE__ */ a3("footer", { class: "trek-glass gc-totals", style: "padding:12px", "data-testid": "list-totals", children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
+      ctx.compact ? /* @__PURE__ */ a3("footer", { class: "trek-glass gc-totals", style: "padding:12px", "data-testid": "list-totals", children: /* @__PURE__ */ a3("dl", { class: "gc-sums", children: [
+        /* @__PURE__ */ a3(SumLine, { label: t3("list.total"), children: weight(totals.weightCg, ctx.format) }),
+        /* @__PURE__ */ a3(SumLine, { label: t3("list.wornWeight"), children: weight(totals.wornCg, ctx.format) }),
+        /* @__PURE__ */ a3(SumLine, { label: t3("list.packWeight"), children: weight(totals.packCg, ctx.format) }),
+        /* @__PURE__ */ a3(SumLine, { label: t3("list.totalPrice"), children: /* @__PURE__ */ a3(Totals, { totals: totals.price, ctx }) })
+      ] }) }) : /* @__PURE__ */ a3("footer", { class: "trek-glass gc-totals", style: "padding:12px", "data-testid": "list-totals", children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
         /* @__PURE__ */ a3(ListColumns, { canEdit }),
         /* @__PURE__ */ a3("tbody", { children: [
           /* @__PURE__ */ a3(TotalsRow, { label: t3("list.total"), weightText: weight(totals.weightCg, ctx.format), canEdit }),

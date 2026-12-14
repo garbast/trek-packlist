@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
 import { setLanguage } from '../../src/client/i18n';
@@ -363,5 +363,110 @@ describe('ListView', () => {
     const input = screen.getByLabelText('Quantity: Tent') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '7' } });
     await waitFor(() => expect((screen.getByLabelText('Quantity: Tent') as HTMLInputElement).value).toBe('1'));
+  });
+
+  // On a phone or in a narrow frame seven columns do not fit: entries become rows with their fields below.
+  describe('in the compact layout', () => {
+    const compact = { ...ctx, compact: true };
+    const renderCompact = () => render(<ListView ctx={compact} listId="l1" go={() => {}} />);
+
+    it('renders rows instead of tables with the fields below each entry', async () => {
+      current = view({
+        groups: [
+          {
+            ...view().groups[0]!,
+            entries: [
+              entry({
+                manufacturer: 'MSR',
+                product: 'Hubba',
+                quantity: 2,
+                lineWeightCg: 200000,
+                price: { original: { cents: 10000, currency: 'CHF' }, converted: { cents: 10500, currency: 'EUR' } },
+              }),
+            ],
+          },
+        ],
+      });
+      const { container } = renderCompact();
+      await screen.findByText('Tent');
+      expect(container.querySelector('table')).toBeNull();
+      const row = screen.getByText('Tent').closest('li')!;
+      expect(row.textContent).toContain('2.00 kg');
+      // No hover on a phone: the unit price (and the original before conversion) is spelled out;
+      // the quantity itself is in the field below. Intl separates the currency code with a no-break space.
+      expect(row.textContent!.replace(/\u00a0/g, ' ')).toContain('MSR / Hubba · Unit price: €105.00 (CHF 100.00)');
+      expect(row.textContent).not.toContain('2 ×');
+      expect(screen.getByLabelText('Quantity: Tent')).toBeTruthy();
+      expect(screen.getByLabelText('Worn: Tent')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Remove from list: Tent' })).toBeTruthy();
+    });
+
+    it('updates and removes entries from the row', async () => {
+      renderCompact();
+      await screen.findByText('Tent');
+      typeInto(screen.getByLabelText('Quantity: Tent'), '3');
+      await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', quantity: 3 }));
+      await waitFor(() => expect((screen.getByLabelText('Quantity: Tent') as HTMLInputElement).disabled).toBe(false));
+      fireEvent.click(screen.getByRole('button', { name: 'Remove from list: Tent' }));
+      await waitFor(() => expect(body('removeEntry')).toEqual({ listId: 'l1', itemId: 'i1' }));
+    });
+
+    it('docks the list name with the pack weight', async () => {
+      renderCompact();
+      await screen.findByText('Tent');
+      const bar = screen.getByRole('heading', { level: 1, name: 'Alps' }).closest('.gc-progress')!;
+      expect(bar.textContent).toContain('Pack weight');
+      expect(bar.textContent).toContain('1.00 kg');
+      // Sticky only holds within its parent, so the bar sits right in the view, not in the header.
+      expect(bar.closest('header')).toBeNull();
+    });
+
+    it('keeps the list editing behind "Edit list"', async () => {
+      const go = vi.fn();
+      render(<ListView ctx={compact} listId="l1" go={go} />);
+      await screen.findByText('Tent');
+      expect(screen.queryByLabelText('Rename list')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: '+ from closet' }));
+      expect(go).toHaveBeenCalledWith({ view: 'closet', target: 'l1' });
+
+      const edit = screen.getByRole('button', { name: 'Edit list' });
+      expect(edit.getAttribute('aria-expanded')).toBe('false');
+      fireEvent.click(edit);
+      expect(edit.getAttribute('aria-expanded')).toBe('true');
+      expect(screen.getByLabelText('Rename list')).toBeTruthy();
+      expect(screen.getByLabelText('List description')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Import' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Delete list' })).toBeTruthy();
+      // "+ from closet" stays outside the panel, once.
+      expect(screen.getAllByRole('button', { name: '+ from closet' })).toHaveLength(1);
+    });
+
+    it('shows a read-only list without fields or editing', async () => {
+      current = view({
+        isOwner: false,
+        canEdit: false,
+        ownerId: 2,
+        ownerName: 'Ann',
+        groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 3, wornQuantity: 1 })] }],
+      });
+      renderCompact();
+      await screen.findByText('Tent');
+      expect(screen.queryByLabelText('Quantity: Tent')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Edit list' })).toBeNull();
+      expect(screen.getByText('Tent').closest('li')!.textContent).toContain('3 × CHF');
+      expect(screen.getByText('Tent').closest('li')!.textContent).toContain('1 worn');
+    });
+
+    it('sums each group by weight and lists the totals', async () => {
+      renderCompact();
+      await screen.findByText('Tent');
+      expect(screen.getByRole('region', { name: 'Shelter' }).querySelector('.gc-row-sum')!.textContent).toBe('Total weight1.00 kg');
+      const totals = screen.getByTestId('list-totals');
+      const value = (label: string) => within(totals).getByText(label).nextElementSibling!.textContent;
+      expect(value('Pack weight')).toBe('1.00 kg');
+      expect(value('Total price')).toContain('CHF');
+    });
   });
 });

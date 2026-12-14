@@ -63,6 +63,34 @@
     .gc-nav-chips > .gc-nav-item { flex: none; white-space: nowrap; }
     .gc-nav-chips > .trek-btn--ghost { border: 1px solid var(--m-cbr, var(--border-primary, rgba(127, 127, 127, 0.3))); }
     .gc-nav-chips > [aria-current="page"] { border-color: var(--trek-accent, currentColor); }
+    /* Compact list: the name with the pack weight docks at the top of the frame. The bar spans
+       the shell padding (16px) and takes the screen colour so the rows slide under it unseen. */
+    .gc-progress {
+      position: sticky; top: 0; z-index: 1;
+      justify-content: space-between; flex-wrap: nowrap;
+      margin-inline: -16px; padding: 8px 16px;
+      background: var(--m-bg, var(--bg-primary, Canvas));
+    }
+    .gc-progress > h1 { min-width: 0; overflow-wrap: anywhere; }
+    .gc-pack-weight { flex: none; white-space: nowrap; }
+    .gc-edit-panel { padding: 12px; }
+    /* Compact list entries: name and weight, details and price, then the fields. */
+    .gc-rows { list-style: none; margin: 0; padding: 0; }
+    .gc-row { display: flex; flex-direction: column; gap: 2px; padding-block: 8px; }
+    .gc-rows > li + li, .gc-row-sum { border-top: 1px solid var(--m-rowbr, var(--border-primary, rgba(127, 127, 127, 0.2))); }
+    .gc-row-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .gc-row-line > :first-child { min-width: 0; overflow-wrap: anywhere; }
+    .gc-row-line.trek-muted { font-size: 0.87em; }
+    .gc-row-name { font-weight: 600; }
+    .gc-row-controls { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+    .gc-row-controls > :last-child { margin-inline-start: auto; }
+    .gc-row-field { display: inline-flex; align-items: center; gap: 6px; font-size: 0.87em; }
+    .gc-row-sum { display: flex; gap: 12px; padding-block: 8px 0; font-weight: 600; }
+    .gc-row-sum > :first-child { margin-inline-end: auto; }
+    .gc-sums { margin: 0; }
+    .gc-sum-line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 4px; }
+    .gc-sum-line dd { margin: 0; }
+    .gc-row .num, .gc-row-sum .num, .gc-sums .num, .gc-pack-weight .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .gc-table--list { min-width: 48em; }
     /* Side menu: entries start at the left edge; the section label lines up with
        the entry text (button padding 16px + 1px border). */

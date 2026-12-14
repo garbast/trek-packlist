@@ -7,7 +7,7 @@ import { money, weight } from '../format';
 import { IconButton, TrashIcon } from '../icons';
 import { t } from '../i18n';
 import type { ListUsage } from '../../server/lists/listService';
-import type { CategoryGroup, EntryView, ListView as ListViewModel, PriceTotals } from '../../shared/types';
+import type { CategoryGroup, EntryView, ListView as ListViewModel, Money, PriceTotals } from '../../shared/types';
 import { ImportDialog } from './ImportDialog';
 import { Card } from './Card';
 import { MAX_FIELD_QUANTITY, NumberField } from './NumberField';
@@ -34,19 +34,41 @@ function Totals({ totals, ctx }: { totals: PriceTotals; ctx: TrekContext }) {
   );
 }
 
+type EntryPrice = NonNullable<EntryView['price']>;
+
+/** The price as shown, and whether it was converted from another currency. */
+function shownPrice(price: EntryPrice): { shown: Money; foreign: boolean } {
+  // The server also "converts" a price already in the display currency; only another currency counts.
+  const foreign = !!price.converted && price.converted.currency !== price.original.currency;
+  return { shown: price.converted ?? price.original, foreign };
+}
+
+/** "€100.00", or "€100.00 (CHF 100.00)" with the original price when it came from another currency. */
+function unitPriceText(price: EntryPrice, ctx: TrekContext): string {
+  const { shown, foreign } = shownPrice(price);
+  const unit = money(shown.cents, shown.currency, ctx.format);
+  return foreign ? `${unit} (${money(price.original.cents, price.original.currency, ctx.format)})` : unit;
+}
+
 /** Line price (quantity x unit price, converted when a rate exists) so rows add up to the group sums; unit price in the tooltip. */
 function LinePrice({ price, quantity, ctx }: { price: EntryView['price']; quantity: number; ctx: TrekContext }) {
   if (!price) return null;
-  const shown = price.converted ?? price.original;
-  const unit = money(shown.cents, shown.currency, ctx.format);
-  // The server also "converts" a price already in the display currency; only another currency counts.
-  const foreign = !!price.converted && price.converted.currency !== price.original.currency;
-  const original = foreign ? ` (${money(price.original.cents, price.original.currency, ctx.format)})` : '';
+  const { shown } = shownPrice(price);
   return (
-    <span title={t('list.unitPrice', { price: `${unit}${original}` })}>
+    <span title={t('list.unitPrice', { price: unitPriceText(price, ctx) })}>
       {money(shown.cents * quantity, shown.currency, ctx.format)}
     </span>
   );
+}
+
+/**
+ * Compact layout: "2 × €100.00" when the line price hides a unit price (or a foreign one),
+ * since a phone has no hover for the tooltip; "2×" otherwise.
+ */
+function quantityText(entry: EntryView, ctx: TrekContext): string {
+  const { price, quantity } = entry;
+  if (!price || (quantity === 1 && !shownPrice(price).foreign)) return t('list.quantityCount', { quantity });
+  return t('list.quantityPrice', { quantity, price: unitPriceText(price, ctx) });
 }
 
 interface RowProps {
@@ -65,20 +87,7 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
     <tr style={entry.archived ? 'opacity:0.6' : undefined}>
       <td>
         {entry.name}
-        {entry.archived && (
-          <>
-            {' '}
-            <span class="trek-badge">{t('closet.archived')}</span>
-          </>
-        )}
-        {entry.owner && (
-          <>
-            {' '}
-            <span class="trek-badge" title={t('list.ownedByOther', { name: entry.owner.name })}>
-              {entry.owner.name}
-            </span>
-          </>
-        )}
+        <EntryBadges entry={entry} />
       </td>
       <td>{[entry.manufacturer, entry.product].filter(Boolean).join(' / ')}</td>
       <td>
@@ -118,6 +127,104 @@ function EntryRow({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowPro
   );
 }
 
+function EntryBadges({ entry }: { entry: EntryView }) {
+  return (
+    <>
+      {entry.archived && (
+        <>
+          {' '}
+          <span class="trek-badge">{t('closet.archived')}</span>
+        </>
+      )}
+      {entry.owner && (
+        <>
+          {' '}
+          <span class="trek-badge" title={t('list.ownedByOther', { name: entry.owner.name })}>
+            {entry.owner.name}
+          </span>
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * Compact layout of an entry: name and weight, then product, quantity and line price, then
+ * (when the list can be edited) the quantity and worn fields with the remove button.
+ */
+function EntryLine({ entry, ctx, canEdit, busy, rev, onUpdate, onRemove }: RowProps) {
+  const locked = !canEdit || busy;
+  // With the quantity field below, the details only add the unit price where it tells something.
+  const unitPrice =
+    entry.price && (entry.quantity > 1 || shownPrice(entry.price).foreign)
+      ? t('list.unitPrice', { price: unitPriceText(entry.price, ctx) })
+      : '';
+  const details = [
+    [entry.manufacturer, entry.product].filter(Boolean).join(' / '),
+    canEdit ? unitPrice : quantityText(entry, ctx),
+    !canEdit && entry.wornQuantity > 0 ? t('list.wornCount', { worn: entry.wornQuantity }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <li class="gc-row" style={entry.archived ? 'opacity:0.6' : undefined}>
+      <div class="gc-row-line">
+        <span class="gc-row-name">
+          {entry.name}
+          <EntryBadges entry={entry} />
+        </span>
+        <span class="num">{weight(entry.lineWeightCg, ctx.format)}</span>
+      </div>
+      <div class="gc-row-line trek-muted">
+        <span>{details}</span>
+        <span class="num">
+          <LinePrice price={entry.price} quantity={entry.quantity} ctx={ctx} />
+        </span>
+      </div>
+      {canEdit && (
+        <div class="gc-row-controls">
+          <label class="gc-row-field">
+            <span aria-hidden="true">{t('list.col.quantity')}</span>
+            <NumberField
+              value={entry.quantity}
+              min={1}
+              max={Math.max(MAX_FIELD_QUANTITY, entry.quantity)}
+              label={`${t('list.quantity')}: ${entry.name}`}
+              disabled={locked}
+              rev={rev}
+              onCommit={(quantity) => onUpdate(entry, { quantity })}
+            />
+          </label>
+          <label class="gc-row-field">
+            <span aria-hidden="true">{t('list.col.worn')}</span>
+            <NumberField
+              value={entry.wornQuantity}
+              min={0}
+              max={entry.quantity}
+              label={`${t('list.col.worn')}: ${entry.name}`}
+              disabled={locked}
+              rev={rev}
+              onCommit={(wornQuantity) => onUpdate(entry, { wornQuantity })}
+            />
+          </label>
+          <IconButton label={`${t('list.remove')}: ${entry.name}`} onClick={() => onRemove(entry)}>
+            <TrashIcon />
+          </IconButton>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function SumLine({ label, children }: { label: string; children: ComponentChildren }) {
+  return (
+    <div class="gc-sum-line">
+      <dt>{label}</dt>
+      <dd class="num">{children}</dd>
+    </div>
+  );
+}
+
 /** One column layout for the group tables and the totals, so their values line up. */
 function ListColumns({ canEdit }: { canEdit: boolean }) {
   return (
@@ -151,6 +258,30 @@ function TotalsRow({ label, weightText, price, canEdit }: {
 }
 
 function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowProps, 'entry'> & { group: CategoryGroup }) {
+  if (ctx.compact) {
+    return (
+      <Card title={group.name ?? t('list.uncategorized')}>
+        <ul class="gc-rows">
+          {group.entries.map((entry) => (
+            <EntryLine
+              key={entry.itemId}
+              entry={entry}
+              ctx={ctx}
+              canEdit={canEdit}
+              busy={busy}
+              rev={rev}
+              onUpdate={onUpdate}
+              onRemove={onRemove}
+            />
+          ))}
+        </ul>
+        <div class="gc-row-sum">
+          <span>{t('list.total')}</span>
+          <span class="num">{weight(group.weightCg, ctx.format)}</span>
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card title={group.name ?? t('list.uncategorized')}>
       <div class="gc-table-wrap">
@@ -208,6 +339,8 @@ export function ListView({ ctx, listId, go }: Props) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [importing, setImporting] = useState(false);
+  // Compact layout: rename, description, share, import and delete wait behind "Edit list".
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rev, setRev] = useState(0);
   const latest = useRef(0);
@@ -315,69 +448,110 @@ export function ListView({ ctx, listId, go }: Props) {
     ? t('list.owned')
     : t(canEdit ? 'list.sharedEdit' : 'list.sharedRead', { name: view.ownerName });
 
+  const actions = (
+    <div class="trek-cluster">
+      {canEdit && !ctx.compact && (
+        <button type="button" class="trek-btn trek-btn--primary" onClick={() => go(closetNav)}>
+          {t('list.fromCloset')}
+        </button>
+      )}
+      {isOwner && (
+        <button type="button" class="trek-btn trek-btn--secondary" onClick={() => go({ view: 'shares', id: listId })}>
+          {t('list.share')}
+        </button>
+      )}
+      {canEdit && (
+        <button type="button" class="trek-btn trek-btn--secondary" onClick={() => setImporting(!importing)}>
+          {t('list.import')}
+        </button>
+      )}
+      {isOwner && (
+        <button type="button" class="trek-btn trek-btn--ghost" onClick={() => void deleteList()}>
+          {t('list.delete')}
+        </button>
+      )}
+    </div>
+  );
+  const fields = canEdit && (
+    <>
+      <div class="trek-cluster">
+        <input
+          class="trek-input"
+          aria-label={t('list.rename')}
+          maxLength={200}
+          value={name}
+          onInput={(e) => setName(e.currentTarget.value)}
+          onKeyDown={(e) => e.key === 'Enter' && rename()}
+        />
+        <button type="button" class="trek-btn trek-btn--ghost" disabled={busy} onClick={rename}>
+          {t('list.rename')}
+        </button>
+      </div>
+      <div class="trek-cluster">
+        <textarea
+          class="trek-input"
+          rows={2}
+          aria-label={t('list.description')}
+          maxLength={MAX_DESCRIPTION}
+          value={description}
+          onInput={(e) => setDescription(e.currentTarget.value)}
+        />
+        <button type="button" class="trek-btn trek-btn--ghost" disabled={busy} onClick={saveDescription}>
+          {t('list.saveDescription')}
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <div class="trek-stack">
-      <header class="trek-stack">
-        <h1 class="trek-title">{view.name}</h1>
-        <p class="trek-muted">{shareState}</p>
-        {!canEdit && view.description && <p>{view.description}</p>}
-        <div class="trek-cluster">
-          {canEdit && (
-            <button
-              type="button"
-              class="trek-btn trek-btn--primary"
-              onClick={() => go(closetNav)}
-            >
-              {t('list.fromCloset')}
-            </button>
-          )}
-          {isOwner && (
-            <button type="button" class="trek-btn trek-btn--secondary" onClick={() => go({ view: 'shares', id: listId })}>
-              {t('list.share')}
-            </button>
-          )}
-          {canEdit && (
-            <button type="button" class="trek-btn trek-btn--secondary" onClick={() => setImporting(!importing)}>
-              {t('list.import')}
-            </button>
-          )}
-          {isOwner && (
-            <button type="button" class="trek-btn trek-btn--ghost" onClick={() => void deleteList()}>
-              {t('list.delete')}
-            </button>
-          )}
-        </div>
-        {canEdit && (
-          <div class="trek-cluster">
-            <input
-              class="trek-input"
-              aria-label={t('list.rename')}
-              maxLength={200}
-              value={name}
-              onInput={(e) => setName(e.currentTarget.value)}
-              onKeyDown={(e) => e.key === 'Enter' && rename()}
-            />
-            <button type="button" class="trek-btn trek-btn--ghost" disabled={busy} onClick={rename}>
-              {t('list.rename')}
-            </button>
+      {ctx.compact ? (
+        <>
+          {/* A direct child of the view, so it stays docked while the whole list scrolls. */}
+          <div class="trek-cluster gc-progress">
+            <h1 class="trek-title">{view.name}</h1>
+            <span class="gc-pack-weight">
+              <span class="trek-muted">{t('list.packWeight')}</span>{' '}
+              <span class="num">{weight(totals.packCg, ctx.format)}</span>
+            </span>
           </div>
-        )}
-        {canEdit && (
-          <div class="trek-cluster">
-            <textarea
-              class="trek-input"
-              rows={2}
-              aria-label={t('list.description')}
-              maxLength={MAX_DESCRIPTION}
-              value={description}
-              onInput={(e) => setDescription(e.currentTarget.value)}
-            />
-            <button type="button" class="trek-btn trek-btn--ghost" disabled={busy} onClick={saveDescription}>
-              {t('list.saveDescription')}
-            </button>
-          </div>
-        )}
-      </header>
+          <header class="trek-stack">
+            <p class="trek-muted">{shareState}</p>
+            {!canEdit && view.description && <p>{view.description}</p>}
+            {(canEdit || isOwner) && (
+              <div class="trek-cluster">
+                {canEdit && (
+                  <button type="button" class="trek-btn trek-btn--primary" onClick={() => go(closetNav)}>
+                    {t('list.fromCloset')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  class="trek-btn trek-btn--secondary"
+                  aria-expanded={editing}
+                  onClick={() => setEditing(!editing)}
+                >
+                  {t('list.editDetails')}
+                </button>
+              </div>
+            )}
+            {editing && (
+              <div class="trek-glass trek-stack gc-edit-panel">
+                {actions}
+                {fields}
+              </div>
+            )}
+          </header>
+        </>
+      ) : (
+        <header class="trek-stack">
+          <h1 class="trek-title">{view.name}</h1>
+          <p class="trek-muted">{shareState}</p>
+          {!canEdit && view.description && <p>{view.description}</p>}
+          {actions}
+          {fields}
+        </header>
+      )}
 
       {error && (
         <p class="trek-error" role="alert">
@@ -401,6 +575,18 @@ export function ListView({ ctx, listId, go }: Props) {
         />
       ))}
 
+      {ctx.compact ? (
+        <footer class="trek-glass gc-totals" style="padding:12px" data-testid="list-totals">
+          <dl class="gc-sums">
+            <SumLine label={t('list.total')}>{weight(totals.weightCg, ctx.format)}</SumLine>
+            <SumLine label={t('list.wornWeight')}>{weight(totals.wornCg, ctx.format)}</SumLine>
+            <SumLine label={t('list.packWeight')}>{weight(totals.packCg, ctx.format)}</SumLine>
+            <SumLine label={t('list.totalPrice')}>
+              <Totals totals={totals.price} ctx={ctx} />
+            </SumLine>
+          </dl>
+        </footer>
+      ) : (
       <footer class="trek-glass gc-totals" style="padding:12px" data-testid="list-totals">
         <div class="gc-table-wrap">
           <table class="trek-table gc-table gc-table--list">
@@ -418,6 +604,7 @@ export function ListView({ ctx, listId, go }: Props) {
           </table>
         </div>
       </footer>
+      )}
     </div>
   );
 }
