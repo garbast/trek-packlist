@@ -139,6 +139,10 @@
        the entry text (button padding 16px + 1px border). */
     .gc-nav-item { justify-content: flex-start; text-align: start; }
     .gc-nav-label { padding-inline: 17px; }
+    /* Offline: the connection line in the docked bars, and controls that need the server. */
+    .gc-offline-status { flex: 0 1 auto; min-width: 0; font-size: 0.87em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gc-offline-disabled { opacity: 0.5; cursor: not-allowed; }
+    .gc-rejected { margin: 0; padding-inline-start: 1.2em; }
     .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
 </head>
@@ -1160,6 +1164,14 @@
     globalThis.addEventListener?.("online", onOnline);
     globalThis.addEventListener?.("offline", onOffline);
     return store;
+  }
+  function useOffline() {
+    const [state, setState] = s2(offline.state());
+    y2(() => {
+      setState(offline.state());
+      return offline.subscribe(() => setState(offline.state()));
+    }, []);
+    return state;
   }
   var PROBE_MS, HINT_MS, SESSION_MAX_BYTES, offline;
   var init_offline = __esm({
@@ -3903,6 +3915,26 @@
     }
   });
 
+  // src/client/views/OfflineStatus.tsx
+  function RejectedModal() {
+    const { rejected } = useOffline();
+    if (rejected.length === 0) return null;
+    const close = () => offline.dismissRejected();
+    return /* @__PURE__ */ a3(Modal, { title: t3("offline.rejectedTitle"), onClose: close, children: [
+      /* @__PURE__ */ a3("ul", { class: "gc-rejected", children: rejected.map((label, index) => /* @__PURE__ */ a3("li", { children: label }, index)) }),
+      /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "justify-content:flex-end", children: /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn", onClick: close, children: t3("offline.rejectedOk") }) })
+    ] });
+  }
+  var init_OfflineStatus = __esm({
+    "src/client/views/OfflineStatus.tsx"() {
+      "use strict";
+      init_i18n();
+      init_offline();
+      init_Modal();
+      init_jsxRuntime();
+    }
+  });
+
   // src/client/views/RedeemView.tsx
   function RedeemView({ go }) {
     const [code, setCode] = s2("");
@@ -4237,6 +4269,7 @@
     const narrow = useNarrow(scrollRef, COMPACT_BELOW_PX, ctx !== null);
     const layoutCtx = A2(() => ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx, [ctx, narrow]);
     y2(() => {
+      void offline.restore();
       Promise.resolve(trek.session.get("nav")).then(
         (stored) => setNav(parseNav(stored)),
         () => {
@@ -4258,17 +4291,20 @@
       });
     };
     if (!layoutCtx) return null;
-    return /* @__PURE__ */ a3("div", { class: "trek-scroll", ref: scrollRef, children: /* @__PURE__ */ a3(
-      "div",
-      {
-        class: layoutCtx.compact ? "trek-cluster gc-shell gc-shell--compact" : "trek-cluster gc-shell",
-        style: "align-items:flex-start;gap:16px;padding:16px",
-        children: [
-          /* @__PURE__ */ a3(Sidebar, { nav, go, compact: layoutCtx.compact }),
-          /* @__PURE__ */ a3("main", { style: "flex:1;min-width:0", children: /* @__PURE__ */ a3(Content, { nav, ctx: layoutCtx, go }) })
-        ]
-      }
-    ) });
+    return /* @__PURE__ */ a3("div", { class: "trek-scroll", ref: scrollRef, children: [
+      /* @__PURE__ */ a3(
+        "div",
+        {
+          class: layoutCtx.compact ? "trek-cluster gc-shell gc-shell--compact" : "trek-cluster gc-shell",
+          style: "align-items:flex-start;gap:16px;padding:16px",
+          children: [
+            /* @__PURE__ */ a3(Sidebar, { nav, go, compact: layoutCtx.compact }),
+            /* @__PURE__ */ a3("main", { style: "flex:1;min-width:0", children: /* @__PURE__ */ a3(Content, { nav, ctx: layoutCtx, go }) })
+          ]
+        }
+      ),
+      /* @__PURE__ */ a3(RejectedModal, {})
+    ] });
   }
   var VIEWS, DEFAULT_NAV, SHARED_CLOSETS, LISTS, CLOSET, OTHER, same, COMPACT_BELOW_PX;
   var init_app = __esm({
@@ -4278,9 +4314,11 @@
       init_api();
       init_context();
       init_i18n();
+      init_offline();
       init_ClosetView();
       init_ListsView();
       init_ListView();
+      init_OfflineStatus();
       init_RedeemView();
       init_SharesView();
       init_jsxRuntime();

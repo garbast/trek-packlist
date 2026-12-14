@@ -3,9 +3,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { setCurrency } from './api';
 import { normalizeContext, type TrekContext } from './context';
 import { setLanguage, t, type MessageKey } from './i18n';
+import { offline } from './offline';
 import { ClosetView } from './views/ClosetView';
 import { ListsView } from './views/ListsView';
 import { ListView } from './views/ListView';
+import { RejectedModal } from './views/OfflineStatus';
 import { RedeemView } from './views/RedeemView';
 import { SharesView } from './views/SharesView';
 
@@ -138,6 +140,8 @@ export function App() {
   const layoutCtx = useMemo(() => (ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx), [ctx, narrow]);
 
   useEffect(() => {
+    // Edits queued before the frame was rebuilt in this app session.
+    void offline.restore();
     Promise.resolve(trek.session.get('nav')).then(
       (stored) => setNav(parseNav(stored)),
       () => {},
@@ -172,6 +176,7 @@ export function App() {
           <Content nav={nav} ctx={layoutCtx} go={go} />
         </main>
       </div>
+      <RejectedModal />
     </div>
   );
 }

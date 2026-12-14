@@ -139,6 +139,10 @@
        the entry text (button padding 16px + 1px border). */
     .gc-nav-item { justify-content: flex-start; text-align: start; }
     .gc-nav-label { padding-inline: 17px; }
+    /* Offline: the connection line in the docked bars, and controls that need the server. */
+    .gc-offline-status { flex: 0 1 auto; min-width: 0; font-size: 0.87em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gc-offline-disabled { opacity: 0.5; cursor: not-allowed; }
+    .gc-rejected { margin: 0; padding-inline-start: 1.2em; }
     .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
 </head>

@@ -94,3 +94,13 @@ describe('App layout', () => {
     expect(screen.getByRole('button', { name: 'Shares' }).getAttribute('aria-current')).toBe('page');
   });
 });
+
+describe('App offline queue', () => {
+  it('restores the queued edits from the session on mount', async () => {
+    frameOf(1200);
+    const get = vi.fn(async () => undefined);
+    (globalThis as { trek: { session: { get: unknown } } }).trek.session.get = get;
+    render(<App />);
+    await waitFor(() => expect(get).toHaveBeenCalledWith('pending'));
+  });
+});
