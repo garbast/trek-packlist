@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { call } from '../api';
+import { call, isOffline } from '../api';
 import type { TrekContext } from '../context';
 import { useCollapsed } from '../collapsed';
 import { t } from '../i18n';
+import { offline, useOffline } from '../offline';
 import type { CategoryDto, ClosetGroup, ClosetSummary, ItemDto, SaveItemInput } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
 import { CategoryManager } from './closet/CategoryManager';
@@ -11,12 +12,13 @@ import { ImportDialog } from './ImportDialog';
 import { ItemForm } from './ItemForm';
 import { Card } from './Card';
 import { Modal } from './Modal';
+import { OfflineStatus, useOnlineOnly } from './OfflineStatus';
 
 /** Items per category card; each card pages on its own. */
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 250;
 
-interface ClosetData {
+export interface ClosetData {
   categories: CategoryDto[];
   groups: ClosetGroup[];
 }
@@ -40,6 +42,36 @@ const isUnavailable = (err: unknown): boolean => {
   const code = (err as { code?: string }).code;
   return code === 'forbidden' || code === 'not_found';
 };
+
+/**
+ * The closet with queued archive edits applied: the item takes its new state, and while
+ * archived items are hidden it leaves its card (whose count drops with it).
+ */
+export function applyArchived(data: ClosetData, archived: ReadonlyMap<string, boolean>, showArchived: boolean): ClosetData {
+  if (archived.size === 0) return data;
+  return {
+    ...data,
+    groups: data.groups.map((group) => {
+      if (!group.items.some((i) => archived.has(i.id))) return group;
+      const items = group.items.map((i) => (archived.has(i.id) ? { ...i, archived: archived.get(i.id)! } : i));
+      const shown = showArchived ? items : items.filter((i) => !i.archived);
+      return { ...group, items: shown, total: group.total - (items.length - shown.length) };
+    }),
+  };
+}
+
+/** Offline search: the loaded items whose name or product holds `search`, empty cards dropped. */
+export function filterLoaded(data: ClosetData, search: string): ClosetData {
+  const needle = search.trim().toLowerCase();
+  if (!needle) return data;
+  const groups = data.groups
+    .map((group) => {
+      const items = group.items.filter((i) => `${i.name}\n${i.product ?? ''}`.toLowerCase().includes(needle));
+      return { ...group, items, total: items.length, offset: 0 };
+    })
+    .filter((group) => group.items.length > 0);
+  return { ...data, groups };
+}
 
 function SharedClosets({ closets, onOpen }: { closets: ClosetSummary[]; onOpen(id: string): void }) {
   const shared = closets.filter((c) => !c.isOwn);
@@ -77,7 +109,19 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   const shared = closetId === 'shared';
   const [collapsed, setCollapsed] = useCollapsed(summary ? `collapsed:closet:${summary.id}` : null);
 
-  const fail = (err: unknown) => (isUnavailable(err) ? setUnavailable(true) : setError(errorMessage(err)));
+  const isOff = useOffline().connection === 'offline';
+  const onlineOnly = useOnlineOnly();
+  const hasData = useRef(false);
+  hasData.current = data !== null;
+  // Offline a reload that misses the read cache keeps what is shown; with nothing shown yet it says so.
+  const fail = (err: unknown) => {
+    if (isOffline(err)) {
+      if (!hasData.current) setError(t('offline.unavailable'));
+      return;
+    }
+    if (isUnavailable(err)) setUnavailable(true);
+    else setError(errorMessage(err));
+  };
 
   useEffect(() => {
     if (shared) {
@@ -141,6 +185,14 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Sent archive edits are the server's state now; a search typed offline gets its real answer.
+  useEffect(() => offline.onFlushed(() => void load()), [load]);
+  const wasOff = useRef(isOff);
+  useEffect(() => {
+    if (wasOff.current && !isOff) void load();
+    wasOff.current = isOff;
+  }, [isOff, load]);
 
   const run = async (action: () => Promise<unknown>) => {
     setError('');
@@ -238,6 +290,20 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   }
 
   const { canEdit, isOwn } = summary;
+  const archived = new Map<string, boolean>();
+  for (const edit of offline.pending('setArchived')) {
+    const input = edit.input as { id: string; archived: boolean };
+    archived.set(input.id, input.archived);
+  }
+  const withArchived = applyArchived(data, archived, showArchived);
+  const shown = isOff ? filterLoaded(withArchived, searchText) : withArchived;
+
+  /** Own closet: queued, so it works offline; elsewhere straight to the server as before. */
+  const archive = (item: ItemDto) => {
+    if (!isOwn) return run(() => call('setArchived', { id: item.id, archived: !item.archived }));
+    setError('');
+    offline.enqueue({ key: `archived:${item.id}`, op: 'setArchived', input: { id: item.id, archived: !item.archived }, label: item.name });
+  };
   // Ticking needs list edit access; adding also needs the item to come from the list owner's
   // closet or a closet the viewer can edit (mirrors canAddItemToList on the server).
   const target = lists.find((l) => l.id === targetListId);
@@ -258,17 +324,16 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
         {canEdit && (
           <button
             type="button"
-            class="trek-btn trek-btn--primary"
-            onClick={() => {
+            {...onlineOnly(() => {
               setFormError('');
               setForm({});
-            }}
+            }, 'trek-btn trek-btn--primary')}
           >
             {t('closet.addItem')}
           </button>
         )}
         {isOwn && canEdit && (
-          <button type="button" class="trek-btn trek-btn--secondary" onClick={() => setImporting(!importing)}>
+          <button type="button" {...onlineOnly(() => setImporting(!importing), 'trek-btn trek-btn--secondary')}>
             {t('list.import')}
           </button>
         )}
@@ -276,6 +341,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
           <input
             type="checkbox"
             checked={showArchived}
+            {...onlineOnly()}
             onChange={(e) => {
               setShowArchived(e.currentTarget.checked);
             }}
@@ -307,6 +373,8 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
             </option>
           ))}
         </select>
+        <OfflineStatus />
+        {isOff && searchText.trim() && <span class="trek-muted gc-offline-status">{t('offline.searchLoaded')}</span>}
       </div>
 
       {importing && <ImportDialog ctx={ctx} target={{ kind: 'closet' }} onDone={() => void load()} />}
@@ -329,7 +397,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
       )}
 
       <ItemTable
-        groups={data.groups}
+        groups={shown.groups}
         categories={data.categories}
         pageSize={PAGE_SIZE}
         onPage={(categoryId, offset) => void loadGroup(categoryId, offset)}
@@ -345,20 +413,23 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
           setFormError('');
           setForm({ item });
         }}
-        onArchive={(item) => run(() => call('setArchived', { id: item.id, archived: !item.archived }))}
+        onArchive={(item) => void archive(item)}
         onDelete={remove}
         compact={ctx.compact}
         collapsed={collapsed}
         onCollapse={setCollapsed}
       />
 
-      <CategoryManager
-        closetId={summary.id}
-        categories={data.categories}
-        canEdit={canEdit}
-        onChanged={() => void load()}
-        onError={setError}
-      />
+      {/* Categories need the server; offline the whole manager stays visible but disabled. */}
+      <fieldset class="gc-fieldset" disabled={isOff} title={isOff ? t('offline.needsConnection') : undefined}>
+        <CategoryManager
+          closetId={summary.id}
+          categories={data.categories}
+          canEdit={canEdit}
+          onChanged={() => void load()}
+          onError={setError}
+        />
+      </fieldset>
     </div>
   );
 }

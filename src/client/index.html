@@ -142,6 +142,10 @@
     /* Offline: the connection line in the docked bars, and controls that need the server. */
     .gc-offline-status { flex: 0 1 auto; min-width: 0; font-size: 0.87em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gc-offline-disabled { opacity: 0.5; cursor: not-allowed; }
+    /* The closet bar wraps its connection line below search and target list. */
+    .gc-closet-bar { flex-wrap: wrap; }
+    .gc-closet-bar > .gc-offline-status { flex-basis: 100%; }
+    .gc-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
     .gc-rejected { margin: 0; padding-inline-start: 1.2em; }
     .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>

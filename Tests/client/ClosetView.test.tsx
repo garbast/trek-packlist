@@ -2,8 +2,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
+import { clearReadCache } from '../../src/client/api';
 import { setLanguage } from '../../src/client/i18n';
-import { ClosetView } from '../../src/client/views/ClosetView';
+import { offline } from '../../src/client/offline';
+import { applyArchived, ClosetView, filterLoaded } from '../../src/client/views/ClosetView';
 
 const item = (id: string, name: string, inLists: Array<{ id: string; name: string; quantity: number }> = []) => ({
   id,
@@ -49,11 +51,22 @@ beforeEach(() => {
   (globalThis as { trek?: unknown }).trek = { invoke, openExternal };
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   setLanguage('en');
+  invoke.mockImplementation(async () => ({ data: null }));
+  offline.markOnline();
+  await new Promise((r) => setTimeout(r, 0));
+  offline.dismissRejected();
+  clearReadCache();
   delete (globalThis as { trek?: unknown }).trek;
 });
+
+const networkError = () => Promise.reject(Object.assign(new Error('Network Error'), { code: 'error' }));
+const goOffline = () => {
+  invoke.mockImplementation(networkError);
+  offline.markOffline();
+};
 
 describe('ClosetView', () => {
   it('shows original-currency prices', async () => {
@@ -344,5 +357,129 @@ describe('ClosetView', () => {
     await screen.findByText('Alpha');
     expect(container.querySelector('table')).toBeNull();
     expect(screen.getByText('Alpha').closest('li')).toBeTruthy();
+  });
+});
+
+describe('applyArchived', () => {
+  const data = () => ({ categories: [], groups: [{ categoryId: null, total: 3, offset: 0, items: [item('a', 'Alpha'), item('b', 'Beta')] }] });
+
+  it('drops an archived item from the default view and lowers the count', () => {
+    const original = data();
+    const copy = structuredClone(original);
+    const next = applyArchived(original, new Map([['a', true]]), false);
+    expect(next.groups[0]!.items.map((i) => i.name)).toEqual(['Beta']);
+    expect(next.groups[0]!.total).toBe(2);
+    expect(original).toEqual(copy);
+  });
+
+  it('marks it archived while archived items are shown', () => {
+    const next = applyArchived(data(), new Map([['a', true]]), true);
+    expect(next.groups[0]!.items.map((i) => [i.name, i.archived])).toEqual([
+      ['Alpha', true],
+      ['Beta', false],
+    ]);
+  });
+
+  it('unarchives', () => {
+    const original = data();
+    original.groups[0]!.items[0]!.archived = true;
+    const next = applyArchived(original, new Map([['a', false]]), true);
+    expect(next.groups[0]!.items[0]!.archived).toBe(false);
+  });
+});
+
+describe('filterLoaded', () => {
+  it('keeps the loaded items matching name or product and drops empty groups', () => {
+    const beta = { ...item('b', 'Beta'), product: 'Down Jacket' };
+    const data = {
+      categories: [],
+      groups: [
+        { categoryId: null, total: 9, offset: 0, items: [item('a', 'Alpha'), beta] },
+        { categoryId: 'k', total: 1, offset: 0, items: [item('c', 'Gamma')] },
+      ],
+    };
+    const next = filterLoaded(data, 'down');
+    expect(next.groups).toHaveLength(1);
+    expect(next.groups[0]!.items.map((i) => i.name)).toEqual(['Beta']);
+    expect(next.groups[0]!.total).toBe(1);
+    expect(filterLoaded(data, 'ALP').groups[0]!.items.map((i) => i.name)).toEqual(['Alpha']);
+  });
+});
+
+describe('ClosetView offline', () => {
+  it('archives offline from the desktop actions and sends it once back online', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    goOffline();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Archive' })[0]!);
+    await waitFor(() => expect(screen.queryByText('Alpha')).toBeNull());
+    const bar = document.querySelector('.gc-closet-bar') as HTMLElement;
+    expect(within(bar).getByRole('status').textContent).toBe('Offline – 1 changes waiting');
+    expect(offline.pending('setArchived')[0]!.input).toEqual({ id: 'a', archived: true });
+    expect(offline.pending('setArchived')[0]!.label).toBe('Alpha');
+    invoke.mockReset();
+    invoke.mockImplementation(async (sub: string) => ({ data: sub === '/getCloset' ? loose([item('b', 'Beta')]) : null }));
+    offline.markOnline();
+    await waitFor(() => expect(invoke.mock.calls.filter((c) => c[0] === '/getCloset').length).toBeGreaterThan(0));
+    expect(invoke.mock.calls.filter((c) => c[0] === '/setArchived')).toHaveLength(1);
+  });
+
+  it('archives offline from the compact menu', async () => {
+    render(<ClosetView ctx={{ ...ctx, compact: true }} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    goOffline();
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Alpha' }));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Archive' }));
+    await waitFor(() => expect(screen.queryByText('Alpha')).toBeNull());
+    expect(offline.pending('setArchived')).toHaveLength(1);
+  });
+
+  it('searches the loaded items offline without asking the server', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    goOffline();
+    invoke.mockClear();
+    fireEvent.input(screen.getByLabelText('Search items'), { target: { value: 'bet' } });
+    await waitFor(() => expect(screen.queryByText('Alpha')).toBeNull());
+    expect(screen.getByText('Beta')).toBeTruthy();
+    expect(screen.getByText('Offline: searching loaded items only')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('blocks the controls that need a connection but keeps the target list', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
+    goOffline();
+    await waitFor(() => expect(screen.getByRole('button', { name: '+ item' }).getAttribute('aria-disabled')).toBe('true'));
+    const beta = screen.getByLabelText('In target list: Beta') as HTMLInputElement;
+    expect(beta.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(beta);
+    expect(beta.checked).toBe(false);
+    expect(invoke.mock.calls.filter((c) => c[0] === '/addEntry')).toHaveLength(0);
+    expect((screen.getByLabelText('Quantity: Alpha') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Import' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getAllByRole('button', { name: 'Edit' })[0]!.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getAllByRole('button', { name: 'Delete item' })[0]!.getAttribute('aria-disabled')).toBe('true');
+    expect((screen.getByLabelText('Show archived') as HTMLInputElement).getAttribute('aria-disabled')).toBe('true');
+    expect((screen.getByLabelText('Target list') as HTMLSelectElement).disabled).toBe(false);
+  });
+
+  it("keeps archiving another person's closet online-only", async () => {
+    invoke.mockImplementation(async (sub: string) => {
+      const data: Record<string, unknown> = {
+        '/getClosetSummary': { id: 'c2', ownerId: 2, ownerName: 'Ann', isOwn: false, canEdit: true },
+        '/myLists': [],
+        '/getCloset': loose([item('a', 'Alpha')]),
+      };
+      return { data: data[sub] ?? null };
+    });
+    render(<ClosetView ctx={ctx} closetId="c2" onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    goOffline();
+    const archive = screen.getByRole('button', { name: 'Archive' });
+    await waitFor(() => expect(archive.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(archive);
+    expect(offline.pending('setArchived')).toHaveLength(0);
   });
 });

@@ -142,6 +142,10 @@
     /* Offline: the connection line in the docked bars, and controls that need the server. */
     .gc-offline-status { flex: 0 1 auto; min-width: 0; font-size: 0.87em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gc-offline-disabled { opacity: 0.5; cursor: not-allowed; }
+    /* The closet bar wraps its connection line below search and target list. */
+    .gc-closet-bar { flex-wrap: wrap; }
+    .gc-closet-bar > .gc-offline-status { flex-basis: 100%; }
+    .gc-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
     .gc-rejected { margin: 0; padding-inline-start: 1.2em; }
     .gc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
   </style>
@@ -1824,6 +1828,107 @@
     }
   });
 
+  // src/client/views/Modal.tsx
+  function Modal({ title, onClose, children }) {
+    const titleId = j2();
+    const panel = _2(null);
+    y2(() => {
+      const opener = document.activeElement;
+      const first = panel.current?.querySelector("input, select, textarea") ?? panel.current;
+      first?.focus({ preventScroll: true });
+      return () => opener?.focus?.();
+    }, []);
+    return /* @__PURE__ */ a3(
+      "div",
+      {
+        class: "gc-modal-backdrop",
+        onMouseDown: (e3) => {
+          if (e3.target === e3.currentTarget) onClose();
+        },
+        children: /* @__PURE__ */ a3(
+          "div",
+          {
+            ref: panel,
+            class: "trek-glass trek-stack trek-modal-enter gc-modal",
+            role: "dialog",
+            "aria-modal": "true",
+            "aria-labelledby": titleId,
+            tabIndex: -1,
+            onKeyDown: (e3) => {
+              if (e3.key === "Escape") {
+                e3.stopPropagation();
+                onClose();
+              }
+            },
+            children: [
+              /* @__PURE__ */ a3("div", { class: "trek-cluster gc-modal-head", children: [
+                /* @__PURE__ */ a3("h2", { id: titleId, class: "trek-subtitle", style: "flex:1;margin:0", children: title }),
+                /* @__PURE__ */ a3(IconButton, { label: t3("common.close"), onClick: onClose, children: /* @__PURE__ */ a3(CloseIcon, {}) })
+              ] }),
+              children
+            ]
+          }
+        )
+      }
+    );
+  }
+  var init_Modal = __esm({
+    "src/client/views/Modal.tsx"() {
+      "use strict";
+      init_hooks();
+      init_icons();
+      init_i18n();
+      init_jsxRuntime();
+    }
+  });
+
+  // src/client/views/OfflineStatus.tsx
+  function OfflineStatus() {
+    const state = useOffline();
+    let text = "";
+    if (state.hint) text = state.hint;
+    else if (state.connection === "flushing") text = t3("offline.saving");
+    else if (state.connection === "offline") {
+      text = state.pending > 0 ? t3("offline.waiting", { count: state.pending }) : t3("offline.offline");
+      if (!state.persisted) text += ` (${t3("offline.notPersisted")})`;
+    }
+    if (!text) return null;
+    return /* @__PURE__ */ a3("span", { class: "trek-muted gc-offline-status", role: "status", children: text });
+  }
+  function RejectedModal() {
+    const { rejected } = useOffline();
+    if (rejected.length === 0) return null;
+    const close = () => offline.dismissRejected();
+    return /* @__PURE__ */ a3(Modal, { title: t3("offline.rejectedTitle"), onClose: close, children: [
+      /* @__PURE__ */ a3("ul", { class: "gc-rejected", children: rejected.map((label, index) => /* @__PURE__ */ a3("li", { children: label }, index)) }),
+      /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "justify-content:flex-end", children: /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn", onClick: close, children: t3("offline.rejectedOk") }) })
+    ] });
+  }
+  function useOnlineOnly() {
+    const { connection } = useOffline();
+    return (action, cls) => {
+      if (connection !== "offline") return { class: cls, onClick: (e3) => action?.(e3) };
+      return {
+        "aria-disabled": "true",
+        class: cls ? `${cls} gc-offline-disabled` : "gc-offline-disabled",
+        title: t3("offline.needsConnection"),
+        onClick: (e3) => {
+          e3.preventDefault();
+          offline.showHint(t3("offline.needsConnection"));
+        }
+      };
+    };
+  }
+  var init_OfflineStatus = __esm({
+    "src/client/views/OfflineStatus.tsx"() {
+      "use strict";
+      init_i18n();
+      init_offline();
+      init_Modal();
+      init_jsxRuntime();
+    }
+  });
+
   // src/client/views/NumberField.tsx
   function NumberField({ value, min, max, label, disabled, rev, onCommit }) {
     const shown = value === void 0 ? "" : String(value);
@@ -1971,13 +2076,15 @@
     ] });
   }
   function ItemActions({ item, ...props }) {
+    const onlineOnly = useOnlineOnly();
     return /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:2px;flex-wrap:nowrap", children: [
-      /* @__PURE__ */ a3(IconButton, { label: t3("common.edit"), onClick: () => props.onEdit(item), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
-      /* @__PURE__ */ a3(IconButton, { label: item.archived ? t3("closet.unarchive") : t3("closet.archive"), onClick: () => props.onArchive(item), children: item.archived ? /* @__PURE__ */ a3(UnarchiveIcon, {}) : /* @__PURE__ */ a3(ArchiveIcon, {}) }),
-      props.isOwn && /* @__PURE__ */ a3(IconButton, { label: t3("closet.deleteItem"), onClick: () => props.onDelete(item), children: /* @__PURE__ */ a3(TrashIcon, {}) })
+      /* @__PURE__ */ a3(IconButton, { label: t3("common.edit"), guard: onlineOnly(() => props.onEdit(item)), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
+      /* @__PURE__ */ a3(IconButton, { label: item.archived ? t3("closet.unarchive") : t3("closet.archive"), guard: archiveGuard(props, item, onlineOnly), children: item.archived ? /* @__PURE__ */ a3(UnarchiveIcon, {}) : /* @__PURE__ */ a3(ArchiveIcon, {}) }),
+      props.isOwn && /* @__PURE__ */ a3(IconButton, { label: t3("closet.deleteItem"), guard: onlineOnly(() => props.onDelete(item)), children: /* @__PURE__ */ a3(TrashIcon, {}) })
     ] });
   }
   function ItemMenu({ item, ...props }) {
+    const onlineOnly = useOnlineOnly();
     const [at, setAt] = s2(null);
     const wrap = _2(null);
     const button = _2(null);
@@ -2039,15 +2146,15 @@
             class: "trek-glass gc-menu",
             style: { position: "fixed", ...at },
             children: [
-              /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "trek-btn trek-btn--ghost gc-menu-item", onClick: pick(() => props.onEdit(item)), children: [
+              /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(pick(() => props.onEdit(item)), MENU_ITEM), children: [
                 /* @__PURE__ */ a3(PencilIcon, {}),
                 t3("common.edit")
               ] }),
-              /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "trek-btn trek-btn--ghost gc-menu-item", onClick: pick(() => props.onArchive(item)), children: [
+              /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...archiveGuard({ ...props, onArchive: pick(() => props.onArchive(item)) }, item, onlineOnly, MENU_ITEM), children: [
                 item.archived ? /* @__PURE__ */ a3(UnarchiveIcon, {}) : /* @__PURE__ */ a3(ArchiveIcon, {}),
                 item.archived ? t3("closet.unarchive") : t3("closet.archive")
               ] }),
-              props.isOwn && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "trek-btn trek-btn--ghost gc-menu-item", onClick: pick(() => props.onDelete(item)), children: [
+              props.isOwn && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(pick(() => props.onDelete(item)), MENU_ITEM), children: [
                 /* @__PURE__ */ a3(TrashIcon, {}),
                 t3("closet.deleteItem")
               ] })
@@ -2065,6 +2172,8 @@
   }
   function CategoryRows(props) {
     const { items, env, canEdit, targetListId } = props;
+    const isOff = useOffline().connection === "offline";
+    const tickGuard = useOnlineOnly()();
     return /* @__PURE__ */ a3("ul", { class: "gc-rows", children: items.map((item) => {
       const price = item.price ? money(item.price.cents, item.price.currency, env) : "";
       const { entry, inTarget, disabled } = targetState(item, props);
@@ -2078,6 +2187,7 @@
             "aria-label": `${t3("closet.inTargetLabel")}: ${item.name}`,
             checked: inTarget,
             disabled,
+            ...tickGuard,
             onChange: (e3) => props.onToggleTarget(item, e3.currentTarget.checked)
           }
         ) }),
@@ -2103,7 +2213,7 @@
                 min: 1,
                 max: MAX_FIELD_QUANTITY,
                 label: `${t3("list.quantity")}: ${item.name}`,
-                disabled,
+                disabled: disabled || isOff,
                 onCommit: (quantity) => props.onTargetQuantity(item, quantity)
               }
             )
@@ -2115,6 +2225,8 @@
   }
   function CategoryTable(props) {
     const { items, env, canEdit, targetListId } = props;
+    const isOff = useOffline().connection === "offline";
+    const tickGuard = useOnlineOnly()();
     return /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--closet", children: [
       /* @__PURE__ */ a3("colgroup", { children: [
         targetListId && /* @__PURE__ */ a3("col", { class: "col-target" }),
@@ -2146,6 +2258,7 @@
                 "aria-label": `${t3("closet.inTargetLabel")}: ${item.name}`,
                 checked: inTarget,
                 disabled: targetDisabled,
+                ...tickGuard,
                 onChange: (e3) => props.onToggleTarget(item, e3.currentTarget.checked)
               }
             ),
@@ -2156,7 +2269,7 @@
                 min: 1,
                 max: MAX_FIELD_QUANTITY,
                 label: `${t3("list.quantity")}: ${item.name}`,
-                disabled: targetDisabled,
+                disabled: targetDisabled || isOff,
                 onCommit: (quantity) => props.onTargetQuantity(item, quantity)
               }
             )
@@ -2171,7 +2284,7 @@
       }) })
     ] }) });
   }
-  var openExternal;
+  var openExternal, archiveGuard, MENU_ITEM;
   var init_ItemTable = __esm({
     "src/client/views/closet/ItemTable.tsx"() {
       "use strict";
@@ -2180,13 +2293,17 @@
       init_i18n();
       init_hooks();
       init_compat();
+      init_offline();
       init_Card();
+      init_OfflineStatus();
       init_NumberField();
       init_jsxRuntime();
       openExternal = (url) => (event) => {
         event.preventDefault();
         trek.openExternal(url);
       };
+      archiveGuard = (props, item, onlineOnly, cls) => props.isOwn ? { class: cls, onClick: () => props.onArchive(item) } : onlineOnly(() => props.onArchive(item), cls);
+      MENU_ITEM = "trek-btn trek-btn--ghost gc-menu-item";
     }
   });
 
@@ -3014,61 +3131,29 @@
     }
   });
 
-  // src/client/views/Modal.tsx
-  function Modal({ title, onClose, children }) {
-    const titleId = j2();
-    const panel = _2(null);
-    y2(() => {
-      const opener = document.activeElement;
-      const first = panel.current?.querySelector("input, select, textarea") ?? panel.current;
-      first?.focus({ preventScroll: true });
-      return () => opener?.focus?.();
-    }, []);
-    return /* @__PURE__ */ a3(
-      "div",
-      {
-        class: "gc-modal-backdrop",
-        onMouseDown: (e3) => {
-          if (e3.target === e3.currentTarget) onClose();
-        },
-        children: /* @__PURE__ */ a3(
-          "div",
-          {
-            ref: panel,
-            class: "trek-glass trek-stack trek-modal-enter gc-modal",
-            role: "dialog",
-            "aria-modal": "true",
-            "aria-labelledby": titleId,
-            tabIndex: -1,
-            onKeyDown: (e3) => {
-              if (e3.key === "Escape") {
-                e3.stopPropagation();
-                onClose();
-              }
-            },
-            children: [
-              /* @__PURE__ */ a3("div", { class: "trek-cluster gc-modal-head", children: [
-                /* @__PURE__ */ a3("h2", { id: titleId, class: "trek-subtitle", style: "flex:1;margin:0", children: title }),
-                /* @__PURE__ */ a3(IconButton, { label: t3("common.close"), onClick: onClose, children: /* @__PURE__ */ a3(CloseIcon, {}) })
-              ] }),
-              children
-            ]
-          }
-        )
-      }
-    );
-  }
-  var init_Modal = __esm({
-    "src/client/views/Modal.tsx"() {
-      "use strict";
-      init_hooks();
-      init_icons();
-      init_i18n();
-      init_jsxRuntime();
-    }
-  });
-
   // src/client/views/ClosetView.tsx
+  function applyArchived(data, archived, showArchived) {
+    if (archived.size === 0) return data;
+    return {
+      ...data,
+      groups: data.groups.map((group) => {
+        if (!group.items.some((i3) => archived.has(i3.id))) return group;
+        const items = group.items.map((i3) => archived.has(i3.id) ? { ...i3, archived: archived.get(i3.id) } : i3);
+        const shown = showArchived ? items : items.filter((i3) => !i3.archived);
+        return { ...group, items: shown, total: group.total - (items.length - shown.length) };
+      })
+    };
+  }
+  function filterLoaded(data, search) {
+    const needle = search.trim().toLowerCase();
+    if (!needle) return data;
+    const groups = data.groups.map((group) => {
+      const items = group.items.filter((i3) => `${i3.name}
+${i3.product ?? ""}`.toLowerCase().includes(needle));
+      return { ...group, items, total: items.length, offset: 0 };
+    }).filter((group) => group.items.length > 0);
+    return { ...data, groups };
+  }
   function SharedClosets({ closets, onOpen }) {
     const shared = closets.filter((c3) => !c3.isOwn);
     if (shared.length === 0) return /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("closet.noShared") });
@@ -3094,7 +3179,18 @@
     const [saving, setSaving] = s2(false);
     const shared = closetId === "shared";
     const [collapsed, setCollapsed] = useCollapsed(summary ? `collapsed:closet:${summary.id}` : null);
-    const fail = (err) => isUnavailable(err) ? setUnavailable(true) : setError(errorMessage(err));
+    const isOff = useOffline().connection === "offline";
+    const onlineOnly = useOnlineOnly();
+    const hasData = _2(false);
+    hasData.current = data !== null;
+    const fail = (err) => {
+      if (isOffline(err)) {
+        if (!hasData.current) setError(t3("offline.unavailable"));
+        return;
+      }
+      if (isUnavailable(err)) setUnavailable(true);
+      else setError(errorMessage(err));
+    };
     y2(() => {
       if (shared) {
         call("listClosets", {}).then(setClosets, fail);
@@ -3147,6 +3243,12 @@
     y2(() => {
       void load();
     }, [load]);
+    y2(() => offline.onFlushed(() => void load()), [load]);
+    const wasOff = _2(isOff);
+    y2(() => {
+      if (wasOff.current && !isOff) void load();
+      wasOff.current = isOff;
+    }, [isOff, load]);
     const run = async (action) => {
       setError("");
       try {
@@ -3222,6 +3324,18 @@
       return error ? /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") });
     }
     const { canEdit, isOwn } = summary;
+    const archived = /* @__PURE__ */ new Map();
+    for (const edit of offline.pending("setArchived")) {
+      const input = edit.input;
+      archived.set(input.id, input.archived);
+    }
+    const withArchived = applyArchived(data, archived, showArchived);
+    const shown = isOff ? filterLoaded(withArchived, searchText) : withArchived;
+    const archive = (item) => {
+      if (!isOwn) return run(() => call("setArchived", { id: item.id, archived: !item.archived }));
+      setError("");
+      offline.enqueue({ key: `archived:${item.id}`, op: "setArchived", input: { id: item.id, archived: !item.archived }, label: item.name });
+    };
     const target = lists.find((l3) => l3.id === targetListId);
     const canRemoveFromTarget = target !== void 0;
     const canAddToTarget = target !== void 0 && (canEdit || target.ownerId === summary.ownerId);
@@ -3234,21 +3348,21 @@
           "button",
           {
             type: "button",
-            class: "trek-btn trek-btn--primary",
-            onClick: () => {
+            ...onlineOnly(() => {
               setFormError("");
               setForm({});
-            },
+            }, "trek-btn trek-btn--primary"),
             children: t3("closet.addItem")
           }
         ),
-        isOwn && canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => setImporting(!importing), children: t3("list.import") }),
+        isOwn && canEdit && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => setImporting(!importing), "trek-btn trek-btn--secondary"), children: t3("list.import") }),
         /* @__PURE__ */ a3("label", { class: "trek-cluster", children: [
           /* @__PURE__ */ a3(
             "input",
             {
               type: "checkbox",
               checked: showArchived,
+              ...onlineOnly(),
               onChange: (e3) => {
                 setShowArchived(e3.currentTarget.checked);
               }
@@ -3281,7 +3395,9 @@
               lists.map((l3) => /* @__PURE__ */ a3("option", { value: l3.id, children: l3.name }, l3.id))
             ]
           }
-        )
+        ),
+        /* @__PURE__ */ a3(OfflineStatus, {}),
+        isOff && searchText.trim() && /* @__PURE__ */ a3("span", { class: "trek-muted gc-offline-status", children: t3("offline.searchLoaded") })
       ] }),
       importing && /* @__PURE__ */ a3(ImportDialog, { ctx, target: { kind: "closet" }, onDone: () => void load() }),
       form && /* @__PURE__ */ a3(Modal, { title: form.item ? t3("item.edit") : t3("item.new"), onClose: () => setForm(null), children: /* @__PURE__ */ a3(
@@ -3302,7 +3418,7 @@
       /* @__PURE__ */ a3(
         ItemTable,
         {
-          groups: data.groups,
+          groups: shown.groups,
           categories: data.categories,
           pageSize: PAGE_SIZE,
           onPage: (categoryId, offset) => void loadGroup(categoryId, offset),
@@ -3318,14 +3434,14 @@
             setFormError("");
             setForm({ item });
           },
-          onArchive: (item) => run(() => call("setArchived", { id: item.id, archived: !item.archived })),
+          onArchive: (item) => void archive(item),
           onDelete: remove,
           compact: ctx.compact,
           collapsed,
           onCollapse: setCollapsed
         }
       ),
-      /* @__PURE__ */ a3(
+      /* @__PURE__ */ a3("fieldset", { class: "gc-fieldset", disabled: isOff, title: isOff ? t3("offline.needsConnection") : void 0, children: /* @__PURE__ */ a3(
         CategoryManager,
         {
           closetId: summary.id,
@@ -3334,7 +3450,7 @@
           onChanged: () => void load(),
           onError: setError
         }
-      )
+      ) })
     ] });
   }
   var PAGE_SIZE, SEARCH_DEBOUNCE_MS, groupKey, errorMessage, isUnavailable;
@@ -3345,12 +3461,14 @@
       init_api();
       init_collapsed();
       init_i18n();
+      init_offline();
       init_CategoryManager();
       init_ItemTable();
       init_ImportDialog();
       init_ItemForm();
       init_Card();
       init_Modal();
+      init_OfflineStatus();
       init_jsxRuntime();
       PAGE_SIZE = 20;
       SEARCH_DEBOUNCE_MS = 250;
@@ -3515,53 +3633,6 @@
     "src/client/listPatch.ts"() {
       "use strict";
       entryKey = (listId, itemId) => `entry:${listId}:${itemId}`;
-    }
-  });
-
-  // src/client/views/OfflineStatus.tsx
-  function OfflineStatus() {
-    const state = useOffline();
-    let text = "";
-    if (state.hint) text = state.hint;
-    else if (state.connection === "flushing") text = t3("offline.saving");
-    else if (state.connection === "offline") {
-      text = state.pending > 0 ? t3("offline.waiting", { count: state.pending }) : t3("offline.offline");
-      if (!state.persisted) text += ` (${t3("offline.notPersisted")})`;
-    }
-    if (!text) return null;
-    return /* @__PURE__ */ a3("span", { class: "trek-muted gc-offline-status", role: "status", children: text });
-  }
-  function RejectedModal() {
-    const { rejected } = useOffline();
-    if (rejected.length === 0) return null;
-    const close = () => offline.dismissRejected();
-    return /* @__PURE__ */ a3(Modal, { title: t3("offline.rejectedTitle"), onClose: close, children: [
-      /* @__PURE__ */ a3("ul", { class: "gc-rejected", children: rejected.map((label, index) => /* @__PURE__ */ a3("li", { children: label }, index)) }),
-      /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "justify-content:flex-end", children: /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn", onClick: close, children: t3("offline.rejectedOk") }) })
-    ] });
-  }
-  function useOnlineOnly() {
-    const { connection } = useOffline();
-    return (action, cls) => {
-      if (connection !== "offline") return { class: cls, onClick: (e3) => action?.(e3) };
-      return {
-        "aria-disabled": "true",
-        class: cls ? `${cls} gc-offline-disabled` : "gc-offline-disabled",
-        title: t3("offline.needsConnection"),
-        onClick: (e3) => {
-          e3.preventDefault();
-          offline.showHint(t3("offline.needsConnection"));
-        }
-      };
-    };
-  }
-  var init_OfflineStatus = __esm({
-    "src/client/views/OfflineStatus.tsx"() {
-      "use strict";
-      init_i18n();
-      init_offline();
-      init_Modal();
-      init_jsxRuntime();
     }
   });
 

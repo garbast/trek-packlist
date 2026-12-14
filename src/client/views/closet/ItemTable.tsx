@@ -4,7 +4,9 @@ import { t } from '../../i18n';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import type { CategoryDto, ClosetGroup, ItemDto } from '../../../server/closet/closetService';
+import { useOffline } from '../../offline';
 import { CollapsibleCard } from '../Card';
+import { useOnlineOnly } from '../OfflineStatus';
 import { MAX_FIELD_QUANTITY, NumberField } from '../NumberField';
 
 interface Props {
@@ -164,17 +166,22 @@ function ItemName({ item }: { item: ItemDto }) {
   );
 }
 
+/** Archiving works offline in the own closet only; it waits in the queue there. */
+const archiveGuard = (props: Props, item: ItemDto, onlineOnly: ReturnType<typeof useOnlineOnly>, cls?: string) =>
+  props.isOwn ? { class: cls, onClick: () => props.onArchive(item) } : onlineOnly(() => props.onArchive(item), cls);
+
 function ItemActions({ item, ...props }: Props & { item: ItemDto }) {
+  const onlineOnly = useOnlineOnly();
   return (
     <div class="trek-cluster" style="gap:2px;flex-wrap:nowrap">
-      <IconButton label={t('common.edit')} onClick={() => props.onEdit(item)}>
+      <IconButton label={t('common.edit')} guard={onlineOnly(() => props.onEdit(item))}>
         <PencilIcon />
       </IconButton>
-      <IconButton label={item.archived ? t('closet.unarchive') : t('closet.archive')} onClick={() => props.onArchive(item)}>
+      <IconButton label={item.archived ? t('closet.unarchive') : t('closet.archive')} guard={archiveGuard(props, item, onlineOnly)}>
         {item.archived ? <UnarchiveIcon /> : <ArchiveIcon />}
       </IconButton>
       {props.isOwn && (
-        <IconButton label={t('closet.deleteItem')} onClick={() => props.onDelete(item)}>
+        <IconButton label={t('closet.deleteItem')} guard={onlineOnly(() => props.onDelete(item))}>
           <TrashIcon />
         </IconButton>
       )}
@@ -182,11 +189,14 @@ function ItemActions({ item, ...props }: Props & { item: ItemDto }) {
   );
 }
 
+const MENU_ITEM = 'trek-btn trek-btn--ghost gc-menu-item';
+
 /**
  * Compact layout: edit, archive and delete wait behind a "⋯" button, so a row needs no
  * line of its own for them. The menu is fixed to the window like the lists popup.
  */
 function ItemMenu({ item, ...props }: Props & { item: ItemDto }) {
+  const onlineOnly = useOnlineOnly();
   const [at, setAt] = useState<Anchor | null>(null);
   const wrap = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -249,16 +259,16 @@ function ItemMenu({ item, ...props }: Props & { item: ItemDto }) {
             class="trek-glass gc-menu"
             style={{ position: 'fixed', ...at }}
           >
-            <button type="button" role="menuitem" class="trek-btn trek-btn--ghost gc-menu-item" onClick={pick(() => props.onEdit(item))}>
+            <button type="button" role="menuitem" {...onlineOnly(pick(() => props.onEdit(item)), MENU_ITEM)}>
               <PencilIcon />
               {t('common.edit')}
             </button>
-            <button type="button" role="menuitem" class="trek-btn trek-btn--ghost gc-menu-item" onClick={pick(() => props.onArchive(item))}>
+            <button type="button" role="menuitem" {...archiveGuard({ ...props, onArchive: pick(() => props.onArchive(item)) }, item, onlineOnly, MENU_ITEM)}>
               {item.archived ? <UnarchiveIcon /> : <ArchiveIcon />}
               {item.archived ? t('closet.unarchive') : t('closet.archive')}
             </button>
             {props.isOwn && (
-              <button type="button" role="menuitem" class="trek-btn trek-btn--ghost gc-menu-item" onClick={pick(() => props.onDelete(item))}>
+              <button type="button" role="menuitem" {...onlineOnly(pick(() => props.onDelete(item)), MENU_ITEM)}>
                 <TrashIcon />
                 {t('closet.deleteItem')}
               </button>
@@ -283,6 +293,9 @@ function targetState(item: ItemDto, props: Props) {
  */
 function CategoryRows(props: Props & { items: ItemDto[] }) {
   const { items, env, canEdit, targetListId } = props;
+  // Adding to the target list needs the server: the tick and quantity stay in place, blocked.
+  const isOff = useOffline().connection === 'offline';
+  const tickGuard = useOnlineOnly()();
   return (
     <ul class="gc-rows">
       {items.map((item) => {
@@ -299,6 +312,7 @@ function CategoryRows(props: Props & { items: ItemDto[] }) {
                   aria-label={`${t('closet.inTargetLabel')}: ${item.name}`}
                   checked={inTarget}
                   disabled={disabled}
+                  {...tickGuard}
                   onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
                 />
               </label>
@@ -327,7 +341,7 @@ function CategoryRows(props: Props & { items: ItemDto[] }) {
                       min={1}
                       max={MAX_FIELD_QUANTITY}
                       label={`${t('list.quantity')}: ${item.name}`}
-                      disabled={disabled}
+                      disabled={disabled || isOff}
                       onCommit={(quantity) => props.onTargetQuantity(item, quantity)}
                     />
                   </label>
@@ -344,6 +358,8 @@ function CategoryRows(props: Props & { items: ItemDto[] }) {
 
 function CategoryTable(props: Props & { items: ItemDto[] }) {
   const { items, env, canEdit, targetListId } = props;
+  const isOff = useOffline().connection === 'offline';
+  const tickGuard = useOnlineOnly()();
   return (
     <div class="gc-table-wrap">
       <table class="trek-table gc-table gc-table--closet">
@@ -382,6 +398,7 @@ function CategoryTable(props: Props & { items: ItemDto[] }) {
                         aria-label={`${t('closet.inTargetLabel')}: ${item.name}`}
                         checked={inTarget}
                         disabled={targetDisabled}
+                        {...tickGuard}
                         onChange={(e) => props.onToggleTarget(item, e.currentTarget.checked)}
                       />
                       <NumberField
@@ -389,7 +406,7 @@ function CategoryTable(props: Props & { items: ItemDto[] }) {
                         min={1}
                         max={MAX_FIELD_QUANTITY}
                         label={`${t('list.quantity')}: ${item.name}`}
-                        disabled={targetDisabled}
+                        disabled={targetDisabled || isOff}
                         onCommit={(quantity) => props.onTargetQuantity(item, quantity)}
                       />
                     </div>
