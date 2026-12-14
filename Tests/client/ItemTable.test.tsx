@@ -59,6 +59,9 @@ const renderTable = (over: Partial<Parameters<typeof ItemTable>[0]> = {}) =>
       onEdit={vi.fn()}
       onArchive={vi.fn()}
       onDelete={vi.fn()}
+      compact={false}
+      collapsed={new Set()}
+      onCollapse={vi.fn()}
       {...over}
     />,
   );
@@ -152,5 +155,105 @@ describe('ItemTable', () => {
     expect(screen.getByRole('tooltip').style.position).toBe('fixed');
     fireEvent.scroll(window);
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('collapses a card by its title and keeps the item count in the header', () => {
+    const onCollapse = vi.fn();
+    const { rerender } = renderTable({ onCollapse });
+    const toggle = screen.getByRole('button', { name: 'Clothing' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(within(screen.getByRole('region', { name: 'Clothing' })).getByLabelText('2 items').textContent).toBe('2');
+    fireEvent.click(toggle);
+    expect(onCollapse).toHaveBeenCalledWith('k1', true);
+
+    rerender(
+      <ItemTable
+        groups={groups}
+        categories={categories}
+        pageSize={50}
+        onPage={vi.fn()}
+        env={env}
+        canEdit
+        isOwn
+        targetListId=""
+        canAddToTarget={false}
+        canRemoveFromTarget={false}
+        onToggleTarget={vi.fn()}
+        onTargetQuantity={vi.fn()}
+        onEdit={vi.fn()}
+        onArchive={vi.fn()}
+        onDelete={vi.fn()}
+        compact={false}
+        collapsed={new Set(['k1'])}
+        onCollapse={onCollapse}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Clothing' }).getAttribute('aria-expanded')).toBe('false');
+    // Hidden content leaves the accessibility tree; the other cards stay open.
+    expect(within(screen.getByRole('region', { name: 'Clothing' })).queryAllByRole('row')).toHaveLength(0);
+    expect(within(screen.getByRole('region', { name: 'Shelter' })).getAllByRole('row').length).toBeGreaterThan(0);
+  });
+
+  describe('in the compact layout', () => {
+    const tickable = {
+      compact: true,
+      targetListId: 'l1',
+      canAddToTarget: true,
+      canRemoveFromTarget: true,
+    };
+
+    it('renders rows instead of tables, the target tick first', () => {
+      const { container } = renderTable(tickable);
+      expect(container.querySelector('table')).toBeNull();
+      const row = screen.getByText('Tent').closest('li')!;
+      expect(row.firstElementChild!.querySelector('input[type="checkbox"]')).toBeTruthy();
+      expect(within(row).getByRole('checkbox', { name: 'In target list: Tent' })).toBeTruthy();
+      expect(within(row).getByLabelText('Quantity: Tent')).toBeTruthy();
+      expect(within(row).getByRole('button', { name: 'Edit' })).toBeTruthy();
+      expect(within(row).getByRole('button', { name: 'Archive' })).toBeTruthy();
+      expect(within(row).getByRole('button', { name: 'Delete item' })).toBeTruthy();
+    });
+
+    it('ticks, sets the quantity and edits from a row', () => {
+      const onToggleTarget = vi.fn();
+      const onTargetQuantity = vi.fn();
+      const onEdit = vi.fn();
+      renderTable({ ...tickable, onToggleTarget, onTargetQuantity, onEdit });
+      const row = screen.getByText('Tent').closest('li')!;
+      fireEvent.click(within(row).getByRole('checkbox'));
+      expect(onToggleTarget).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }), true);
+      const qty = within(row).getByLabelText('Quantity: Tent');
+      fireEvent.input(qty, { target: { value: '3' } });
+      fireEvent.change(qty, { target: { value: '3' } });
+      expect(onTargetQuantity).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }), 3);
+      fireEvent.click(within(row).getByRole('button', { name: 'Edit' }));
+      expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }));
+    });
+
+    it('spells out the lists holding an item and names them on click', () => {
+      const inTwo = [
+        group('k2', [
+          item('c', 'Tent', 'k2', {
+            manufacturer: 'MSR',
+            inLists: [
+              { id: 'l1', name: 'Alps', quantity: 1 },
+              { id: 'l2', name: 'Hut', quantity: 1 },
+            ],
+          }),
+        ]),
+      ];
+      renderTable({ compact: true, groups: inTwo });
+      const row = screen.getByText('Tent').closest('li')!;
+      expect(row.textContent).toContain('MSR · In 2 lists');
+      fireEvent.click(within(row).getByRole('button', { name: 'In 2 lists' }));
+      expect(screen.getByRole('tooltip').textContent).toBe('Alps, Hut');
+    });
+
+    it('shows no fields or actions without a target list and edit rights', () => {
+      renderTable({ compact: true, canEdit: false });
+      const row = screen.getByText('Tent').closest('li')!;
+      expect(row.querySelector('input')).toBeNull();
+      expect(within(row).queryByRole('button', { name: 'Edit' })).toBeNull();
+    });
   });
 });

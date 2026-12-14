@@ -306,4 +306,33 @@ describe('ClosetView', () => {
     expect(screen.queryByText('Shirt 0')).toBeNull();
     expect(screen.getByText('Loose hat')).toBeTruthy();
   });
+
+  it('docks the search and the target list in a bar of their own', async () => {
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    const bar = screen.getByRole('searchbox', { name: 'Search items' }).parentElement!;
+    expect(bar.classList.contains('gc-progress')).toBe(true);
+    expect(within(bar).getByRole('combobox', { name: 'Target list' })).toBeTruthy();
+    // Sticky only holds within its parent, so the bar is a direct child of the view.
+    expect(bar.parentElement!.querySelector(':scope > h1')).toBeTruthy();
+  });
+
+  it('remembers collapsed categories per closet', async () => {
+    const set = vi.fn(async () => undefined);
+    (globalThis as { trek?: { session?: unknown } }).trek!.session = { get: async () => ['' ], set };
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    const toggle = screen.getByRole('button', { name: 'Uncategorized' });
+    await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('false'));
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(set).toHaveBeenLastCalledWith('collapsed:closet:c1', []);
+  });
+
+  it('renders rows in the compact layout', async () => {
+    const { container } = render(<ClosetView ctx={{ ...ctx, compact: true }} onOpen={() => {}} />);
+    await screen.findByText('Alpha');
+    expect(container.querySelector('table')).toBeNull();
+    expect(screen.getByText('Alpha').closest('li')).toBeTruthy();
+  });
 });

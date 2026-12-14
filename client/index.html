@@ -36,7 +36,25 @@
     .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
     /* The rest of a card's content takes the same inset, so everything in a card starts
        at the edge of the table cell text. */
-    .gc-card > :not(.gc-table-wrap):not(.gc-group-title) { padding-inline: 8px !important; }
+    .gc-card > :not(.gc-table-wrap):not(.gc-group-title):not(.gc-group-head):not(.gc-group-body),
+    .gc-group-body > :not(.gc-table-wrap) { padding-inline: 8px !important; }
+    /* Category header: the title is the collapse toggle, a count or sum sits at the end. */
+    .gc-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline-end: 8px; }
+    .gc-group-head .gc-group-title { margin-block: 0; }
+    .gc-group-aside { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .gc-group-toggle {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0;
+      border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
+    }
+    .gc-chevron {
+      width: 0.45em; height: 0.45em; flex: none; margin-inline-end: 2px;
+      border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor;
+      transform: rotate(45deg); transition: transform 0.15s;
+    }
+    .gc-group-toggle[aria-expanded="false"] .gc-chevron { transform: rotate(-45deg); }
+    [dir="rtl"] .gc-group-toggle[aria-expanded="false"] .gc-chevron { transform: rotate(135deg); }
+    /* .trek-stack sets display: flex, which would win over the hidden attribute. */
+    .gc-card [hidden] { display: none !important; }
     .gc-count-btn { padding: 2px 8px; min-width: 2em; }
     .gc-popover {
       z-index: 10; padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
@@ -72,6 +90,9 @@
       background: var(--m-bg, var(--bg-primary, Canvas));
     }
     .gc-progress > h1 { min-width: 0; overflow-wrap: anywhere; }
+    /* Closet: search and target list share the docked bar; the search takes the room. */
+    .gc-closet-bar > input[type="search"] { flex: 1; min-width: 0; }
+    .gc-closet-bar > select { flex: none; max-width: 45%; }
     .gc-pack-weight { flex: none; white-space: nowrap; }
     .gc-edit-panel { padding: 12px; }
     /* Compact list entries: name and weight, details and price, then the fields. */
@@ -82,6 +103,16 @@
     .gc-row-line > :first-child { min-width: 0; overflow-wrap: anywhere; }
     .gc-row-line.trek-muted { font-size: 0.87em; }
     .gc-row-name { font-weight: 600; }
+    /* Closet rows: the target-list tick first, its label widening the tap target. */
+    .gc-row--item { flex-direction: row; align-items: center; gap: 0; }
+    .gc-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+    .gc-row-tick { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 44px; cursor: pointer; }
+    .gc-row-tick input { width: 20px; height: 20px; margin: 0; }
+    /* "In 2 lists" reads as part of the details line; a tap names the lists. */
+    .gc-lists-link {
+      padding: 0; border: 0; background: none; color: inherit; font: inherit;
+      text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer;
+    }
     .gc-row-controls { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
     .gc-row-controls > :last-child { margin-inline-start: auto; }
     .gc-row-field { display: inline-flex; align-items: center; gap: 6px; font-size: 0.87em; }
@@ -1085,6 +1116,54 @@
     }
   });
 
+  // src/client/collapsed.ts
+  async function readSession(key) {
+    try {
+      return await trek.session.get(key);
+    } catch {
+      return void 0;
+    }
+  }
+  function writeSession(key, value) {
+    try {
+      void Promise.resolve(trek.session.set(key, value)).catch(() => {
+      });
+    } catch {
+    }
+  }
+  function useCollapsed(key) {
+    const [collapsed, setCollapsed] = s2(/* @__PURE__ */ new Set());
+    const touched = _2(false);
+    y2(() => {
+      touched.current = false;
+      setCollapsed(/* @__PURE__ */ new Set());
+      if (key === null) return;
+      let alive = true;
+      void readSession(key).then((value) => {
+        if (!alive || touched.current || !Array.isArray(value)) return;
+        setCollapsed(new Set(value.filter((id) => typeof id === "string")));
+      });
+      return () => {
+        alive = false;
+      };
+    }, [key]);
+    const change = (id, collapse) => {
+      touched.current = true;
+      const next = new Set(collapsed);
+      if (collapse) next.add(id);
+      else next.delete(id);
+      setCollapsed(next);
+      if (key !== null) writeSession(key, [...next]);
+    };
+    return [collapsed, change];
+  }
+  var init_collapsed = __esm({
+    "src/client/collapsed.ts"() {
+      "use strict";
+      init_hooks();
+    }
+  });
+
   // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
   function a3(t4, e3, n2, u3, a4, i3) {
     e3 || (e3 = {});
@@ -1340,9 +1419,39 @@
       children
     ] });
   }
+  function CollapsibleCard({
+    title,
+    aside,
+    collapsed,
+    onCollapse,
+    children
+  }) {
+    const bodyId = j2();
+    return /* @__PURE__ */ a3("section", { class: "trek-glass trek-stack gc-card", style: "padding:12px", "aria-label": title, children: [
+      /* @__PURE__ */ a3("div", { class: "gc-group-head", children: [
+        /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-group-title", children: /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "gc-group-toggle",
+            "aria-expanded": !collapsed,
+            "aria-controls": bodyId,
+            onClick: () => onCollapse(!collapsed),
+            children: [
+              /* @__PURE__ */ a3("span", { class: "gc-chevron", "aria-hidden": "true" }),
+              title
+            ]
+          }
+        ) }),
+        aside !== void 0 && /* @__PURE__ */ a3("span", { class: "gc-group-aside", children: aside })
+      ] }),
+      /* @__PURE__ */ a3("div", { id: bodyId, class: "trek-stack gc-group-body", hidden: collapsed, children })
+    ] });
+  }
   var init_Card = __esm({
     "src/client/views/Card.tsx"() {
       "use strict";
+      init_hooks();
       init_jsxRuntime();
     }
   });
@@ -1397,35 +1506,46 @@
       const name = group.categoryId && categoryName.get(group.categoryId) || t3("closet.uncategorized");
       const from = group.offset + 1;
       const to = Math.min(group.offset + pageSize, group.total);
-      return /* @__PURE__ */ a3(Card, { title: name, children: [
-        /* @__PURE__ */ a3(CategoryTable, { ...props, items: group.items }),
-        group.total > pageSize && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-          /* @__PURE__ */ a3(
-            "button",
-            {
-              type: "button",
-              class: "trek-btn trek-btn--ghost",
-              disabled: group.offset === 0,
-              onClick: () => onPage(group.categoryId, Math.max(group.offset - pageSize, 0)),
-              children: t3("common.previous")
-            }
-          ),
-          /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("common.page", { from, to, total: group.total }) }),
-          /* @__PURE__ */ a3(
-            "button",
-            {
-              type: "button",
-              class: "trek-btn trek-btn--ghost",
-              disabled: to >= group.total,
-              onClick: () => onPage(group.categoryId, group.offset + pageSize),
-              children: t3("common.next")
-            }
-          )
-        ] })
-      ] }, group.categoryId ?? "");
+      const key = group.categoryId ?? "";
+      return /* @__PURE__ */ a3(
+        CollapsibleCard,
+        {
+          title: name,
+          aside: /* @__PURE__ */ a3("span", { class: "trek-countpill", "aria-label": t3("closet.itemCount", { count: group.total }), children: group.total }),
+          collapsed: props.collapsed.has(key),
+          onCollapse: (collapse) => props.onCollapse(key, collapse),
+          children: [
+            props.compact ? /* @__PURE__ */ a3(CategoryRows, { ...props, items: group.items }) : /* @__PURE__ */ a3(CategoryTable, { ...props, items: group.items }),
+            group.total > pageSize && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+              /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: "trek-btn trek-btn--ghost",
+                  disabled: group.offset === 0,
+                  onClick: () => onPage(group.categoryId, Math.max(group.offset - pageSize, 0)),
+                  children: t3("common.previous")
+                }
+              ),
+              /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("common.page", { from, to, total: group.total }) }),
+              /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: "trek-btn trek-btn--ghost",
+                  disabled: to >= group.total,
+                  onClick: () => onPage(group.categoryId, group.offset + pageSize),
+                  children: t3("common.next")
+                }
+              )
+            ] })
+          ]
+        },
+        key
+      );
     }) });
   }
-  function InLists({ lists }) {
+  function InLists({ lists, verbose = false }) {
     const [at, setAt] = s2(null);
     y2(() => {
       if (!at) return;
@@ -1438,6 +1558,7 @@
       };
     }, [at]);
     if (lists.length === 0) return null;
+    const label = lists.length === 1 ? t3("closet.inListsOne") : t3("closet.inListsCount", { count: lists.length });
     const toggle = (button) => {
       if (at) return setAt(null);
       const r3 = button.getBoundingClientRect();
@@ -1448,20 +1569,94 @@
         "button",
         {
           type: "button",
-          class: "trek-btn trek-btn--ghost gc-count-btn",
-          "aria-label": lists.length === 1 ? t3("closet.inListsOne") : t3("closet.inListsCount", { count: lists.length }),
+          class: verbose ? "gc-lists-link" : "trek-btn trek-btn--ghost gc-count-btn",
+          "aria-label": verbose ? void 0 : label,
           "aria-expanded": at !== null,
           onClick: (e3) => toggle(e3.currentTarget),
           onBlur: () => setAt(null),
           onKeyDown: (e3) => e3.key === "Escape" && setAt(null),
-          children: lists.length
+          children: verbose ? label : lists.length
         }
       ),
       at && /* @__PURE__ */ a3("span", { role: "tooltip", class: "trek-glass gc-popover", style: { position: "fixed", top: `${at.top}px`, right: `${at.right}px` }, children: lists.map((l3) => l3.name).join(", ") })
     ] });
   }
+  function ItemName({ item }) {
+    return /* @__PURE__ */ a3($, { children: [
+      item.url ? /* @__PURE__ */ a3("a", { href: item.url, rel: "noopener noreferrer", onClick: openExternal(item.url), children: item.name }) : item.name,
+      item.archived && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
+        " (",
+        t3("closet.archived"),
+        ")"
+      ] })
+    ] });
+  }
+  function ItemActions({ item, ...props }) {
+    return /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:2px;flex-wrap:nowrap", children: [
+      /* @__PURE__ */ a3(IconButton, { label: t3("common.edit"), onClick: () => props.onEdit(item), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
+      /* @__PURE__ */ a3(IconButton, { label: item.archived ? t3("closet.unarchive") : t3("closet.archive"), onClick: () => props.onArchive(item), children: item.archived ? /* @__PURE__ */ a3(UnarchiveIcon, {}) : /* @__PURE__ */ a3(ArchiveIcon, {}) }),
+      props.isOwn && /* @__PURE__ */ a3(IconButton, { label: t3("closet.deleteItem"), onClick: () => props.onDelete(item), children: /* @__PURE__ */ a3(TrashIcon, {}) })
+    ] });
+  }
+  function targetState(item, props) {
+    const entry = item.inLists.find((l3) => l3.id === props.targetListId);
+    const inTarget = entry !== void 0;
+    return { entry, inTarget, disabled: inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget };
+  }
+  function CategoryRows(props) {
+    const { items, env, canEdit, targetListId } = props;
+    return /* @__PURE__ */ a3("ul", { class: "gc-rows", children: items.map((item) => {
+      const price = item.price ? money(item.price.cents, item.price.currency, env) : "";
+      const { entry, inTarget, disabled } = targetState(item, props);
+      const product = [item.manufacturer, item.product].filter(Boolean).join(" / ");
+      return /* @__PURE__ */ a3("li", { class: "gc-row gc-row--item", style: item.archived ? "opacity:0.6" : void 0, children: [
+        targetListId && // The label widens the checkbox's tap target to the whole tick column.
+        /* @__PURE__ */ a3("label", { class: "gc-row-tick", children: /* @__PURE__ */ a3(
+          "input",
+          {
+            type: "checkbox",
+            "aria-label": `${t3("closet.inTargetLabel")}: ${item.name}`,
+            checked: inTarget,
+            disabled,
+            onChange: (e3) => props.onToggleTarget(item, e3.currentTarget.checked)
+          }
+        ) }),
+        /* @__PURE__ */ a3("div", { class: "gc-row-main", children: [
+          /* @__PURE__ */ a3("div", { class: "gc-row-line", children: [
+            /* @__PURE__ */ a3("span", { class: "gc-row-name", children: /* @__PURE__ */ a3(ItemName, { item }) }),
+            /* @__PURE__ */ a3("span", { class: "num", children: weight(item.weightCg, env) })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "gc-row-line trek-muted", children: [
+            /* @__PURE__ */ a3("span", { children: [
+              product,
+              product && item.inLists.length > 0 && " \xB7 ",
+              /* @__PURE__ */ a3(InLists, { lists: item.inLists, verbose: true })
+            ] }),
+            /* @__PURE__ */ a3("span", { class: "num", children: price })
+          ] }),
+          (targetListId || canEdit) && /* @__PURE__ */ a3("div", { class: "gc-row-controls", children: [
+            targetListId && /* @__PURE__ */ a3("label", { class: "gc-row-field", children: [
+              /* @__PURE__ */ a3("span", { "aria-hidden": "true", children: t3("list.col.quantity") }),
+              /* @__PURE__ */ a3(
+                NumberField,
+                {
+                  value: entry?.quantity,
+                  min: 1,
+                  max: MAX_FIELD_QUANTITY,
+                  label: `${t3("list.quantity")}: ${item.name}`,
+                  disabled,
+                  onCommit: (quantity) => props.onTargetQuantity(item, quantity)
+                }
+              )
+            ] }),
+            canEdit && /* @__PURE__ */ a3(ItemActions, { ...props, item })
+          ] })
+        ] })
+      ] }, item.id);
+    }) });
+  }
   function CategoryTable(props) {
-    const { items, env, canEdit, isOwn, targetListId } = props;
+    const { items, env, canEdit, targetListId } = props;
     return /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--closet", children: [
       /* @__PURE__ */ a3("colgroup", { children: [
         targetListId && /* @__PURE__ */ a3("col", { class: "col-target" }),
@@ -1483,9 +1678,7 @@
       ] }) }),
       /* @__PURE__ */ a3("tbody", { children: items.map((item) => {
         const price = item.price ? money(item.price.cents, item.price.currency, env) : "";
-        const entry = item.inLists.find((l3) => l3.id === targetListId);
-        const inTarget = entry !== void 0;
-        const targetDisabled = inTarget ? !props.canRemoveFromTarget : !props.canAddToTarget;
+        const { entry, inTarget, disabled: targetDisabled } = targetState(item, props);
         return /* @__PURE__ */ a3("tr", { style: item.archived ? "opacity:0.6" : void 0, children: [
           targetListId && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:6px;flex-wrap:nowrap", children: [
             /* @__PURE__ */ a3(
@@ -1510,30 +1703,12 @@
               }
             )
           ] }) }),
-          /* @__PURE__ */ a3("td", { children: [
-            item.url ? /* @__PURE__ */ a3("a", { href: item.url, rel: "noopener noreferrer", onClick: openExternal(item.url), children: item.name }) : item.name,
-            item.archived && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
-              " (",
-              t3("closet.archived"),
-              ")"
-            ] })
-          ] }),
+          /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(ItemName, { item }) }),
           /* @__PURE__ */ a3("td", { children: [item.manufacturer, item.product].filter(Boolean).join(" / ") }),
           /* @__PURE__ */ a3("td", { class: "num", children: weight(item.weightCg, env) }),
           /* @__PURE__ */ a3("td", { class: "num", title: price, children: price }),
           /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(InLists, { lists: item.inLists }) }),
-          canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:2px;flex-wrap:nowrap", children: [
-            /* @__PURE__ */ a3(IconButton, { label: t3("common.edit"), onClick: () => props.onEdit(item), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
-            /* @__PURE__ */ a3(
-              IconButton,
-              {
-                label: item.archived ? t3("closet.unarchive") : t3("closet.archive"),
-                onClick: () => props.onArchive(item),
-                children: item.archived ? /* @__PURE__ */ a3(UnarchiveIcon, {}) : /* @__PURE__ */ a3(ArchiveIcon, {})
-              }
-            ),
-            isOwn && /* @__PURE__ */ a3(IconButton, { label: t3("closet.deleteItem"), onClick: () => props.onDelete(item), children: /* @__PURE__ */ a3(TrashIcon, {}) })
-          ] }) })
+          canEdit && /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3(ItemActions, { ...props, item }) })
         ] }, item.id);
       }) })
     ] }) });
@@ -2459,6 +2634,7 @@
     const [formError, setFormError] = s2("");
     const [saving, setSaving] = s2(false);
     const shared = closetId === "shared";
+    const [collapsed, setCollapsed] = useCollapsed(summary ? `collapsed:closet:${summary.id}` : null);
     const fail = (err) => isUnavailable(err) ? setUnavailable(true) : setError(errorMessage(err));
     y2(() => {
       if (shared) {
@@ -2608,17 +2784,6 @@
           }
         ),
         isOwn && canEdit && /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary", onClick: () => setImporting(!importing), children: t3("list.import") }),
-        /* @__PURE__ */ a3(
-          "input",
-          {
-            type: "search",
-            class: "trek-input",
-            "aria-label": t3("closet.search"),
-            placeholder: t3("closet.search"),
-            value: searchText,
-            onInput: (e3) => setSearchText(e3.currentTarget.value)
-          }
-        ),
         /* @__PURE__ */ a3("label", { class: "trek-cluster", children: [
           /* @__PURE__ */ a3(
             "input",
@@ -2631,7 +2796,20 @@
             }
           ),
           t3("closet.showArchived")
-        ] }),
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "trek-cluster gc-progress gc-closet-bar", children: [
+        /* @__PURE__ */ a3(
+          "input",
+          {
+            type: "search",
+            class: "trek-input",
+            "aria-label": t3("closet.search"),
+            placeholder: t3("closet.search"),
+            value: searchText,
+            onInput: (e3) => setSearchText(e3.currentTarget.value)
+          }
+        ),
         /* @__PURE__ */ a3(
           "select",
           {
@@ -2682,7 +2860,10 @@
             setForm({ item });
           },
           onArchive: (item) => run(() => call("setArchived", { id: item.id, archived: !item.archived })),
-          onDelete: remove
+          onDelete: remove,
+          compact: ctx.compact,
+          collapsed,
+          onCollapse: setCollapsed
         }
       ),
       /* @__PURE__ */ a3(
@@ -2703,6 +2884,7 @@
       "use strict";
       init_hooks();
       init_api();
+      init_collapsed();
       init_i18n();
       init_CategoryManager();
       init_ItemTable();
@@ -2976,11 +3158,64 @@
       canEdit && /* @__PURE__ */ a3("td", {})
     ] });
   }
-  function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }) {
+  function Group({
+    group,
+    ctx,
+    canEdit,
+    busy,
+    rev,
+    onUpdate,
+    onRemove,
+    collapsed,
+    onCollapse
+  }) {
+    const card = (children) => /* @__PURE__ */ a3(
+      CollapsibleCard,
+      {
+        title: group.name ?? t3("list.uncategorized"),
+        aside: /* @__PURE__ */ a3("span", { class: "num", children: weight(group.weightCg, ctx.format) }),
+        collapsed,
+        onCollapse,
+        children
+      }
+    );
     if (ctx.compact) {
-      return /* @__PURE__ */ a3(Card, { title: group.name ?? t3("list.uncategorized"), children: [
-        /* @__PURE__ */ a3("ul", { class: "gc-rows", children: group.entries.map((entry) => /* @__PURE__ */ a3(
-          EntryLine,
+      return card(
+        /* @__PURE__ */ a3($, { children: [
+          /* @__PURE__ */ a3("ul", { class: "gc-rows", children: group.entries.map((entry) => /* @__PURE__ */ a3(
+            EntryLine,
+            {
+              entry,
+              ctx,
+              canEdit,
+              busy,
+              rev,
+              onUpdate,
+              onRemove
+            },
+            entry.itemId
+          )) }),
+          /* @__PURE__ */ a3("div", { class: "gc-row-sum", children: [
+            /* @__PURE__ */ a3("span", { children: t3("list.total") }),
+            /* @__PURE__ */ a3("span", { class: "num", children: weight(group.weightCg, ctx.format) })
+          ] })
+        ] })
+      );
+    }
+    return card(
+      /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
+        /* @__PURE__ */ a3(ListColumns, { canEdit }),
+        /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.name") }),
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.product") }),
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.quantity") }),
+          /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.worn") }),
+          /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.weight") }),
+          /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.price") }),
+          canEdit && /* @__PURE__ */ a3("th", { scope: "col", class: "center", children: t3("list.col.actions") })
+        ] }) }),
+        /* @__PURE__ */ a3("tbody", { children: group.entries.map((entry) => /* @__PURE__ */ a3(
+          EntryRow,
           {
             entry,
             ctx,
@@ -2992,43 +3227,14 @@
           },
           entry.itemId
         )) }),
-        /* @__PURE__ */ a3("div", { class: "gc-row-sum", children: [
-          /* @__PURE__ */ a3("span", { children: t3("list.total") }),
-          /* @__PURE__ */ a3("span", { class: "num", children: weight(group.weightCg, ctx.format) })
-        ] })
-      ] });
-    }
-    return /* @__PURE__ */ a3(Card, { title: group.name ?? t3("list.uncategorized"), children: /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--list", children: [
-      /* @__PURE__ */ a3(ListColumns, { canEdit }),
-      /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.name") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("closet.col.product") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.quantity") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("list.col.worn") }),
-        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.weight") }),
-        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("list.col.price") }),
-        canEdit && /* @__PURE__ */ a3("th", { scope: "col", class: "center", children: t3("list.col.actions") })
-      ] }) }),
-      /* @__PURE__ */ a3("tbody", { children: group.entries.map((entry) => /* @__PURE__ */ a3(
-        EntryRow,
-        {
-          entry,
-          ctx,
-          canEdit,
-          busy,
-          rev,
-          onUpdate,
-          onRemove
-        },
-        entry.itemId
-      )) }),
-      /* @__PURE__ */ a3("tfoot", { children: /* @__PURE__ */ a3("tr", { children: [
-        /* @__PURE__ */ a3("td", { colSpan: 4 }),
-        /* @__PURE__ */ a3("td", { class: "num", children: weight(group.weightCg, ctx.format) }),
-        /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
-        canEdit && /* @__PURE__ */ a3("td", {})
+        /* @__PURE__ */ a3("tfoot", { children: /* @__PURE__ */ a3("tr", { children: [
+          /* @__PURE__ */ a3("td", { colSpan: 4 }),
+          /* @__PURE__ */ a3("td", { class: "num", children: weight(group.weightCg, ctx.format) }),
+          /* @__PURE__ */ a3("td", { class: "num", children: /* @__PURE__ */ a3(Totals, { totals: group.price, ctx }) }),
+          canEdit && /* @__PURE__ */ a3("td", {})
+        ] }) })
       ] }) })
-    ] }) }) });
+    );
   }
   function ListView({ ctx, listId, go }) {
     const [view, setView] = s2(null);
@@ -3037,6 +3243,7 @@
     const [description, setDescription] = s2("");
     const [importing, setImporting] = s2(false);
     const [editing, setEditing] = s2(false);
+    const [collapsed, setCollapsed] = useCollapsed(`collapsed:list:${listId}`);
     const [busy, setBusy] = s2(false);
     const [rev, setRev] = s2(0);
     const latest = _2(0);
@@ -3203,7 +3410,9 @@
           busy,
           rev,
           onUpdate: update,
-          onRemove: remove
+          onRemove: remove,
+          collapsed: collapsed.has(group.name ?? ""),
+          onCollapse: (collapse) => setCollapsed(group.name ?? "", collapse)
         },
         group.name ?? ""
       )),
@@ -3238,6 +3447,7 @@
       init_api();
       init_format();
       init_icons();
+      init_collapsed();
       init_i18n();
       init_ImportDialog();
       init_Card();

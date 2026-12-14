@@ -5,11 +5,12 @@ import { call } from '../api';
 import type { TrekContext } from '../context';
 import { money, weight } from '../format';
 import { IconButton, TrashIcon } from '../icons';
+import { useCollapsed } from '../collapsed';
 import { t } from '../i18n';
 import type { ListUsage } from '../../server/lists/listService';
 import type { CategoryGroup, EntryView, ListView as ListViewModel, Money, PriceTotals } from '../../shared/types';
 import { ImportDialog } from './ImportDialog';
-import { Card } from './Card';
+import { CollapsibleCard } from './Card';
 import { MAX_FIELD_QUANTITY, NumberField } from './NumberField';
 
 const MAX_DESCRIPTION = 2000;
@@ -257,10 +258,30 @@ function TotalsRow({ label, weightText, price, canEdit }: {
   );
 }
 
-function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowProps, 'entry'> & { group: CategoryGroup }) {
+function Group({
+  group,
+  ctx,
+  canEdit,
+  busy,
+  rev,
+  onUpdate,
+  onRemove,
+  collapsed,
+  onCollapse,
+}: Omit<RowProps, 'entry'> & { group: CategoryGroup; collapsed: boolean; onCollapse(collapsed: boolean): void }) {
+  const card = (children: ComponentChildren) => (
+    <CollapsibleCard
+      title={group.name ?? t('list.uncategorized')}
+      aside={<span class="num">{weight(group.weightCg, ctx.format)}</span>}
+      collapsed={collapsed}
+      onCollapse={onCollapse}
+    >
+      {children}
+    </CollapsibleCard>
+  );
   if (ctx.compact) {
-    return (
-      <Card title={group.name ?? t('list.uncategorized')}>
+    return card(
+      <>
         <ul class="gc-rows">
           {group.entries.map((entry) => (
             <EntryLine
@@ -279,57 +300,55 @@ function Group({ group, ctx, canEdit, busy, rev, onUpdate, onRemove }: Omit<RowP
           <span>{t('list.total')}</span>
           <span class="num">{weight(group.weightCg, ctx.format)}</span>
         </div>
-      </Card>
+      </>,
     );
   }
-  return (
-    <Card title={group.name ?? t('list.uncategorized')}>
-      <div class="gc-table-wrap">
-        <table class="trek-table gc-table gc-table--list">
-          {/* Same columns in every group, so they line up from group to group. */}
-          <ListColumns canEdit={canEdit} />
-          <thead>
-            <tr>
-              <th scope="col">{t('list.col.name')}</th>
-              <th scope="col">{t('closet.col.product')}</th>
-              <th scope="col">{t('list.col.quantity')}</th>
-              <th scope="col">{t('list.col.worn')}</th>
-              <th scope="col" class="num">{t('list.col.weight')}</th>
-              <th scope="col" class="num">{t('list.col.price')}</th>
-              {canEdit && (
-                <th scope="col" class="center">
-                  {t('list.col.actions')}
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {group.entries.map((entry) => (
-              <EntryRow
-                key={entry.itemId}
-                entry={entry}
-                ctx={ctx}
-                canEdit={canEdit}
-                busy={busy}
-                rev={rev}
-                onUpdate={onUpdate}
-                onRemove={onRemove}
-              />
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={4} />
-              <td class="num">{weight(group.weightCg, ctx.format)}</td>
-              <td class="num">
-                <Totals totals={group.price} ctx={ctx} />
-              </td>
-              {canEdit && <td />}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </Card>
+  return card(
+    <div class="gc-table-wrap">
+      <table class="trek-table gc-table gc-table--list">
+        {/* Same columns in every group, so they line up from group to group. */}
+        <ListColumns canEdit={canEdit} />
+        <thead>
+          <tr>
+            <th scope="col">{t('list.col.name')}</th>
+            <th scope="col">{t('closet.col.product')}</th>
+            <th scope="col">{t('list.col.quantity')}</th>
+            <th scope="col">{t('list.col.worn')}</th>
+            <th scope="col" class="num">{t('list.col.weight')}</th>
+            <th scope="col" class="num">{t('list.col.price')}</th>
+            {canEdit && (
+              <th scope="col" class="center">
+                {t('list.col.actions')}
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {group.entries.map((entry) => (
+            <EntryRow
+              key={entry.itemId}
+              entry={entry}
+              ctx={ctx}
+              canEdit={canEdit}
+              busy={busy}
+              rev={rev}
+              onUpdate={onUpdate}
+              onRemove={onRemove}
+            />
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={4} />
+            <td class="num">{weight(group.weightCg, ctx.format)}</td>
+            <td class="num">
+              <Totals totals={group.price} ctx={ctx} />
+            </td>
+            {canEdit && <td />}
+          </tr>
+        </tfoot>
+      </table>
+    </div>,
   );
 }
 
@@ -341,6 +360,7 @@ export function ListView({ ctx, listId, go }: Props) {
   const [importing, setImporting] = useState(false);
   // Compact layout: rename, description, share, import and delete wait behind "Edit list".
   const [editing, setEditing] = useState(false);
+  const [collapsed, setCollapsed] = useCollapsed(`collapsed:list:${listId}`);
   const [busy, setBusy] = useState(false);
   const [rev, setRev] = useState(0);
   const latest = useRef(0);
@@ -571,6 +591,8 @@ export function ListView({ ctx, listId, go }: Props) {
           rev={rev}
           onUpdate={update}
           onRemove={remove}
+          collapsed={collapsed.has(group.name ?? '')}
+          onCollapse={(collapse) => setCollapsed(group.name ?? '', collapse)}
         />
       ))}
 

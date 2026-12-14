@@ -36,7 +36,25 @@
     .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
     /* The rest of a card's content takes the same inset, so everything in a card starts
        at the edge of the table cell text. */
-    .gc-card > :not(.gc-table-wrap):not(.gc-group-title) { padding-inline: 8px !important; }
+    .gc-card > :not(.gc-table-wrap):not(.gc-group-title):not(.gc-group-head):not(.gc-group-body),
+    .gc-group-body > :not(.gc-table-wrap) { padding-inline: 8px !important; }
+    /* Category header: the title is the collapse toggle, a count or sum sits at the end. */
+    .gc-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline-end: 8px; }
+    .gc-group-head .gc-group-title { margin-block: 0; }
+    .gc-group-aside { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .gc-group-toggle {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0;
+      border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
+    }
+    .gc-chevron {
+      width: 0.45em; height: 0.45em; flex: none; margin-inline-end: 2px;
+      border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor;
+      transform: rotate(45deg); transition: transform 0.15s;
+    }
+    .gc-group-toggle[aria-expanded="false"] .gc-chevron { transform: rotate(-45deg); }
+    [dir="rtl"] .gc-group-toggle[aria-expanded="false"] .gc-chevron { transform: rotate(135deg); }
+    /* .trek-stack sets display: flex, which would win over the hidden attribute. */
+    .gc-card [hidden] { display: none !important; }
     .gc-count-btn { padding: 2px 8px; min-width: 2em; }
     .gc-popover {
       z-index: 10; padding: 6px 10px; white-space: normal; width: max-content; max-width: 18em; text-align: start;
@@ -72,6 +90,9 @@
       background: var(--m-bg, var(--bg-primary, Canvas));
     }
     .gc-progress > h1 { min-width: 0; overflow-wrap: anywhere; }
+    /* Closet: search and target list share the docked bar; the search takes the room. */
+    .gc-closet-bar > input[type="search"] { flex: 1; min-width: 0; }
+    .gc-closet-bar > select { flex: none; max-width: 45%; }
     .gc-pack-weight { flex: none; white-space: nowrap; }
     .gc-edit-panel { padding: 12px; }
     /* Compact list entries: name and weight, details and price, then the fields. */
@@ -82,6 +103,16 @@
     .gc-row-line > :first-child { min-width: 0; overflow-wrap: anywhere; }
     .gc-row-line.trek-muted { font-size: 0.87em; }
     .gc-row-name { font-weight: 600; }
+    /* Closet rows: the target-list tick first, its label widening the tap target. */
+    .gc-row--item { flex-direction: row; align-items: center; gap: 0; }
+    .gc-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+    .gc-row-tick { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 44px; cursor: pointer; }
+    .gc-row-tick input { width: 20px; height: 20px; margin: 0; }
+    /* "In 2 lists" reads as part of the details line; a tap names the lists. */
+    .gc-lists-link {
+      padding: 0; border: 0; background: none; color: inherit; font: inherit;
+      text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer;
+    }
     .gc-row-controls { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
     .gc-row-controls > :last-child { margin-inline-start: auto; }
     .gc-row-field { display: inline-flex; align-items: center; gap: 6px; font-size: 0.87em; }

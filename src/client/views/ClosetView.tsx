@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { call } from '../api';
 import type { TrekContext } from '../context';
+import { useCollapsed } from '../collapsed';
 import { t } from '../i18n';
 import type { CategoryDto, ClosetGroup, ClosetSummary, ItemDto, SaveItemInput } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
@@ -74,6 +75,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   const [saving, setSaving] = useState(false);
 
   const shared = closetId === 'shared';
+  const [collapsed, setCollapsed] = useCollapsed(summary ? `collapsed:closet:${summary.id}` : null);
 
   const fail = (err: unknown) => (isUnavailable(err) ? setUnavailable(true) : setError(errorMessage(err)));
 
@@ -270,14 +272,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
             {t('list.import')}
           </button>
         )}
-        <input
-          type="search"
-          class="trek-input"
-          aria-label={t('closet.search')}
-          placeholder={t('closet.search')}
-          value={searchText}
-          onInput={(e) => setSearchText(e.currentTarget.value)}
-        />
         <label class="trek-cluster">
           <input
             type="checkbox"
@@ -288,6 +282,18 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
           />
           {t('closet.showArchived')}
         </label>
+      </div>
+
+      {/* Search and target list stay docked while the closet scrolls; a direct child of the view so sticky holds. */}
+      <div class="trek-cluster gc-progress gc-closet-bar">
+        <input
+          type="search"
+          class="trek-input"
+          aria-label={t('closet.search')}
+          placeholder={t('closet.search')}
+          value={searchText}
+          onInput={(e) => setSearchText(e.currentTarget.value)}
+        />
         <select
           class="trek-select"
           aria-label={t('closet.targetList')}
@@ -341,6 +347,9 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
         }}
         onArchive={(item) => run(() => call('setArchived', { id: item.id, archived: !item.archived }))}
         onDelete={remove}
+        compact={ctx.compact}
+        collapsed={collapsed}
+        onCollapse={setCollapsed}
       />
 
       <CategoryManager

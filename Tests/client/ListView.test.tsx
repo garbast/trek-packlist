@@ -365,6 +365,34 @@ describe('ListView', () => {
     await waitFor(() => expect((screen.getByLabelText('Quantity: Tent') as HTMLInputElement).value).toBe('1'));
   });
 
+  it('collapses a category in both layouts, shows its weight in the header and remembers it per list', async () => {
+    const stored = new Map<string, unknown>();
+    const session = {
+      get: vi.fn(async (key: string) => stored.get(key)),
+      set: vi.fn(async (key: string, value: unknown) => void stored.set(key, value)),
+    };
+    (globalThis as { trek?: { session?: unknown } }).trek!.session = session;
+    for (const layout of [ctx, { ...ctx, compact: true }]) {
+      stored.clear();
+      render(<ListView ctx={layout} listId="l1" go={() => {}} />);
+      await screen.findByText('Tent');
+      const card = screen.getByRole('region', { name: 'Shelter' });
+      expect(card.querySelector('.gc-group-aside')!.textContent).toBe('1.00 kg');
+      fireEvent.click(screen.getByRole('button', { name: 'Shelter' }));
+      expect(screen.getByRole('button', { name: 'Shelter' }).getAttribute('aria-expanded')).toBe('false');
+      expect(screen.queryByRole('spinbutton', { name: 'Quantity: Tent' })).toBeNull();
+      expect(session.set).toHaveBeenLastCalledWith('collapsed:list:l1', ['Shelter']);
+      cleanup();
+
+      render(<ListView ctx={layout} listId="l1" go={() => {}} />);
+      await screen.findByText('Tent');
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Shelter' }).getAttribute('aria-expanded')).toBe('false'),
+      );
+      cleanup();
+    }
+  });
+
   // On a phone or in a narrow frame seven columns do not fit: entries become rows with their fields below.
   describe('in the compact layout', () => {
     const compact = { ...ctx, compact: true };
