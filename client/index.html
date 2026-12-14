@@ -22,7 +22,7 @@
     /* Totals rows: same 40px rhythm as the item rows, through line height instead of a fixed row height. */
     .gc-totals .gc-table td { line-height: 32px; padding-block: 4px; }
     .gc-table col.col-target { width: 7.5em; }
-    .gc-qty-input { width: 3.5em; min-width: 0; padding-inline: 4px 2px; }
+    .gc-qty-input { width: 3.5em; min-width: 0; padding-inline: 4px 2px; text-align: end; }
     /* Name and product share what the fixed columns leave, 30:70 (Chrome and Firefox
        scale percentage columns into the remaining width in a fixed table layout). */
     .gc-table col.col-name { width: 30%; }
@@ -108,6 +108,11 @@
     .gc-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
     .gc-row-tick { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 44px; cursor: pointer; }
     .gc-row-tick input { width: 20px; height: 20px; margin: 0; }
+    /* Item links read as the item name in the theme's text colour (near black on light, near
+       white on dark); the chain icon after the name marks them as links. */
+    .gc-item-link { color: var(--m-ink, var(--text-primary, CanvasText)); }
+    .gc-link-icon { display: inline-block; margin-inline-start: 4px; vertical-align: -2px; }
+    .gc-link-icon > svg { width: 0.9em; height: 0.9em; }
     /* Compact closet rows: the item actions sit behind "⋯" at the end of the row. */
     .gc-row-menu { flex: none; align-self: center; }
     .gc-menu {
@@ -1393,7 +1398,7 @@
       }
     );
   }
-  var PencilIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, MoreIcon, CloseIcon;
+  var PencilIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1420,6 +1425,10 @@
         /* @__PURE__ */ a3("path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" }),
         /* @__PURE__ */ a3("path", { d: "M10 11v6" }),
         /* @__PURE__ */ a3("path", { d: "M14 11v6" })
+      ] });
+      LinkIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }),
+        /* @__PURE__ */ a3("path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" })
       ] });
       MoreIcon = () => /* @__PURE__ */ a3(Icon, { children: [
         /* @__PURE__ */ a3("circle", { cx: "12", cy: "12", r: "1" }),
@@ -1693,7 +1702,10 @@
   }
   function ItemName({ item }) {
     return /* @__PURE__ */ a3($, { children: [
-      item.url ? /* @__PURE__ */ a3("a", { href: item.url, rel: "noopener noreferrer", onClick: openExternal(item.url), children: item.name }) : item.name,
+      item.url ? /* @__PURE__ */ a3("a", { class: "gc-item-link", href: item.url, rel: "noopener noreferrer", onClick: openExternal(item.url), children: [
+        item.name,
+        /* @__PURE__ */ a3("span", { class: "gc-link-icon", children: /* @__PURE__ */ a3(LinkIcon, {}) })
+      ] }) : item.name,
       item.archived && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
         " (",
         t3("closet.archived"),

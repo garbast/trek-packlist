@@ -1,5 +1,5 @@
 import { money, weight, type FormatEnv } from '../../format';
-import { ArchiveIcon, IconButton, MoreIcon, PencilIcon, TrashIcon, UnarchiveIcon } from '../../icons';
+import { ArchiveIcon, IconButton, LinkIcon, MoreIcon, PencilIcon, TrashIcon, UnarchiveIcon } from '../../icons';
 import { t } from '../../i18n';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
@@ -150,8 +150,11 @@ function ItemName({ item }: { item: ItemDto }) {
   return (
     <>
       {item.url ? (
-        <a href={item.url} rel="noopener noreferrer" onClick={openExternal(item.url)}>
+        <a class="gc-item-link" href={item.url} rel="noopener noreferrer" onClick={openExternal(item.url)}>
           {item.name}
+          <span class="gc-link-icon">
+            <LinkIcon />
+          </span>
         </a>
       ) : (
         item.name

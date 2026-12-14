@@ -194,6 +194,19 @@ describe('ItemTable', () => {
     expect(within(screen.getByRole('region', { name: 'Shelter' })).getAllByRole('row').length).toBeGreaterThan(0);
   });
 
+  it('links an item with a URL by its name, a chain icon after it, in both layouts', () => {
+    const linked = [group('k2', [item('c', 'Tent', 'k2', { url: 'https://example.com/tent' })])];
+    for (const compact of [false, true]) {
+      renderTable({ groups: linked, compact });
+      const link = screen.getByRole('link', { name: 'Tent' });
+      expect(link.classList.contains('gc-item-link')).toBe(true);
+      const icon = link.querySelector('.gc-link-icon svg')!;
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+      expect(link.lastElementChild!.contains(icon)).toBe(true);
+      cleanup();
+    }
+  });
+
   describe('in the compact layout', () => {
     const tickable = {
       compact: true,
