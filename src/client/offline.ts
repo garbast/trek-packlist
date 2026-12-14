@@ -170,10 +170,13 @@ export function createOffline(opts: {
         if (result === 'offline') break;
         if (result === 'rejected') rejected = [...rejected, entry.edit.label];
         changed = true;
-        if (queue.get(key)?.version === entry.version) queue.delete(key);
-        else if (result === 'ok') {
+        const newer = queue.get(key);
+        if (newer?.version === entry.version) queue.delete(key);
+        else if (result === 'ok' && newer && JSON.stringify(newer.edit.input) === JSON.stringify(entry.edit.input)) {
+          // Changed back and forth to what was just saved: nothing left to send.
+          queue.delete(key);
+        } else if (result === 'ok' && newer) {
           // A newer edit arrived while this one was on its way; send it next, from the back of the line.
-          const newer = queue.get(key)!;
           queue.delete(key);
           queue.set(key, newer);
         }

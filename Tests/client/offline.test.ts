@@ -125,6 +125,24 @@ describe('offline queue', () => {
     expect(store.pending()).toEqual([]);
   });
 
+  it('does not resend a newer edit equal to the one just sent', async () => {
+    let release: (r: SendResult) => void = () => {};
+    const inputs: unknown[] = [];
+    const store = make((e) => {
+      inputs.push(e.input);
+      return inputs.length === 1 ? new Promise((resolve) => (release = resolve)) : Promise.resolve('ok');
+    });
+    store.enqueue(edit('a', { packed: true }));
+    await flushPromises();
+    store.enqueue(edit('a', { packed: false }));
+    store.enqueue(edit('a', { packed: true }));
+    release('ok');
+    await flushPromises();
+    await flushPromises();
+    expect(inputs).toEqual([{ packed: true }]);
+    expect(store.pending()).toEqual([]);
+  });
+
   it('mirrors to the session and drops the mirror over 1 KB', () => {
     const store = make(async () => 'ok');
     store.markOffline();

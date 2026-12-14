@@ -1101,9 +1101,11 @@
           if (result === "offline") break;
           if (result === "rejected") rejected = [...rejected, entry.edit.label];
           changed = true;
-          if (queue.get(key)?.version === entry.version) queue.delete(key);
-          else if (result === "ok") {
-            const newer = queue.get(key);
+          const newer = queue.get(key);
+          if (newer?.version === entry.version) queue.delete(key);
+          else if (result === "ok" && newer && JSON.stringify(newer.edit.input) === JSON.stringify(entry.edit.input)) {
+            queue.delete(key);
+          } else if (result === "ok" && newer) {
             queue.delete(key);
             queue.set(key, newer);
           }
