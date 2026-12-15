@@ -39,8 +39,14 @@ export interface OfflineStore {
   dismissRejected(): void;
   showHint(text: string): void;
   onFlushed(listener: () => void): () => void;
+  /**
+   * Offers the server's refusal of an edit made online to the view that made it; a listener
+   * returning true takes it, otherwise it goes to the rejection modal like refusals after
+   * being offline.
+   */
+  onRefused(listener: (edit: PendingEdit, error: unknown) => boolean): () => void;
   dispose(): void;
-  /** Drops queue, overlay, rejections and any send still on its way (tests, account change). */
+  /** Drops queue, overlay, rejections and any send still on its way (tests). */
   reset(): void;
 }
 
@@ -76,6 +82,7 @@ export function createOffline(opts: {
   const queue = new Map<string, { edit: PendingEdit; version: number }>();
   const listeners = new Set<() => void>();
   const flushedListeners = new Set<() => void>();
+  const refusedListeners = new Set<(edit: PendingEdit, error: unknown) => boolean>();
   let connection: Connection = 'online';
   let persisted = true;
   let rejected: string[] = [];
@@ -89,6 +96,8 @@ export function createOffline(opts: {
   /** Bumped by reset(), so a send still on its way cannot touch the new state. */
   let generation = 0;
   const recent = new Map<string, PendingEdit>();
+  /** The last input sent per key, so a session copy that restore() reads late is not sent twice. */
+  const done = new Map<string, string>();
   let snapshot: OfflineState | null = null;
 
   const emit = () => {
@@ -115,6 +124,15 @@ export function createOffline(opts: {
     const current = queue.get(edit.key);
     const merged = current ? { ...edit, input: { ...current.edit.input, ...edit.input } } : edit;
     queue.set(edit.key, { edit: merged, version: ++version });
+  };
+
+  const probeNow = () => {
+    void opts.probe().then(
+      (ok) => {
+        if (ok && connection === 'offline') store.markOnline();
+      },
+      () => {},
+    );
   };
 
   const stopProbe = () => {
@@ -148,7 +166,8 @@ export function createOffline(opts: {
       return op === undefined ? edits : edits.filter((e) => e.op === op);
     },
     settle() {
-      if (recent.size === 0) return;
+      // While flushing, a reload may have started before the latest send landed.
+      if (flushing || recent.size === 0) return;
       recent.clear();
       emit();
     },
@@ -158,13 +177,7 @@ export function createOffline(opts: {
         emit();
       }
       probeTimer ??= setInterval(() => {
-        if (document.visibilityState !== 'visible') return;
-        void opts.probe().then(
-          (ok) => {
-            if (ok && connection === 'offline') store.markOnline();
-          },
-          () => {},
-        );
+        if (document.visibilityState === 'visible') probeNow();
       }, PROBE_MS);
     },
     markOnline() {
@@ -186,15 +199,19 @@ export function createOffline(opts: {
       while (queue.size > 0) {
         const [key, entry] = queue.entries().next().value as [string, { edit: PendingEdit; version: number }];
         let result: SendResult;
+        let error: unknown;
         try {
           result = await opts.send(entry.edit);
-        } catch {
+        } catch (err) {
           result = 'rejected';
+          error = err;
         }
         if (mine !== generation) return;
         if (result === 'offline') break;
+        done.set(key, JSON.stringify(entry.edit.input));
         if (result === 'rejected') {
-          rejected = [...rejected, entry.edit.label];
+          const taken = !catchingUp && [...refusedListeners].some((l) => l(entry.edit, error));
+          if (!taken) rejected = [...rejected, entry.edit.label];
           recent.delete(key);
         } else {
           recent.set(key, entry.edit);
@@ -217,6 +234,7 @@ export function createOffline(opts: {
       if (queue.size > 0) {
         store.markOffline();
       } else {
+        stopProbe();
         connection = 'online';
         catchingUp = false;
       }
@@ -231,14 +249,17 @@ export function createOffline(opts: {
         return;
       }
       if (!Array.isArray(stored)) return;
-      const inMemory = new Map([...queue].map(([key, q]) => [key, q.edit]));
+      const inMemory = new Map(queue);
       queue.clear();
-      // Stored order first; an edit made since replaces its stored version.
+      // Stored order first; an edit made since replaces its stored version and keeps its
+      // version, so a send already on its way still settles it.
       for (const edit of stored.filter(isEdit)) {
-        put(inMemory.get(edit.key) ?? edit);
+        const current = inMemory.get(edit.key);
+        if (current) queue.set(edit.key, current);
+        else if (done.get(edit.key) !== JSON.stringify(edit.input)) put(edit);
         inMemory.delete(edit.key);
       }
-      for (const edit of inMemory.values()) put(edit);
+      for (const [key, entry] of inMemory) queue.set(key, entry);
       if (queue.size > 0) catchingUp = true;
       mirror();
       emit();
@@ -262,10 +283,15 @@ export function createOffline(opts: {
       flushedListeners.add(listener);
       return () => flushedListeners.delete(listener);
     },
+    onRefused(listener) {
+      refusedListeners.add(listener);
+      return () => refusedListeners.delete(listener);
+    },
     reset() {
       generation++;
       queue.clear();
       recent.clear();
+      done.clear();
       rejected = [];
       hint = null;
       if (hintTimer) clearTimeout(hintTimer);
@@ -282,13 +308,19 @@ export function createOffline(opts: {
       if (hintTimer) clearTimeout(hintTimer);
       globalThis.removeEventListener?.('online', onOnline);
       globalThis.removeEventListener?.('offline', onOffline);
+      globalThis.document?.removeEventListener('visibilitychange', onVisible);
     },
   };
 
   const onOnline = () => store.markOnline();
   const onOffline = () => store.markOffline();
+  const onVisible = () => {
+    if (connection === 'offline' && document.visibilityState === 'visible') probeNow();
+  };
   globalThis.addEventListener?.('online', onOnline);
   globalThis.addEventListener?.('offline', onOffline);
+  globalThis.document?.addEventListener('visibilitychange', onVisible);
+  if (globalThis.navigator?.onLine === false) store.markOffline();
   return store;
 }
 

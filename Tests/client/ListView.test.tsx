@@ -385,6 +385,18 @@ describe('ListView', () => {
     await waitFor(() => expect((screen.getByLabelText('Quantity: Tent') as HTMLInputElement).value).toBe('1'));
   });
 
+  it('says why a quantity change made online was refused, next to the list', async () => {
+    invoke.mockImplementation(async (sub: string) => {
+      if (sub === '/updateEntry') throw { code: 409 };
+      return { data: sub === '/getListView' ? current : null };
+    });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    nativeChange(screen.getByLabelText('Quantity: Tent'), '7');
+    expect((await screen.findByRole('alert')).textContent).toBe('This conflicts with the current state. Reload and try again.');
+    expect(offline.state().rejected).toEqual([]);
+  });
+
   it('collapses a category in both layouts, shows its weight in the header and remembers it per list', async () => {
     const stored = new Map<string, unknown>();
     const session = {

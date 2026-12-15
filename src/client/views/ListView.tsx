@@ -396,6 +396,16 @@ export function ListView({ ctx, listId, go }: Props) {
 
   // Sent edits (or refused ones) are now the server's state; show that.
   useEffect(() => offline.onFlushed(() => void load()), [load]);
+  // A Qty/Worn change made online and refused: say why here, as before the queue existed.
+  useEffect(
+    () =>
+      offline.onRefused((edit, err) => {
+        if (edit.op !== 'updateEntry' || (edit.input as { listId?: string }).listId !== listId) return false;
+        setError(errorMessage(err));
+        return true;
+      }),
+    [listId],
+  );
   const connection = useOffline();
   const onlineOnly = useOnlineOnly();
   const isOff = connection.connection === 'offline';

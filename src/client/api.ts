@@ -79,13 +79,17 @@ export async function call<T>(op: string, input: unknown): Promise<T> {
   }
 }
 
-/** Sends one queued edit; a network failure leaves it queued, any server answer settles it. */
+/**
+ * Sends one queued edit; a network failure leaves it queued, any server answer settles it.
+ * A refusal is thrown as the ApiError, so the view that made the edit can say why.
+ */
 export async function sendEdit(edit: PendingEdit): Promise<SendResult> {
   try {
     await call(edit.op, edit.input);
     return 'ok';
   } catch (err) {
-    return isOffline(err) ? 'offline' : 'rejected';
+    if (isOffline(err)) return 'offline';
+    throw err;
   }
 }
 

@@ -98,13 +98,13 @@ describe('call', () => {
 describe('sendEdit', () => {
   const edit = { key: 'k', op: 'setArchived', input: { id: 'i1', archived: true }, label: 'Buff' };
 
-  it('reports ok, offline and rejected', async () => {
+  it('reports ok and offline, and throws the server refusal', async () => {
     stub(() => Promise.resolve({ data: null }));
     await expect(sendEdit(edit)).resolves.toBe('ok');
     stub(networkError);
     await expect(sendEdit(edit)).resolves.toBe('offline');
     stub(() => Promise.reject(Object.assign(new Error('x'), { code: 404 })));
-    await expect(sendEdit(edit)).resolves.toBe('rejected');
+    await expect(sendEdit(edit)).rejects.toMatchObject({ code: 'not_found' });
   });
 });
 
