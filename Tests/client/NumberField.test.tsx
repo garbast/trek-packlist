@@ -45,4 +45,17 @@ describe('NumberField', () => {
     expect(onCommit).not.toHaveBeenCalled();
     expect(field().value).toBe('2');
   });
+
+  it('lets the same value be committed again after leaving the field', () => {
+    const onCommit = vi.fn();
+    // The parent keeps value 1, e.g. because the server refused the change.
+    render(<NumberField value={1} min={0} max={9} label="Qty" onCommit={onCommit} />);
+    fireEvent.input(field(), { target: { value: '3' } });
+    nativeChange(field(), '3');
+    fireEvent.focusOut(field());
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    fireEvent.input(field(), { target: { value: '3' } });
+    nativeChange(field(), '3');
+    expect(onCommit).toHaveBeenCalledTimes(2);
+  });
 });

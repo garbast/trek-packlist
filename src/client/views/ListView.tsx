@@ -434,7 +434,7 @@ export function ListView({ ctx, listId, go }: Props) {
       key: entryKey(listId, entry.itemId),
       op: 'updateEntry',
       input: { listId, itemId: entry.itemId, quantity, wornQuantity },
-      label: `${entry.name} – ${view.name}`,
+      label: t('offline.label.entry', { name: entry.name, list: view.name, quantity, worn: wornQuantity }),
     });
   };
   const remove = (entry: EntryView) => run(() => call('removeEntry', { listId, itemId: entry.itemId }));

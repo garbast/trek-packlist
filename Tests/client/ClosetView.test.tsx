@@ -420,7 +420,7 @@ describe('ClosetView offline', () => {
     const bar = document.querySelector('.gc-closet-bar') as HTMLElement;
     expect(within(bar).getByRole('status').textContent).toBe('Offline – 1 changes waiting');
     expect(offline.pending('setArchived')[0]!.input).toEqual({ id: 'a', archived: true });
-    expect(offline.pending('setArchived')[0]!.label).toBe('Alpha');
+    expect(offline.pending('setArchived')[0]!.label).toBe('Alpha: archived');
     invoke.mockReset();
     invoke.mockImplementation(async (sub: string) => ({ data: sub === '/getCloset' ? loose([item('b', 'Beta')]) : null }));
     offline.markOnline();

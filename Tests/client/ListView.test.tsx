@@ -560,7 +560,7 @@ describe('ListView offline', () => {
     typeInto(screen.getByLabelText('Quantity: Tent'), '1');
     await waitFor(() => expect(offline.pending('updateEntry')).toHaveLength(1));
     expect(offline.pending('updateEntry')[0]!.input).toEqual({ listId: 'l1', itemId: 'i1', quantity: 1, wornQuantity: 1 });
-    expect(offline.pending('updateEntry')[0]!.label).toBe('Tent – Alps');
+    expect(offline.pending('updateEntry')[0]!.label).toBe('Tent – Alps: Qty 1, Worn 1');
   });
 
   it('sends the merged edit once when back online and reloads', async () => {

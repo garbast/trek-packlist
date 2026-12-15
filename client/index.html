@@ -735,6 +735,9 @@
         "offline.searchLoaded": "Offline: searching loaded items only",
         "offline.rejectedTitle": "Some changes could not be saved",
         "offline.rejectedOk": "OK",
+        "offline.label.entry": "{name} \u2013 {list}: Qty {quantity}, Worn {worn}",
+        "offline.label.archived": "{name}: archived",
+        "offline.label.unarchived": "{name}: unarchived",
         "lists.mine": "My lists",
         "lists.shared": "Shared with me",
         "lists.none": "No lists yet.",
@@ -910,6 +913,9 @@
         "offline.searchLoaded": "Offline: nur geladene Items durchsucht",
         "offline.rejectedTitle": "Einige \xC4nderungen konnten nicht gespeichert werden",
         "offline.rejectedOk": "OK",
+        "offline.label.entry": "{name} \u2013 {list}: Anz. {quantity}, getragen {worn}",
+        "offline.label.archived": "{name}: archiviert",
+        "offline.label.unarchived": "{name}: wiederhergestellt",
         "lists.mine": "Meine Listen",
         "lists.shared": "Mit mir geteilt",
         "lists.none": "Noch keine Listen.",
@@ -2015,7 +2021,10 @@
         value: draft,
         disabled,
         onInput: (e3) => setDraft(e3.currentTarget.value),
-        onBlur: (e3) => commit(e3.currentTarget)
+        onBlur: (e3) => {
+          commit(e3.currentTarget);
+          committed.current = null;
+        }
       }
     );
   }
@@ -3394,7 +3403,13 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const archive = (item) => {
       if (!isOwn) return run(() => call("setArchived", { id: item.id, archived: !item.archived }));
       setError("");
-      offline.enqueue({ key: `archived:${item.id}`, op: "setArchived", input: { id: item.id, archived: !item.archived }, label: item.name });
+      const toArchive = !item.archived;
+      offline.enqueue({
+        key: `archived:${item.id}`,
+        op: "setArchived",
+        input: { id: item.id, archived: toArchive },
+        label: t3(toArchive ? "offline.label.archived" : "offline.label.unarchived", { name: item.name })
+      });
     };
     const target = lists.find((l3) => l3.id === targetListId);
     const canRemoveFromTarget = target !== void 0;
@@ -3994,7 +4009,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         key: entryKey(listId, entry.itemId),
         op: "updateEntry",
         input: { listId, itemId: entry.itemId, quantity, wornQuantity },
-        label: `${entry.name} \u2013 ${view.name}`
+        label: t3("offline.label.entry", { name: entry.name, list: view.name, quantity, worn: wornQuantity })
       });
     };
     const remove = (entry) => run(() => call("removeEntry", { listId, itemId: entry.itemId }));

@@ -20,7 +20,7 @@ export function NumberField({ value, min, max, label, disabled, rev, onCommit }:
   const shown = value === undefined ? '' : String(value);
   const [draft, setDraft] = useState(shown);
   const input = useRef<HTMLInputElement>(null);
-  // The value handed to onCommit since `value` last changed: change and blur of one edit commit once.
+  // The value handed to onCommit in the current edit: its change and blur commit once.
   const committed = useRef<number | null>(null);
   useEffect(() => {
     committed.current = null;
@@ -66,7 +66,11 @@ export function NumberField({ value, min, max, label, disabled, rev, onCommit }:
       value={draft}
       disabled={disabled}
       onInput={(e) => setDraft(e.currentTarget.value)}
-      onBlur={(e) => commit(e.currentTarget)}
+      onBlur={(e) => {
+        commit(e.currentTarget);
+        // The edit ends here; the next one may commit the same value again (a refused one, say).
+        committed.current = null;
+      }}
     />
   );
 }

@@ -303,7 +303,13 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   const archive = (item: ItemDto) => {
     if (!isOwn) return run(() => call('setArchived', { id: item.id, archived: !item.archived }));
     setError('');
-    offline.enqueue({ key: `archived:${item.id}`, op: 'setArchived', input: { id: item.id, archived: !item.archived }, label: item.name });
+    const toArchive = !item.archived;
+    offline.enqueue({
+      key: `archived:${item.id}`,
+      op: 'setArchived',
+      input: { id: item.id, archived: toArchive },
+      label: t(toArchive ? 'offline.label.archived' : 'offline.label.unarchived', { name: item.name }),
+    });
   };
   // Ticking needs list edit access; adding also needs the item to come from the list owner's
   // closet or a closet the viewer can edit (mirrors canAddItemToList on the server).
