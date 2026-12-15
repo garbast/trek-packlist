@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
-import { ClosetView } from '../../src/client/views/ClosetView';
 import { ListsView } from '../../src/client/views/ListsView';
-import { RedeemView } from '../../src/client/views/RedeemView';
+import { RedeemCard } from '../../src/client/views/RedeemCard';
 import { SharesView } from '../../src/client/views/SharesView';
 
 const ctx = normalizeContext({ userId: '1', user: { name: 'Me' }, locale: 'en-US', formats: { currency: 'EUR' } });
@@ -37,29 +36,40 @@ const card = (name: string) => {
 };
 
 describe('cards', () => {
-  it('My lists: own and shared lists each in a card', async () => {
+  it('My lists: only the own lists, in a card with a table', async () => {
     render(<ListsView onOpen={() => {}} />);
-    await screen.findByText('Foreign', { exact: false });
-    expect(within(card('My lists')).getByRole('heading', { level: 3 }).textContent).toBe('My lists');
-    expect(within(card('Shared with me')).getByText('Foreign', { exact: false })).toBeTruthy();
+    await screen.findByText('Alps');
+    const mine = card('My lists');
+    expect(within(mine).getByRole('heading', { level: 3 }).textContent).toBe('My lists');
+    expect(within(mine).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Entries', 'Actions']);
+    expect(screen.queryByText('Foreign', { exact: false })).toBeNull();
+    expect(screen.getAllByRole('region')).toHaveLength(1);
   });
 
-  it('Shared closets: the closets in a card', async () => {
-    render(<ClosetView ctx={ctx} closetId="shared" onOpen={() => {}} />);
+  it('My lists: opens with the pencil and duplicates with the copy icon', async () => {
+    const onOpen = vi.fn();
+    render(<ListsView onOpen={onOpen} />);
+    await screen.findByText('Alps');
+    const row = screen.getByText('Alps').closest('tr')!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Open' }));
+    expect(onOpen).toHaveBeenCalledWith('l1');
+    fireEvent.click(within(row).getByRole('button', { name: 'Duplicate' }));
+    const invoke = (globalThis as unknown as { trek: { invoke: ReturnType<typeof vi.fn> } }).trek.invoke;
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('/duplicateList', { method: 'POST', body: { input: { id: 'l1' } } }));
+    expect(row.querySelectorAll('svg')).toHaveLength(2);
+  });
+
+  it('Shares: creating a code, redeeming and the closets shared with me each in a card', async () => {
+    render(<SharesView ctx={ctx} go={() => {}} />);
     await screen.findByText('Closet of Zed');
-    expect(within(card('Shared closets')).getByText('Closet of Zed')).toBeTruthy();
-  });
-
-  it('Shares: creating a code, outgoing and incoming shares each in a card', async () => {
-    render(<SharesView ctx={ctx} />);
-    await screen.findByText('Shared by me');
     expect(within(card('Create code')).getByRole('button', { name: 'Create code' })).toBeTruthy();
-    card('Shared by me');
-    card('Shared with me');
+    expect(within(card('Redeem code')).getByRole('heading', { level: 3 }).textContent).toBe('Redeem code');
+    expect(within(card('Closets shared with me')).getByText('Closet of Zed')).toBeTruthy();
+    expect(within(card('Lists shared with me')).getByText('Foreign')).toBeTruthy();
   });
 
   it('Redeem code: the form in a card', () => {
-    render(<RedeemView go={() => {}} />);
-    expect(within(card('Redeem a share code')).getByRole('button', { name: /redeem/i })).toBeTruthy();
+    render(<RedeemCard go={() => {}} />);
+    expect(within(card('Redeem code')).getByRole('button', { name: /redeem/i })).toBeTruthy();
   });
 });

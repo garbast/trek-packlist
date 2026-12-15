@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import type { Nav } from '../app';
 import { call } from '../api';
 import type { TrekContext } from '../context';
+import { IconButton, PencilIcon } from '../icons';
 import { t } from '../i18n';
 import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
 import { Card } from './Card';
+import { ListTable } from './ListTable';
+import { RedeemCard } from './RedeemCard';
 
 type ResourceType = 'list' | 'closet';
 
-interface Shares {
-  outgoing: { grantId: string; resourceType: ResourceType; resourceId: string; resourceName: string; granteeName: string }[];
-  incoming: { resourceType: ResourceType; resourceId: string; resourceName: string; ownerName: string }[];
+interface Grant {
+  grantId: string;
+  resourceType: ResourceType;
+  resourceId: string;
+  resourceName: string;
+  granteeName: string;
 }
 
 interface Resource {
@@ -24,15 +31,38 @@ interface Props {
   ctx: TrekContext;
   /** Resource id (a list) to preselect, from the list view's "share" button. */
   initialId?: string;
+  go(next: Nav): void;
 }
 
 const errorMessage = (err: unknown): string =>
   (err as { code?: string }).code === 'forbidden' ? t('shares.forbidden') : (err as Error).message;
 
-export function SharesView({ ctx, initialId }: Props) {
-  const [resources, setResources] = useState<Resource[]>([]);
+const listStyle = 'list-style:none;margin:0;padding:0';
+
+/** Copies the selected text of a field; false where the frame may not write the clipboard. */
+function execCopy(): boolean {
+  try {
+    return document.execCommand?.('copy') ?? false;
+  } catch {
+    return false;
+  }
+}
+
+function ownResources(lists: ListSummary[] | null, closets: ClosetSummary[] | null) {
+  const ownCloset: Resource[] = (closets ?? [])
+    .filter((c) => c.isOwn)
+    .map((c) => ({ key: `closet:${c.id}`, type: 'closet', id: c.id, label: t('shares.myCloset') }));
+  const ownLists: Resource[] = (lists ?? [])
+    .filter((l) => l.isOwn)
+    .map((l) => ({ key: `list:${l.id}`, type: 'list', id: l.id, label: l.name }));
+  return { ownCloset, ownLists };
+}
+
+export function SharesView({ ctx, initialId, go }: Props) {
+  const [lists, setLists] = useState<ListSummary[] | null>(null);
+  const [closets, setClosets] = useState<ClosetSummary[] | null>(null);
   const [selected, setSelected] = useState('');
-  const [shares, setShares] = useState<Shares | null>(null);
+  const [outgoing, setOutgoing] = useState<Grant[] | null>(null);
   const [createdFor, setCreatedFor] = useState<{ key: string; code: string; expiresAt: number } | null>(null);
   const created = createdFor?.key === selected ? createdFor : null;
   const inFlight = useRef(false);
@@ -45,30 +75,30 @@ export function SharesView({ ctx, initialId }: Props) {
   const loadShares = useCallback(async () => {
     const seq = ++latest.current;
     try {
-      const next = await call<Shares>('listShares', {});
-      if (seq === latest.current) setShares(next);
+      const next = await call<{ outgoing: Grant[] }>('listShares', {});
+      if (seq === latest.current) setOutgoing(next.outgoing);
     } catch (err) {
       if (seq === latest.current) setError(errorMessage(err));
     }
   }, []);
 
+  const loadLists = useCallback(async () => setLists(await call<ListSummary[]>('myLists', {})), []);
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const [lists, closets] = await Promise.all([
+        const [nextLists, nextClosets] = await Promise.all([
           call<ListSummary[]>('myLists', {}),
           call<ClosetSummary[]>('listClosets', {}),
         ]);
         if (cancelled) return;
-        const own: Resource[] = [
-          ...lists.filter((l) => l.isOwn).map((l) => ({ key: `list:${l.id}`, type: 'list' as const, id: l.id, label: l.name })),
-          ...closets
-            .filter((c) => c.isOwn)
-            .map((c) => ({ key: `closet:${c.id}`, type: 'closet' as const, id: c.id, label: t('shares.myCloset') })),
-        ];
-        setResources(own);
-        setSelected((current) => current || own.find((r) => r.key === `list:${initialId}`)?.key || own[0]?.key || '');
+        setLists(nextLists);
+        setClosets(nextClosets);
+        // The list from the list view's "share" button, else the first resource.
+        const { ownCloset, ownLists } = ownResources(nextLists, nextClosets);
+        const all = [...ownCloset, ...ownLists];
+        setSelected((current) => current || (all.find((r) => r.key === `list:${initialId}`) ?? all[0])?.key || '');
       } catch (err) {
         if (!cancelled) setError(errorMessage(err));
       }
@@ -79,6 +109,9 @@ export function SharesView({ ctx, initialId }: Props) {
       latest.current++;
     };
   }, [initialId, loadShares]);
+
+  const { ownCloset, ownLists } = ownResources(lists, closets);
+  const resources = [...ownCloset, ...ownLists];
 
   const create = async () => {
     const resource = resources.find((r) => r.key === selected);
@@ -101,15 +134,20 @@ export function SharesView({ ctx, initialId }: Props) {
     }
   };
 
+  // The frame has no clipboard-write permission, so the async Clipboard API is refused there;
+  // copying the selected field still works. With neither, the code stays selected for Ctrl+C.
   const copy = async () => {
     if (!created) return;
+    codeInput.current?.focus();
+    codeInput.current?.select();
+    if (execCopy()) {
+      setCopyState('copied');
+      return;
+    }
     try {
       await navigator.clipboard.writeText(created.code);
       setCopyState('copied');
     } catch {
-      // The sandboxed frame may block the clipboard: leave the code selected for a manual copy.
-      codeInput.current?.focus();
-      codeInput.current?.select();
       setCopyState('manual');
     }
   };
@@ -137,9 +175,38 @@ export function SharesView({ ctx, initialId }: Props) {
     }
   };
 
+  const duplicate = async (id: string) => {
+    setError('');
+    try {
+      await call('duplicateList', { id });
+      trek.notify('success', t('lists.duplicated'));
+      await loadLists();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  const revokeButton = (g: Grant) => (
+    <button
+      type="button"
+      class="trek-btn trek-btn--ghost"
+      aria-label={`${t('shares.revoke')}: ${g.granteeName}`}
+      disabled={busy}
+      onClick={() => void revoke(g.grantId, g.granteeName)}
+    >
+      {t('shares.revoke')}
+    </button>
+  );
+
   const expiry = created
     ? new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(created.expiresAt)
     : '';
+  const closetGrants = outgoing?.filter((g) => g.resourceType === 'closet') ?? [];
+  const listGrants = outgoing?.filter((g) => g.resourceType === 'list') ?? [];
+  const sharedClosets = closets?.filter((c) => !c.isOwn) ?? [];
+  const sharedLists = lists?.filter((l) => !l.isOwn) ?? [];
+  const loading = lists === null || closets === null || outgoing === null;
+
   return (
     <div class="trek-stack">
       <h1 class="trek-title">{t('view.shares')}</h1>
@@ -148,8 +215,11 @@ export function SharesView({ ctx, initialId }: Props) {
           {error}
         </p>
       )}
-      <Card title={t('shares.create')} showTitle={false}>
-        {resources.length === 0 ? (
+      {/* Raised above the cards below, so the open dropdown is not drawn under them. */}
+      <Card title={t('shares.create')} showTitle={false} class="gc-card--raised">
+        {loading ? (
+          <p class="trek-muted">{t('common.loading')}</p>
+        ) : resources.length === 0 ? (
           <p class="trek-muted">{t('shares.noResources')}</p>
         ) : (
           <form
@@ -159,6 +229,8 @@ export function SharesView({ ctx, initialId }: Props) {
               void create();
             }}
           >
+            {/* The design kit's dropdown drops <optgroup> labels, so the group names are
+                disabled options of their own. */}
             <select
               class="trek-input"
               aria-label={t('shares.pick')}
@@ -169,7 +241,22 @@ export function SharesView({ ctx, initialId }: Props) {
                 setCopyState('idle');
               }}
             >
-              {resources.map((r) => (
+              {ownCloset.length > 0 && (
+                <option value="group:closet" disabled>
+                  {t('shares.group.closet')}
+                </option>
+              )}
+              {ownCloset.map((r) => (
+                <option key={r.key} value={r.key}>
+                  {r.label}
+                </option>
+              ))}
+              {ownLists.length > 0 && (
+                <option value="group:lists" disabled>
+                  {t('shares.group.lists')}
+                </option>
+              )}
+              {ownLists.map((r) => (
                 <option key={r.key} value={r.key}>
                   {r.label}
                 </option>
@@ -202,56 +289,53 @@ export function SharesView({ ctx, initialId }: Props) {
           </div>
         )}
       </Card>
-      {shares ? (
-        <>
-          <Card title={t('shares.outgoing')}>
-            {shares.outgoing.length === 0 ? (
-              <p class="trek-muted">{t('shares.none')}</p>
-            ) : (
-              <ul class="trek-stack" style="list-style:none;margin:0;padding:0">
-                {shares.outgoing.map((g) => (
-                  <li key={g.grantId} class="trek-cluster">
-                    <span style="flex:1">
-                      {g.resourceType === 'closet' ? t('shares.myCloset') : g.resourceName}
-                      <span class="trek-muted"> → </span>
-                      <span>{g.granteeName}</span>
-                    </span>
-                    <button
-                      type="button"
-                      class="trek-btn trek-btn--ghost"
-                      aria-label={`${t('shares.revoke')}: ${g.granteeName}`}
-                      disabled={busy}
-                      onClick={() => void revoke(g.grantId, g.granteeName)}
-                    >
-                      {t('shares.revoke')}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-          <Card title={t('shares.incoming')}>
-            {shares.incoming.length === 0 ? (
-              <p class="trek-muted">{t('shares.none')}</p>
-            ) : (
-              <ul class="trek-stack" style="list-style:none;margin:0;padding:0">
-                {shares.incoming.map((s) => (
-                  <li key={`${s.resourceType}:${s.resourceId}`}>
-                    {s.resourceType === 'closet' ? (
-                      t('shares.closetOf', { name: s.ownerName })
-                    ) : (
-                      <>
-                        {s.resourceName} <span class="trek-muted">{t('shares.from', { name: s.ownerName })}</span>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </>
-      ) : (
-        <p class="trek-muted">{t('common.loading')}</p>
+      <RedeemCard go={go} />
+      {closetGrants.length > 0 && (
+        <Card title={t('shares.closetByMe')}>
+          <ul class="trek-stack" style={listStyle}>
+            {closetGrants.map((g) => (
+              <li key={g.grantId} class="trek-cluster">
+                <span style="flex:1">{g.granteeName}</span>
+                {revokeButton(g)}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {sharedClosets.length > 0 && (
+        <Card title={t('shares.closetsWithMe')}>
+          <ul class="trek-stack" style={listStyle}>
+            {sharedClosets.map((c) => (
+              <li key={c.id} class="trek-cluster">
+                <span style="flex:1">{t('closet.owner', { name: c.ownerName })}</span>
+                <IconButton label={t('common.open')} onClick={() => go({ view: 'closet', id: c.id })}>
+                  <PencilIcon />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {listGrants.length > 0 && (
+        <Card title={t('shares.listsByMe')}>
+          <ul class="trek-stack" style={listStyle}>
+            {listGrants.map((g) => (
+              <li key={g.grantId} class="trek-cluster">
+                <span style="flex:1">
+                  {g.resourceName}
+                  <span class="trek-muted"> → </span>
+                  <span>{g.granteeName}</span>
+                </span>
+                {revokeButton(g)}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {sharedLists.length > 0 && (
+        <Card title={t('shares.listsWithMe')}>
+          <ListTable lists={sharedLists} onOpen={(id) => go({ view: 'list', id })} onDuplicate={(id) => void duplicate(id)} />
+        </Card>
       )}
     </div>
   );

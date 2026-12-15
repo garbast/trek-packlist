@@ -8,7 +8,8 @@ interface Props {
   go(next: Nav): void;
 }
 
-export function RedeemView({ go }: Props) {
+/** Redeems a share code and opens what it shares. */
+export function RedeemCard({ go }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -33,35 +34,32 @@ export function RedeemView({ go }: Props) {
   };
 
   return (
-    <div class="trek-stack">
-      <h1 class="trek-title">{t('redeem.title')}</h1>
+    <Card title={t('redeem.title')}>
       {error && (
         <p class="trek-error" role="alert">
           {error}
         </p>
       )}
-      <Card title={t('redeem.title')} showTitle={false}>
-        <form
-          class="trek-cluster"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
-          }}
-        >
-          <input
-            class="trek-input"
-            style="font-family:monospace"
-            aria-label={t('redeem.code')}
-            autocomplete="off"
-            maxLength={100}
-            value={code}
-            onInput={(e) => setCode(e.currentTarget.value)}
-          />
-          <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !code.trim()}>
-            {t('redeem.submit')}
-          </button>
-        </form>
-      </Card>
-    </div>
+      <form
+        class="trek-cluster"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <input
+          class="trek-input"
+          style="font-family:monospace"
+          aria-label={t('redeem.code')}
+          autocomplete="off"
+          maxLength={100}
+          value={code}
+          onInput={(e) => setCode(e.currentTarget.value)}
+        />
+        <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !code.trim()}>
+          {t('redeem.submit')}
+        </button>
+      </form>
+    </Card>
   );
 }

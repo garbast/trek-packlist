@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
 import { setLanguage } from '../../src/client/i18n';
-import { RedeemView } from '../../src/client/views/RedeemView';
+import { RedeemCard } from '../../src/client/views/RedeemCard';
 import { SharesView } from '../../src/client/views/SharesView';
+import type { Nav } from '../../src/client/app';
 
 const ctx = normalizeContext({ userId: '1', user: { name: 'Me' }, locale: 'en-US' });
 const EXPIRES = Date.UTC(2026, 11, 19, 12, 0, 0);
@@ -13,6 +14,7 @@ let invoke: ReturnType<typeof vi.fn>;
 let confirm: ReturnType<typeof vi.fn>;
 let notify: ReturnType<typeof vi.fn>;
 let shares: unknown;
+let go: ReturnType<typeof vi.fn<(next: Nav) => void>>;
 
 beforeEach(() => {
   shares = {
@@ -32,13 +34,21 @@ beforeEach(() => {
         ],
       };
     }
-    if (sub === '/listClosets') return { data: [{ id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true }] };
+    if (sub === '/listClosets') {
+      return {
+        data: [
+          { id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true },
+          { id: 'c9', ownerId: 3, ownerName: 'Cleo', isOwn: false, canEdit: false },
+        ],
+      };
+    }
     if (sub === '/listShares') return { data: shares };
     if (sub === '/createShareCode') return { data: { code: 'ABCDE-FGHJK-MNPQR-STVWX', expiresAt: EXPIRES } };
     return { data: null };
   });
   confirm = vi.fn(async () => true);
   notify = vi.fn();
+  go = vi.fn<(next: Nav) => void>();
   (globalThis as { trek?: unknown }).trek = { invoke, confirm, notify };
 });
 
@@ -55,7 +65,7 @@ const input = (op: string) => {
 
 describe('SharesView', () => {
   it('shows the code grouped and the expiry date', async () => {
-    render(<SharesView ctx={ctx} initialId="l1" />);
+    render(<SharesView ctx={ctx} initialId="l1" go={go} />);
     await screen.findByText('Anna');
     expect((screen.getByLabelText('Resource to share') as HTMLSelectElement).value).toBe('list:l1');
     fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
@@ -66,31 +76,133 @@ describe('SharesView', () => {
     expect(screen.getByText((text) => text.includes(expected))).toBeTruthy();
   });
 
-  it('offers only own lists and the own closet, and labels closets from the type', async () => {
-    render(<SharesView ctx={ctx} />);
+  it('offers the own closet and the own lists under group headings, the closet first', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
     await screen.findByText('Anna');
-    const options = Array.from(screen.getByLabelText('Resource to share').querySelectorAll('option')).map((o) => o.value);
-    expect(options).toEqual(['list:l1', 'list:l2', 'closet:c1']);
-    expect(screen.getByText('Ben').closest('li')?.textContent).toContain('My closet');
-    expect(screen.getByText('Closet of Cleo')).toBeTruthy();
-    expect(screen.queryByText('closet')).toBeNull();
+    const select = screen.getByLabelText('Resource to share') as HTMLSelectElement;
+    const options = Array.from(select.querySelectorAll('option')).map((o) => [o.value, o.textContent, o.disabled]);
+    expect(options).toEqual([
+      ['group:closet', 'Closet', true],
+      ['closet:c1', 'My closet', false],
+      ['group:lists', 'Lists', true],
+      ['list:l1', 'Alps', false],
+      ['list:l2', 'Coast', false],
+    ]);
+    expect(select.value).toBe('closet:c1');
+  });
+
+  it('keeps the closet selectable when no list exists', async () => {
+    const base = invoke.getMockImplementation() as (sub: string) => Promise<unknown>;
+    invoke.mockImplementation((sub: string) => (sub === '/myLists' ? Promise.resolve({ data: [] }) : base(sub)));
+    render(<SharesView ctx={ctx} go={go} />);
+    await screen.findByText('Anna');
+    const select = screen.getByLabelText('Resource to share') as HTMLSelectElement;
+    expect(Array.from(select.querySelectorAll('option')).map((o) => o.value)).toEqual(['group:closet', 'closet:c1']);
+    expect(select.value).toBe('closet:c1');
+  });
+
+  it('raises the create card above the cards after it', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
+    await screen.findByText('Anna');
+    expect(screen.getByRole('region', { name: 'Create code' }).classList.contains('gc-card--raised')).toBe(true);
+  });
+
+  it('lists the cards in the order create, redeem, closet by me, closets with me, lists by me, lists with me', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
+    await screen.findByText('Anna');
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Create code',
+      'Redeem code',
+      'Closet shared by me',
+      'Closets shared with me',
+      'Lists shared by me',
+      'Lists shared with me',
+    ]);
+    expect(within(screen.getByRole('region', { name: 'Closet shared by me' })).getByText('Ben')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Closets shared with me' })).getByText('Closet of Cleo')).toBeTruthy();
+    const listsByMe = within(screen.getByRole('region', { name: 'Lists shared by me' }));
+    expect(listsByMe.getByText('Alps')).toBeTruthy();
+    expect(listsByMe.getByText('Anna')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Lists shared with me' })).getByText('Foreign')).toBeTruthy();
+  });
+
+  it('leaves out the cards with nothing to show', async () => {
+    shares = { outgoing: [], incoming: [] };
+    const base = invoke.getMockImplementation() as (sub: string) => Promise<unknown>;
+    invoke.mockImplementation((sub: string) => {
+      if (sub === '/myLists') return Promise.resolve({ data: [{ id: 'l1', name: 'Alps', ownerId: 1, ownerName: 'Me', isOwn: true, entryCount: 3 }] });
+      if (sub === '/listClosets') return Promise.resolve({ data: [{ id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true }] });
+      return base(sub);
+    });
+    render(<SharesView ctx={ctx} go={go} />);
+    await screen.findByLabelText('Resource to share');
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Create code', 'Redeem code']);
+  });
+
+  it('opens a closet shared with me', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
+    const card = await screen.findByRole('region', { name: 'Closets shared with me' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Open' }));
+    expect(go).toHaveBeenCalledWith({ view: 'closet', id: 'c9' });
+  });
+
+  it('opens and duplicates a list shared with me', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
+    const card = await screen.findByRole('region', { name: 'Lists shared with me' });
+    expect(within(card).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Entries', 'Actions']);
+    fireEvent.click(within(card).getByRole('button', { name: 'Open' }));
+    expect(go).toHaveBeenCalledWith({ view: 'list', id: 'l3' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Duplicate' }));
+    await waitFor(() => expect(input('duplicateList')).toEqual({ id: 'l3' }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('success', 'Copied to My lists.'));
+    expect(invoke.mock.calls.filter((c) => c[0] === '/myLists')).toHaveLength(2);
+  });
+
+  it('copies the code by copying the selected field', async () => {
+    const execCommand = vi.fn(() => true);
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+    render(<SharesView ctx={ctx} initialId="l1" go={go} />);
+    await screen.findByText('Anna');
+    fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
+    const code = (await screen.findByLabelText('Share code')) as HTMLInputElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await screen.findByText('Copied.');
+    expect(execCommand).toHaveBeenCalledWith('copy');
+    expect(document.activeElement).toBe(code);
+    delete (document as { execCommand?: unknown }).execCommand;
+  });
+
+  it('copies through the Clipboard API when copying the field fails', async () => {
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: vi.fn(() => false) });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    render(<SharesView ctx={ctx} initialId="l1" go={go} />);
+    await screen.findByText('Anna');
+    fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
+    await screen.findByLabelText('Share code');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await screen.findByText('Copied.');
+    expect(writeText).toHaveBeenCalledWith('ABCDE-FGHJK-MNPQR-STVWX');
+    delete (document as { execCommand?: unknown }).execCommand;
   });
 
   it('falls back to selecting the code when the clipboard is unavailable', async () => {
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: vi.fn(() => false) });
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn().mockRejectedValue(new Error('blocked')) },
     });
-    render(<SharesView ctx={ctx} initialId="l1" />);
+    render(<SharesView ctx={ctx} initialId="l1" go={go} />);
     await screen.findByText('Anna');
     fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
     await screen.findByLabelText('Share code');
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     await screen.findByText(/Ctrl\+C/);
+    delete (document as { execCommand?: unknown }).execCommand;
   });
 
   it('revoke asks for confirmation first', async () => {
-    render(<SharesView ctx={ctx} />);
+    render(<SharesView ctx={ctx} go={go} />);
     await screen.findByText('Anna');
     confirm.mockResolvedValueOnce(false);
     fireEvent.click(screen.getByRole('button', { name: /Revoke.*Anna/ }));
@@ -111,7 +223,7 @@ describe('SharesView', () => {
     invoke.mockImplementation((sub: string) =>
       sub === '/createShareCode' ? new Promise((r) => (resolve = r)) : base(sub),
     );
-    render(<SharesView ctx={ctx} initialId="l1" />);
+    render(<SharesView ctx={ctx} initialId="l1" go={go} />);
     await screen.findByText('Anna');
     fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
     await waitFor(() => expect(invoke.mock.calls.some((c) => c[0] === '/createShareCode')).toBe(true));
@@ -123,7 +235,7 @@ describe('SharesView', () => {
   });
 
   it('a double click on create sends one request', async () => {
-    render(<SharesView ctx={ctx} initialId="l1" />);
+    render(<SharesView ctx={ctx} initialId="l1" go={go} />);
     await screen.findByText('Anna');
     const button = screen.getByRole('button', { name: 'Create code' });
     fireEvent.click(button);
@@ -133,7 +245,7 @@ describe('SharesView', () => {
   });
 
   it('a double click on revoke asks once and revokes once', async () => {
-    render(<SharesView ctx={ctx} />);
+    render(<SharesView ctx={ctx} go={go} />);
     await screen.findByText('Anna');
     const button = screen.getByRole('button', { name: /Revoke.*Anna/ });
     fireEvent.click(button);
@@ -144,15 +256,14 @@ describe('SharesView', () => {
   });
 });
 
-describe('RedeemView', () => {
+describe('RedeemCard', () => {
   it('redeem shows the translated invalid message', async () => {
     invoke.mockImplementation(async (sub: string) => {
       if (sub === '/redeemCode') throw { code: 400 };
       return { data: null };
     });
-    const go = vi.fn();
-    render(<RedeemView go={go} />);
-    fireEvent.input(screen.getByLabelText('Share code'), { target: { value: 'abc' } });
+    render(<RedeemCard go={go} />);
+    fireEvent.input(screen.getByLabelText('Code to redeem'), { target: { value: 'abc' } });
     fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
     await screen.findByText('This code is invalid or has expired.');
     expect(go).not.toHaveBeenCalled();
@@ -162,9 +273,8 @@ describe('RedeemView', () => {
     invoke.mockImplementation(async (sub: string) =>
       sub === '/redeemCode' ? { data: { resourceType: 'closet', resourceId: 'c9', name: 'closet' } } : { data: null },
     );
-    const go = vi.fn();
-    render(<RedeemView go={go} />);
-    fireEvent.input(screen.getByLabelText('Share code'), { target: { value: ' abcde fghjk ' } });
+    render(<RedeemCard go={go} />);
+    fireEvent.input(screen.getByLabelText('Code to redeem'), { target: { value: ' abcde fghjk ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
     await waitFor(() => expect(go).toHaveBeenCalledWith({ view: 'closet', id: 'c9' }));
     expect(input('redeemCode')).toEqual({ code: 'abcde fghjk' });
@@ -175,9 +285,8 @@ describe('RedeemView', () => {
     invoke.mockImplementation(async (sub: string) =>
       sub === '/redeemCode' ? { data: { resourceType: 'list', resourceId: 'l1', name: 'Alps' } } : { data: null },
     );
-    const go = vi.fn();
-    render(<RedeemView go={go} />);
-    fireEvent.input(screen.getByLabelText('Share code'), { target: { value: 'abcde' } });
+    render(<RedeemCard go={go} />);
+    fireEvent.input(screen.getByLabelText('Code to redeem'), { target: { value: 'abcde' } });
     const button = screen.getByRole('button', { name: 'Redeem' });
     fireEvent.click(button);
     fireEvent.click(button);

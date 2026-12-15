@@ -42,7 +42,7 @@ test('captures the store screenshots', async ({ browser }) => {
 async function capture(page: Page, tripId: number) {
   await open(page, '/plugins/trek-packlist');
   const app = pluginFrame(page);
-  const existing = app.getByRole('listitem').filter({ hasText: LIST });
+  const existing = app.getByRole('row').filter({ hasText: LIST });
   if ((await existing.count()) === 0) {
     await app.getByPlaceholder('New list name').fill(LIST);
     await app.getByRole('button', { name: 'Create list' }).click();
@@ -53,7 +53,7 @@ async function capture(page: Page, tripId: number) {
   for (const name of ITEMS) await addItem(app, name);
 
   await app.getByRole('button', { name: 'My lists' }).click();
-  await app.getByRole('listitem').filter({ hasText: LIST }).first().getByRole('button', { name: 'Open' }).click();
+  await app.getByRole('row').filter({ hasText: LIST }).first().getByRole('button', { name: 'Open' }).click();
   const wornRow = app.getByRole('row').filter({ hasText: WORN });
   const worn = wornRow.getByRole('spinbutton', { name: /^Worn:/ });
   await expect(worn).toBeVisible();

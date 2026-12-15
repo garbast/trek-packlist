@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '../../src/client/app';
+import { App, parseNav } from '../../src/client/app';
 import { setLanguage } from '../../src/client/i18n';
 
 let hostContext: Record<string, unknown>;
@@ -54,13 +54,13 @@ function frameOf(width: number) {
 const navigation = () => screen.getByRole('navigation', { name: 'Gear Closet' });
 
 describe('App layout', () => {
-  it('shows the side menu with the closet section label in a wide frame', async () => {
+  it('shows the side menu with My lists, My closet and Shares in a wide frame', async () => {
     frameOf(1200);
     const { container } = render(<App />);
     await waitFor(() => expect(invoke).toHaveBeenCalled());
     expect(container.querySelector('.gc-shell--compact')).toBeNull();
     expect(navigation().classList.contains('gc-nav-chips')).toBe(false);
-    expect(screen.getByText('Closet')).toBeTruthy();
+    expect(Array.from(navigation().children).map((c) => c.textContent)).toEqual(['My lists', 'My closet', 'Shares']);
   });
 
   it('goes compact with a row of chips in a narrow frame and back when it widens', async () => {
@@ -69,13 +69,12 @@ describe('App layout', () => {
     await waitFor(() => expect(invoke).toHaveBeenCalled());
     expect(container.querySelector('.gc-shell--compact')).toBeTruthy();
     expect(navigation().classList.contains('gc-nav-chips')).toBe(true);
-    // The section label has no place in a single row; the chips name their target.
-    expect(screen.queryByText('Closet')).toBeNull();
+    expect(Array.from(navigation().children).map((c) => c.textContent)).toEqual(['My lists', 'My closet', 'Shares']);
     expect(screen.getByRole('button', { name: 'My lists' }).getAttribute('aria-current')).toBe('page');
 
     frame.resize(1200);
     expect(container.querySelector('.gc-shell--compact')).toBeNull();
-    expect(screen.getByText('Closet')).toBeTruthy();
+    expect(navigation().classList.contains('gc-nav-chips')).toBe(false);
   });
 
   it('goes compact when the host reports a phone, whatever the width', async () => {
@@ -92,6 +91,14 @@ describe('App layout', () => {
     await waitFor(() => expect(invoke).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Shares' }));
     expect(screen.getByRole('button', { name: 'Shares' }).getAttribute('aria-current')).toBe('page');
+  });
+});
+
+describe('parseNav', () => {
+  it('sends a stored nav to Redeem code or Shared closets to Shares', () => {
+    expect(parseNav({ view: 'redeem' })).toEqual({ view: 'shares' });
+    expect(parseNav({ view: 'closet', id: 'shared' })).toEqual({ view: 'shares' });
+    expect(parseNav({ view: 'closet', id: 'c1' })).toEqual({ view: 'closet', id: 'c1' });
   });
 });
 

@@ -10,7 +10,6 @@ import { CategoryManager } from './closet/CategoryManager';
 import { ItemTable } from './closet/ItemTable';
 import { ImportDialog } from './ImportDialog';
 import { ItemForm } from './ItemForm';
-import { Card } from './Card';
 import { Modal } from './Modal';
 import { OfflineStatus, useOnlineOnly } from './OfflineStatus';
 
@@ -27,11 +26,10 @@ const groupKey = (categoryId: string | null) => categoryId ?? '';
 
 interface Props {
   ctx: TrekContext;
-  /** `undefined` is the viewer's own closet, `'shared'` the closets shared with the viewer. */
+  /** `undefined` is the viewer's own closet. */
   closetId?: string;
   /** List preselected as target ("+ from closet" in the list view). */
   targetListId?: string;
-  onOpen(closetId: string): void;
 }
 
 const errorMessage = (err: unknown): string =>
@@ -73,25 +71,7 @@ export function filterLoaded(data: ClosetData, search: string): ClosetData {
   return { ...data, groups };
 }
 
-function SharedClosets({ closets, onOpen }: { closets: ClosetSummary[]; onOpen(id: string): void }) {
-  const shared = closets.filter((c) => !c.isOwn);
-  if (shared.length === 0) return <p class="trek-muted">{t('closet.noShared')}</p>;
-  return (
-    <ul class="trek-stack" style="list-style:none;margin:0;padding:0">
-      {shared.map((c) => (
-        <li key={c.id} class="trek-cluster">
-          <span style="flex:1">{t('closet.owner', { name: c.ownerName })}</span>
-          <button type="button" class="trek-btn trek-btn--secondary" onClick={() => onOpen(c.id)}>
-            {t('common.open')}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, onOpen }: Props) {
-  const [closets, setClosets] = useState<ClosetSummary[] | null>(null);
+export function ClosetView({ ctx, closetId, targetListId: initialTargetListId }: Props) {
   const [summary, setSummary] = useState<ClosetSummary | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [lists, setLists] = useState<ListSummary[]>([]);
@@ -106,7 +86,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const shared = closetId === 'shared';
   const [collapsed, setCollapsed] = useCollapsed(summary ? `collapsed:closet:${summary.id}` : null);
 
   const isOff = useOffline().connection === 'offline';
@@ -124,9 +103,7 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
   };
 
   useEffect(() => {
-    if (shared) {
-      call<ClosetSummary[]>('listClosets', {}).then(setClosets, fail);
-    } else if (closetId) {
+    if (closetId) {
       // Works for any closet the viewer can view, including the list owner's closet seen through a list grant.
       call<ClosetSummary>('getClosetSummary', { closetId }).then(setSummary, fail);
     } else {
@@ -267,18 +244,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
     });
     if (ok) await run(() => call('deleteItem', { id: item.id }));
   };
-
-  if (shared) {
-    return (
-      <div class="trek-stack">
-        <h1 class="trek-title">{t('view.sharedClosets')}</h1>
-        {error && <p class="trek-error" role="alert">{error}</p>}
-        <Card title={t('view.sharedClosets')} showTitle={false}>
-          {closets ? <SharedClosets closets={closets} onOpen={onOpen} /> : <p class="trek-muted">{t('common.loading')}</p>}
-        </Card>
-      </div>
-    );
-  }
 
   if (unavailable) return <p class="trek-muted">{t('closet.unavailable')}</p>;
 

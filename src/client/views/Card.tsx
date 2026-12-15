@@ -8,14 +8,16 @@ import { useId } from 'preact/hooks';
 export function Card({
   title,
   showTitle = true,
+  class: extra,
   children,
 }: {
   title: string;
   showTitle?: boolean;
+  class?: string;
   children: ComponentChildren;
 }) {
   return (
-    <section class="trek-glass trek-stack gc-card" style="padding:12px" aria-label={title}>
+    <section class={extra ? `trek-glass trek-stack gc-card ${extra}` : 'trek-glass trek-stack gc-card'} style="padding:12px" aria-label={title}>
       {showTitle && <h3 class="trek-subtitle gc-group-title">{title}</h3>}
       {children}
     </section>

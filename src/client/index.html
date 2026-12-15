@@ -32,6 +32,16 @@
     .gc-table col.col-price { width: 7.5em; }
     .gc-table col.col-actions { width: 8em; }
     .gc-table col.col-qty { width: 6em; }
+    .gc-table col.col-entries { width: 6em; }
+    .gc-table col.col-list-actions { width: 6em; }
+    /* A card holding a dropdown stays above the cards after it (each glass card is its own
+       stacking context), so the open dropdown is not drawn under them. */
+    .gc-card--raised { position: relative; z-index: 2; }
+    /* Group names in the design kit's dropdown are disabled options: shown as headings. */
+    .trek-select-option[aria-disabled="true"] {
+      opacity: 1; cursor: default; color: var(--text-faint); font-size: 0.8em; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
     /* Same inline padding as the table cells, so the heading lines up with the columns. */
     .gc-group-title { margin-block: 0 0.5rem; padding-inline: 8px; }
     /* The rest of a card's content takes the same inset, so everything in a card starts
@@ -136,10 +146,8 @@
     .gc-sum-line dd { margin: 0; }
     .gc-row .num, .gc-row-sum .num, .gc-sums .num, .gc-pack-weight .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .gc-table--list { min-width: 48em; }
-    /* Side menu: entries start at the left edge; the section label lines up with
-       the entry text (button padding 16px + 1px border). */
+    /* Side menu: entries start at the left edge. */
     .gc-nav-item { justify-content: flex-start; text-align: start; }
-    .gc-nav-label { padding-inline: 17px; }
     /* Offline: the connection line in the docked bars, and controls that need the server. */
     .gc-offline-status { flex: 0 1 auto; min-width: 0; font-size: 0.87em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gc-offline-disabled { opacity: 0.5; cursor: not-allowed; }

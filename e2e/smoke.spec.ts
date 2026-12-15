@@ -94,7 +94,7 @@ test('builds a list and sees totals', async () => {
     await expect(boxes.nth(i)).toBeChecked();
   }
   await app.getByRole('button', { name: 'My lists' }).click();
-  await app.getByRole('listitem').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
+  await app.getByRole('row').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
   // The docked bar repeats the pack weight; the totals are what this checks.
   await expect(app.getByTestId('list-totals').getByText(/Pack weight/i)).toBeVisible();
   await expect(app.getByText(/^Total/i).first()).toBeVisible();
@@ -147,7 +147,7 @@ test('edits wait offline and are sent when back online', async () => {
   await open(page, '/plugins/trek-packlist');
   let app = pluginFrame(page);
   await app.getByRole('button', { name: 'My lists' }).click();
-  await app.getByRole('listitem').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
+  await app.getByRole('row').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
   const worn = app.getByRole('spinbutton', { name: /^Worn:/ }).first();
   await expect(worn).toBeVisible();
   const next = (await worn.inputValue()) === '0' ? '1' : '0';
@@ -161,7 +161,7 @@ test('edits wait offline and are sent when back online', async () => {
   await open(page, '/plugins/trek-packlist');
   app = pluginFrame(page);
   await app.getByRole('button', { name: 'My lists' }).click();
-  await app.getByRole('listitem').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
+  await app.getByRole('row').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
   // Sorted by name, then id: the first worn field is the same entry again.
   await expect(app.getByRole('spinbutton', { name: /^Worn:/ }).first()).toHaveValue(next);
 
@@ -218,8 +218,8 @@ test('shares the list with anna by code', async () => {
   page = await as('anna');
   await open(page, '/plugins/trek-packlist');
   app = pluginFrame(page);
-  await app.getByRole('button', { name: 'Redeem code' }).click();
-  await app.getByLabel('Share code', { exact: true }).fill(shareCode.toLowerCase().replace(/-/g, ' '));
+  await app.getByRole('button', { name: 'Shares' }).click();
+  await app.getByLabel('Code to redeem', { exact: true }).fill(shareCode.toLowerCase().replace(/-/g, ' '));
   await app.getByRole('button', { name: 'Redeem', exact: true }).click();
   await expect(app.getByText(LIST).first()).toBeVisible();
 });

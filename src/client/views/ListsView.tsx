@@ -3,6 +3,7 @@ import { call } from '../api';
 import { t } from '../i18n';
 import type { ListSummary } from '../../server/lists/listService';
 import { Card } from './Card';
+import { ListTable } from './ListTable';
 
 interface Props {
   onOpen(listId: string): void;
@@ -10,44 +11,6 @@ interface Props {
 
 const errorMessage = (err: unknown): string =>
   (err as { code?: string }).code === 'forbidden' ? t('error.forbidden') : (err as Error).message;
-
-function Section({
-  title,
-  lists,
-  onOpen,
-  onDuplicate,
-}: {
-  title: string;
-  lists: ListSummary[];
-  onOpen(id: string): void;
-  onDuplicate(id: string): void;
-}) {
-  return (
-    <Card title={title}>
-      {lists.length === 0 ? (
-        <p class="trek-muted">{t('lists.none')}</p>
-      ) : (
-        <ul class="trek-stack" style="list-style:none;margin:0;padding:0">
-          {lists.map((l) => (
-            <li key={l.id} class="trek-cluster">
-              <span style="flex:1">
-                {l.name}
-                {!l.isOwn && <span class="trek-muted"> {t('lists.ownedBy', { name: l.ownerName })}</span>}
-              </span>
-              <span class="trek-muted">{t('lists.entryCount', { count: l.entryCount })}</span>
-              <button type="button" class="trek-btn trek-btn--secondary" onClick={() => onOpen(l.id)}>
-                {t('common.open')}
-              </button>
-              <button type="button" class="trek-btn trek-btn--ghost" onClick={() => onDuplicate(l.id)}>
-                {t('lists.duplicate')}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
 
 export function ListsView({ onOpen }: Props) {
   const [lists, setLists] = useState<ListSummary[] | null>(null);
@@ -89,6 +52,8 @@ export function ListsView({ onOpen }: Props) {
     }
   };
 
+  // Lists shared with me live on the Shares page.
+  const own = lists?.filter((l) => l.isOwn) ?? [];
   return (
     <div class="trek-stack">
       <h1 class="trek-title">{t('view.lists')}</h1>
@@ -117,10 +82,13 @@ export function ListsView({ onOpen }: Props) {
         </button>
       </form>
       {lists ? (
-        <>
-          <Section title={t('lists.mine')} lists={lists.filter((l) => l.isOwn)} onOpen={onOpen} onDuplicate={duplicate} />
-          <Section title={t('lists.shared')} lists={lists.filter((l) => !l.isOwn)} onOpen={onOpen} onDuplicate={duplicate} />
-        </>
+        <Card title={t('lists.mine')}>
+          {own.length === 0 ? (
+            <p class="trek-muted">{t('lists.none')}</p>
+          ) : (
+            <ListTable lists={own} onOpen={onOpen} onDuplicate={duplicate} />
+          )}
+        </Card>
       ) : (
         <p class="trek-muted">{t('common.loading')}</p>
       )}

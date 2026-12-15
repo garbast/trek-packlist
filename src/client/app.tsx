@@ -8,10 +8,9 @@ import { ClosetView } from './views/ClosetView';
 import { ListsView } from './views/ListsView';
 import { ListView } from './views/ListView';
 import { RejectedModal } from './views/OfflineStatus';
-import { RedeemView } from './views/RedeemView';
 import { SharesView } from './views/SharesView';
 
-export type NavView = 'lists' | 'list' | 'closet' | 'shares' | 'redeem';
+export type NavView = 'lists' | 'list' | 'closet' | 'shares';
 export interface Nav {
   view: NavView;
   id?: string;
@@ -19,13 +18,13 @@ export interface Nav {
   target?: string;
 }
 
-const VIEWS: readonly NavView[] = ['lists', 'list', 'closet', 'shares', 'redeem'];
+const VIEWS: readonly NavView[] = ['lists', 'list', 'closet', 'shares'];
 const DEFAULT_NAV: Nav = { view: 'lists' };
-/** Reserved closet id (real ids are UUIDs): the closets other users shared with me. */
-export const SHARED_CLOSETS = 'shared';
 
 export function parseNav(value: unknown): Nav {
   const v = value as { view?: unknown; id?: unknown } | null;
+  // Redeeming and the shared closets moved into Shares (0.3.1); a stored nav may still name them.
+  if (v?.view === 'redeem' || (v?.view === 'closet' && v.id === 'shared')) return { view: 'shares' };
   if (!v || !VIEWS.includes(v.view as NavView)) return DEFAULT_NAV;
   const nav: Nav = { view: v.view as NavView };
   if (typeof v.id === 'string') nav.id = v.id;
@@ -35,7 +34,6 @@ export function parseNav(value: unknown): Nav {
 }
 
 function viewTitle(nav: Nav): string {
-  if (nav.view === 'closet' && nav.id === SHARED_CLOSETS) return t('view.sharedClosets');
   return t(`view.${nav.view}` as MessageKey);
 }
 
@@ -44,14 +42,10 @@ interface Entry {
   nav: Nav;
 }
 
-const LISTS: Entry = { label: 'nav.lists', nav: { view: 'lists' } };
-const CLOSET: Entry[] = [
+const ENTRIES: Entry[] = [
+  { label: 'nav.lists', nav: { view: 'lists' } },
   { label: 'nav.myCloset', nav: { view: 'closet' } },
-  { label: 'nav.sharedClosets', nav: { view: 'closet', id: SHARED_CLOSETS } },
-];
-const OTHER: Entry[] = [
   { label: 'nav.shares', nav: { view: 'shares' } },
-  { label: 'nav.redeem', nav: { view: 'redeem' } },
 ];
 
 const same = (a: Nav, b: Nav) => a.view === b.view && a.id === b.id && a.target === b.target;
@@ -75,16 +69,13 @@ function Sidebar({ nav, go, compact }: { nav: Nav; go: (next: Nav) => void; comp
   if (compact) {
     return (
       <nav class="gc-nav-chips" aria-label={t('app.title')}>
-        {[LISTS, ...CLOSET, ...OTHER].map(link)}
+        {ENTRIES.map(link)}
       </nav>
     );
   }
   return (
     <nav class="trek-glass trek-stack" style="padding:12px;min-width:180px" aria-label={t('app.title')}>
-      {link(LISTS)}
-      <span class="trek-muted gc-nav-label">{t('nav.closet')}</span>
-      {CLOSET.map(link)}
-      {OTHER.map(link)}
+      {ENTRIES.map(link)}
     </nav>
   );
 }
@@ -97,14 +88,12 @@ function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav)
         ctx={ctx}
         closetId={nav.id}
         targetListId={nav.target}
-        onOpen={(id) => go({ view: 'closet', id })}
       />
     );
   }
   if (nav.view === 'lists') return <ListsView onOpen={(id) => go({ view: 'list', id })} />;
   if (nav.view === 'list' && nav.id) return <ListView key={nav.id} ctx={ctx} listId={nav.id} go={go} />;
-  if (nav.view === 'shares') return <SharesView key={nav.id ?? ''} ctx={ctx} initialId={nav.id} />;
-  if (nav.view === 'redeem') return <RedeemView go={go} />;
+  if (nav.view === 'shares') return <SharesView key={nav.id ?? ''} ctx={ctx} initialId={nav.id} go={go} />;
   return <h1 class="trek-title">{viewTitle(nav)}</h1>;
 }
 

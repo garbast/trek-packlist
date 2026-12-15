@@ -74,12 +74,12 @@ const goOffline = () => {
 
 describe('ClosetView', () => {
   it('shows original-currency prices', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     expect(await screen.findAllByText(/CHF/)).toHaveLength(2);
   });
 
   it('ticks and unticks items against the target list', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
     const alpha = screen.getByLabelText('In target list: Alpha') as HTMLInputElement;
@@ -98,7 +98,7 @@ describe('ClosetView', () => {
   });
 
   it('shows a quantity field next to the tick only while a target list is chosen', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     expect(screen.queryByLabelText('Quantity: Alpha')).toBeNull();
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
@@ -107,7 +107,7 @@ describe('ClosetView', () => {
   });
 
   it('changes the quantity of a ticked item in the target list', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
     const qty = screen.getByLabelText('Quantity: Alpha') as HTMLInputElement;
@@ -122,7 +122,7 @@ describe('ClosetView', () => {
   });
 
   it('adds an unticked item with the typed quantity', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
     typeInto(screen.getByLabelText('Quantity: Beta'), '3');
@@ -137,7 +137,7 @@ describe('ClosetView', () => {
   });
 
   it('resets an invalid quantity without calling the server', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
     const qty = screen.getByLabelText('Quantity: Alpha') as HTMLInputElement;
@@ -149,7 +149,7 @@ describe('ClosetView', () => {
   });
 
   it('takes a three-digit quantity', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
     const qty = screen.getByLabelText('Quantity: Alpha') as HTMLInputElement;
@@ -159,7 +159,7 @@ describe('ClosetView', () => {
   });
 
   it('shows quantity 1 after ticking an item', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
     fireEvent.click(screen.getByLabelText('In target list: Beta'));
@@ -167,7 +167,7 @@ describe('ClosetView', () => {
   });
 
   it('updates a ticked row locally without reloading the closet', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
     const loadsBefore = invoke.mock.calls.filter(([sub]) => sub === '/getCloset').length;
@@ -179,7 +179,7 @@ describe('ClosetView', () => {
   });
 
   it('ignores a stale getCloset response when reloads overlap', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
 
     // Two searches trigger two overlapping reloads; the first is slow and must lose.
@@ -208,7 +208,7 @@ describe('ClosetView', () => {
   });
 
   it('remounts the form when switching to another item', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     const edits = screen.getAllByRole('button', { name: 'Edit' });
     fireEvent.click(edits[0]!);
@@ -219,7 +219,7 @@ describe('ClosetView', () => {
   });
 
   it('opens the item form in a modal dialog and closes it with Escape', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
@@ -232,7 +232,7 @@ describe('ClosetView', () => {
   });
 
   it('opens a new item in the modal too and closes it on the backdrop', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.click(screen.getByRole('button', { name: '+ item' }));
     expect(screen.getByRole('dialog', { name: 'New item' })).toBeTruthy();
@@ -249,7 +249,7 @@ describe('ClosetView', () => {
       };
       return { data: data[sub] ?? null };
     });
-    render(<ClosetView ctx={ctx} closetId="c2" targetListId="l2" onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} closetId="c2" targetListId="l2" />);
     await screen.findByText('Closet of Ann');
     expect(invoke).toHaveBeenCalledWith('/getClosetSummary', { method: 'POST', body: { input: { closetId: 'c2' } } });
     expect(invoke).not.toHaveBeenCalledWith('/listClosets', expect.anything());
@@ -272,7 +272,7 @@ describe('ClosetView', () => {
       };
       return { data: data[sub] ?? null };
     });
-    render(<ClosetView ctx={ctx} closetId="c2" targetListId="l1" onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} closetId="c2" targetListId="l1" />);
     const alpha = (await screen.findByLabelText('In target list: Alpha')) as HTMLInputElement;
     await new Promise((r) => setTimeout(r, 10));
     expect(alpha.disabled).toBe(true);
@@ -283,7 +283,7 @@ describe('ClosetView', () => {
       if (sub === '/getClosetSummary') throw { code: 403 };
       return { data: sub === '/myLists' ? [] : null };
     });
-    render(<ClosetView ctx={ctx} closetId="gone" onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} closetId="gone" />);
     expect(await screen.findByText('This closet is not available.')).toBeTruthy();
     expect(screen.queryByText('Loading…')).toBeNull();
     expect(invoke).not.toHaveBeenCalledWith('/getCloset', expect.anything());
@@ -298,7 +298,7 @@ describe('ClosetView', () => {
       };
       return { data: data[sub] ?? null };
     });
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     const link = await screen.findByRole('link', { name: 'Alpha' });
     expect(link.getAttribute('target')).toBeNull();
     const event = new MouseEvent('click', { bubbles: true, cancelable: true });
@@ -322,7 +322,7 @@ describe('ClosetView', () => {
       };
       return { data: data[sub] ?? null };
     });
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Shirt 0');
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await screen.findByText('Zip shirt');
@@ -335,7 +335,7 @@ describe('ClosetView', () => {
   });
 
   it('docks the search and the target list in a bar of their own', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     const bar = screen.getByRole('searchbox', { name: 'Search items' }).parentElement!;
     expect(bar.classList.contains('gc-progress')).toBe(true);
@@ -347,7 +347,7 @@ describe('ClosetView', () => {
   it('remembers collapsed categories per closet', async () => {
     const set = vi.fn(async () => undefined);
     (globalThis as { trek?: { session?: unknown } }).trek!.session = { get: async () => ['' ], set };
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     const toggle = screen.getByRole('button', { name: 'Uncategorized' });
     await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('false'));
@@ -357,7 +357,7 @@ describe('ClosetView', () => {
   });
 
   it('renders rows in the compact layout', async () => {
-    const { container } = render(<ClosetView ctx={{ ...ctx, compact: true }} onOpen={() => {}} />);
+    const { container } = render(<ClosetView ctx={{ ...ctx, compact: true }} />);
     await screen.findByText('Alpha');
     expect(container.querySelector('table')).toBeNull();
     expect(screen.getByText('Alpha').closest('li')).toBeTruthy();
@@ -412,7 +412,7 @@ describe('filterLoaded', () => {
 
 describe('ClosetView offline', () => {
   it('archives offline from the desktop actions and sends it once back online', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     goOffline();
     fireEvent.click(screen.getAllByRole('button', { name: 'Archive' })[0]!);
@@ -429,7 +429,7 @@ describe('ClosetView offline', () => {
   });
 
   it('archives offline from the compact menu', async () => {
-    render(<ClosetView ctx={{ ...ctx, compact: true }} onOpen={() => {}} />);
+    render(<ClosetView ctx={{ ...ctx, compact: true }} />);
     await screen.findByText('Alpha');
     goOffline();
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Alpha' }));
@@ -439,7 +439,7 @@ describe('ClosetView offline', () => {
   });
 
   it('searches the loaded items offline without asking the server', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     goOffline();
     invoke.mockClear();
@@ -451,7 +451,7 @@ describe('ClosetView offline', () => {
   });
 
   it('blocks the controls that need a connection but keeps the target list', async () => {
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Alpha');
     fireEvent.change(screen.getByLabelText('Target list'), { target: { value: 'l1' } });
     goOffline();
@@ -479,7 +479,7 @@ describe('ClosetView offline', () => {
       };
       return { data: data[sub] ?? null };
     });
-    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} />);
     await screen.findByText('Shirt 0');
     goOffline();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -497,7 +497,7 @@ describe('ClosetView offline', () => {
       };
       return { data: data[sub] ?? null };
     });
-    render(<ClosetView ctx={ctx} closetId="c2" onOpen={() => {}} />);
+    render(<ClosetView ctx={ctx} closetId="c2" />);
     await screen.findByText('Alpha');
     goOffline();
     const archive = screen.getByRole('button', { name: 'Archive' });
