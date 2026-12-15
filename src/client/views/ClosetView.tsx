@@ -361,19 +361,23 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
           value={searchText}
           onInput={(e) => setSearchText(e.currentTarget.value)}
         />
-        <select
-          class="trek-select"
-          aria-label={t('closet.targetList')}
-          value={targetListId}
-          onChange={(e) => setTargetListId(e.currentTarget.value)}
-        >
-          <option value="">{t('closet.noTargetList')}</option>
-          {lists.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </select>
+        {/* Own wrapper: the design kit puts its dropdown next to the select, which must not
+            shift the siblings Preact inserts after it (the offline line). */}
+        <span class="gc-select-wrap">
+          <select
+            class="trek-select"
+            aria-label={t('closet.targetList')}
+            value={targetListId}
+            onChange={(e) => setTargetListId(e.currentTarget.value)}
+          >
+            <option value="">{t('closet.noTargetList')}</option>
+            {lists.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </span>
         <OfflineStatus />
         {isOff && searchText.trim() && <span class="trek-muted gc-offline-status">{t('offline.searchLoaded')}</span>}
       </div>

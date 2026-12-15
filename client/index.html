@@ -92,7 +92,8 @@
     .gc-progress > h1 { min-width: 0; overflow-wrap: anywhere; }
     /* Closet: search and target list share the docked bar; the search takes the room. */
     .gc-closet-bar > input[type="search"] { flex: 1; min-width: 0; }
-    .gc-closet-bar > select { flex: none; max-width: 45%; }
+    .gc-closet-bar > .gc-select-wrap { flex: none; max-width: 45%; min-width: 0; }
+    .gc-select-wrap > select { max-width: 100%; }
     .gc-pack-weight { flex: none; white-space: nowrap; }
     .gc-edit-panel { padding: 12px; }
     /* Compact list entries: name and weight, details and price, then the fields. */
@@ -3442,7 +3443,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
             onInput: (e3) => setSearchText(e3.currentTarget.value)
           }
         ),
-        /* @__PURE__ */ a3(
+        /* @__PURE__ */ a3("span", { class: "gc-select-wrap", children: /* @__PURE__ */ a3(
           "select",
           {
             class: "trek-select",
@@ -3454,7 +3455,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
               lists.map((l3) => /* @__PURE__ */ a3("option", { value: l3.id, children: l3.name }, l3.id))
             ]
           }
-        ),
+        ) }),
         /* @__PURE__ */ a3(OfflineStatus, {}),
         isOff && searchText.trim() && /* @__PURE__ */ a3("span", { class: "trek-muted gc-offline-status", children: t3("offline.searchLoaded") })
       ] }),
