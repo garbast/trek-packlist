@@ -7,6 +7,12 @@ import { setLanguage } from '../../src/client/i18n';
 import { offline } from '../../src/client/offline';
 import { applyArchived, ClosetView, filterLoaded } from '../../src/client/views/ClosetView';
 
+/** A real change event: Testing Library turns fireEvent.change into input once preact/compat is loaded. */
+const nativeChange = (field: HTMLElement, value: string) => {
+  (field as HTMLInputElement).value = value;
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
 const item = (id: string, name: string, inLists: Array<{ id: string; name: string; quantity: number }> = []) => ({
   id,
   closetId: 'c1',
@@ -25,7 +31,7 @@ const item = (id: string, name: string, inLists: Array<{ id: string; name: strin
 /** Types into a field the way a browser does: input events while typing, change on commit. */
 const typeInto = (field: HTMLElement, value: string) => {
   fireEvent.input(field, { target: { value } });
-  fireEvent.change(field, { target: { value } });
+  nativeChange(field, value);
 };
 
 /** A getCloset answer whose items are all uncategorized. */

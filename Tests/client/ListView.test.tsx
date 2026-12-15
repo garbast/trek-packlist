@@ -8,6 +8,12 @@ import { offline } from '../../src/client/offline';
 import { ListView } from '../../src/client/views/ListView';
 import type { EntryView, ListView as ListViewModel } from '../../src/shared/types';
 
+/** A real change event: Testing Library turns fireEvent.change into input once preact/compat is loaded. */
+const nativeChange = (field: HTMLElement, value: string) => {
+  (field as HTMLInputElement).value = value;
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
 const entry = (over: Partial<EntryView> = {}): EntryView => ({
   itemId: 'i1',
   name: 'Tent',
@@ -77,7 +83,7 @@ const goOffline = () => {
 /** Types into a field the way a browser does: input events while typing, change on commit. */
 const typeInto = (field: HTMLElement, value: string) => {
   fireEvent.input(field, { target: { value } });
-  fireEvent.change(field, { target: { value } });
+  nativeChange(field, value);
 };
 const wornField = () => screen.getByLabelText('Worn: Tent') as HTMLInputElement;
 
@@ -195,7 +201,7 @@ describe('ListView', () => {
   it('commits quantity changes', async () => {
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
-    fireEvent.change(screen.getByLabelText('Quantity: Tent'), { target: { value: '3' } });
+    nativeChange(screen.getByLabelText('Quantity: Tent'), '3');
     await waitFor(() => expect(body('updateEntry')).toEqual({ listId: 'l1', itemId: 'i1', quantity: 3, wornQuantity: 0 }));
   });
 
@@ -375,7 +381,7 @@ describe('ListView', () => {
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
     const input = screen.getByLabelText('Quantity: Tent') as HTMLInputElement;
-    fireEvent.change(input, { target: { value: '7' } });
+    nativeChange(input, '7');
     await waitFor(() => expect((screen.getByLabelText('Quantity: Tent') as HTMLInputElement).value).toBe('1'));
   });
 
@@ -624,6 +630,20 @@ describe('ListView offline', () => {
     releaseReload();
     await waitFor(() => expect(offline.overlay()).toEqual([]));
     expect(wornField().value).toBe('2');
+  });
+
+    it('keeps a worn count lowered offline when the field is left right away', async () => {
+    current = view({ groups: [{ ...view().groups[0]!, entries: [entry({ quantity: 1, wornQuantity: 1 })] }] });
+    render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+    await screen.findByText('Tent');
+    goOffline();
+    const field = wornField();
+    fireEvent.input(field, { target: { value: '0' } });
+    nativeChange(field, '0');
+    fireEvent.blur(field);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(offline.pending('updateEntry').map((e) => e.input)).toEqual([{ listId: 'l1', itemId: 'i1', quantity: 1, wornQuantity: 0 }]);
+    expect(wornField().value).toBe('0');
   });
 
     it('says a list never loaded is not available offline', async () => {

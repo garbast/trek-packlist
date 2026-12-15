@@ -5,6 +5,12 @@ import { normalizeContext } from '../../src/client/context';
 import { ItemTable } from '../../src/client/views/closet/ItemTable';
 import type { ClosetGroup, ItemDto } from '../../src/server/closet/closetService';
 
+/** A real change event: Testing Library turns fireEvent.change into input once preact/compat is loaded. */
+const nativeChange = (field: HTMLElement, value: string) => {
+  (field as HTMLInputElement).value = value;
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
 const env = normalizeContext({ userId: '1', locale: 'en-US', formats: { currency: 'EUR' } } as never).format;
 
 const item = (id: string, name: string, categoryId: string | null, over: Partial<ItemDto> = {}): ItemDto => ({
@@ -264,7 +270,7 @@ describe('ItemTable', () => {
       expect(onToggleTarget).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }), true);
       const qty = within(row).getByLabelText('Quantity: Tent');
       fireEvent.input(qty, { target: { value: '3' } });
-      fireEvent.change(qty, { target: { value: '3' } });
+      nativeChange(qty, '3');
       expect(onTargetQuantity).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }), 3);
       fireEvent.click(within(row).getByRole('button', { name: 'Actions for Tent' }));
       fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Edit' }));

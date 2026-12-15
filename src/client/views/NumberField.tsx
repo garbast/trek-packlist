@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 /** Three digits fit the field; the closet and the list cap entries there (the server allows up to 1000). */
 export const MAX_FIELD_QUANTITY = 999;
@@ -19,7 +19,14 @@ interface Props {
 export function NumberField({ value, min, max, label, disabled, rev, onCommit }: Props) {
   const shown = value === undefined ? '' : String(value);
   const [draft, setDraft] = useState(shown);
-  useEffect(() => setDraft(shown), [shown, rev]);
+  const input = useRef<HTMLInputElement>(null);
+  // The value handed to onCommit since `value` last changed: change and blur of one edit commit once.
+  const committed = useRef<number | null>(null);
+  useEffect(() => {
+    committed.current = null;
+    setDraft(shown);
+  }, [shown, rev]);
+
   const commit = (field: HTMLInputElement) => {
     const raw = field.value;
     const next = Number(raw);
@@ -28,10 +35,28 @@ export function NumberField({ value, min, max, label, disabled, rev, onCommit }:
       field.value = shown;
       return setDraft(shown);
     }
-    if (next !== value) onCommit(next);
+    // The draft follows at once, so a re-render before the input event cannot put the old value back.
+    setDraft(raw);
+    if (next === value || next === committed.current) return;
+    committed.current = next;
+    onCommit(next);
   };
+  const latest = useRef(commit);
+  latest.current = commit;
+
+  // A native listener: preact/compat (loaded for portals) turns onChange into onInput, which
+  // would commit on every keystroke.
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    const onChange = () => latest.current(field);
+    field.addEventListener('change', onChange);
+    return () => field.removeEventListener('change', onChange);
+  }, []);
+
   return (
     <input
+      ref={input}
       type="number"
       class="trek-input gc-qty-input"
       inputMode="numeric"
@@ -41,7 +66,6 @@ export function NumberField({ value, min, max, label, disabled, rev, onCommit }:
       value={draft}
       disabled={disabled}
       onInput={(e) => setDraft(e.currentTarget.value)}
-      onChange={(e) => commit(e.currentTarget)}
       onBlur={(e) => commit(e.currentTarget)}
     />
   );

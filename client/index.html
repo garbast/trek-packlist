@@ -1974,7 +1974,12 @@
   function NumberField({ value, min, max, label, disabled, rev, onCommit }) {
     const shown = value === void 0 ? "" : String(value);
     const [draft, setDraft] = s2(shown);
-    y2(() => setDraft(shown), [shown, rev]);
+    const input = _2(null);
+    const committed = _2(null);
+    y2(() => {
+      committed.current = null;
+      setDraft(shown);
+    }, [shown, rev]);
     const commit = (field) => {
       const raw = field.value;
       const next = Number(raw);
@@ -1982,11 +1987,24 @@
         field.value = shown;
         return setDraft(shown);
       }
-      if (next !== value) onCommit(next);
+      setDraft(raw);
+      if (next === value || next === committed.current) return;
+      committed.current = next;
+      onCommit(next);
     };
+    const latest = _2(commit);
+    latest.current = commit;
+    d2(() => {
+      const field = input.current;
+      if (!field) return;
+      const onChange = () => latest.current(field);
+      field.addEventListener("change", onChange);
+      return () => field.removeEventListener("change", onChange);
+    }, []);
     return /* @__PURE__ */ a3(
       "input",
       {
+        ref: input,
         type: "number",
         class: "trek-input gc-qty-input",
         inputMode: "numeric",
@@ -1996,7 +2014,6 @@
         value: draft,
         disabled,
         onInput: (e3) => setDraft(e3.currentTarget.value),
-        onChange: (e3) => commit(e3.currentTarget),
         onBlur: (e3) => commit(e3.currentTarget)
       }
     );
