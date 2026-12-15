@@ -119,6 +119,84 @@ test('assigns the list in the trip and ticks an item', async () => {
   await expect(tab.getByRole('progressbar', { name: `${already + 1} of 5 packed` }).first()).toBeVisible({ timeout: 15_000 });
 });
 
+test('edits wait offline and are sent when back online', async () => {
+  test.setTimeout(180_000);
+  const page = await as('admin');
+  const waiting = (frame: FrameLocator) => frame.getByRole('status').filter({ hasText: /Offline – 1 changes waiting/ });
+  // Back online the queue flushes on the online event, at the latest with the 30 s probe.
+  const settled = (frame: FrameLocator) => expect(frame.getByText(/changes waiting|Saving…/)).toHaveCount(0, { timeout: 45_000 });
+
+  // Trip checklist: toggle a tick without a connection (runs on a kept instance may
+  // already have every item ticked, so this flips the first one either way).
+  let tab = await openTripTab(page);
+  await expect(tab.getByRole('checkbox')).toHaveCount(5, { timeout: 15_000 });
+  const box = tab.getByRole('checkbox').first();
+  const wasTicked = await box.isChecked();
+  await page.context().setOffline(true);
+  await box.click();
+  await expect(box).toBeChecked({ checked: !wasTicked });
+  await expect(waiting(tab)).toBeVisible();
+  await page.context().setOffline(false);
+  await settled(tab);
+  tab = await openTripTab(page);
+  // Entries are sorted by name, then id, so the first box is the same entry again.
+  await expect(tab.getByRole('checkbox').first()).toBeChecked({ checked: !wasTicked, timeout: 15_000 });
+
+  // List view: change a worn count (the recomputed weights are covered by the unit tests;
+  // a light item does not move the rounded pack weight).
+  await open(page, '/plugins/trek-packlist');
+  let app = pluginFrame(page);
+  await app.getByRole('button', { name: 'My lists' }).click();
+  await app.getByRole('listitem').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
+  const worn = app.getByRole('spinbutton', { name: /^Worn:/ }).first();
+  await expect(worn).toBeVisible();
+  const next = (await worn.inputValue()) === '0' ? '1' : '0';
+  await page.context().setOffline(true);
+  await worn.fill(next);
+  await worn.blur();
+  await expect(waiting(app)).toBeVisible();
+  await expect(worn).toHaveValue(next);
+  await page.context().setOffline(false);
+  await settled(app);
+  await open(page, '/plugins/trek-packlist');
+  app = pluginFrame(page);
+  await app.getByRole('button', { name: 'My lists' }).click();
+  await app.getByRole('listitem').filter({ hasText: LIST }).getByRole('button', { name: 'Open' }).click();
+  // Sorted by name, then id: the first worn field is the same entry again.
+  await expect(app.getByRole('spinbutton', { name: /^Worn:/ }).first()).toHaveValue(next);
+
+  // My closet: archive an item; it leaves the default view and stays archived. Several
+  // items may share its name (fixture imported on every run), so this counts them.
+  await app.getByRole('button', { name: 'My closet' }).click();
+  const archive = app.getByRole('button', { name: 'Archive' }).first();
+  await expect(archive).toBeVisible();
+  const name = (await archive.locator('xpath=ancestor::tr').locator('td').nth(0).textContent())?.trim() ?? '';
+  expect(name).not.toBe('');
+  const cells = app.getByRole('cell', { name, exact: true });
+  const shown = await cells.count();
+  await page.context().setOffline(true);
+  await archive.click();
+  await expect(waiting(app)).toBeVisible();
+  await expect(cells).toHaveCount(shown - 1);
+  await page.context().setOffline(false);
+  await settled(app);
+  await open(page, '/plugins/trek-packlist');
+  app = pluginFrame(page);
+  await app.getByRole('button', { name: 'My closet' }).click();
+  await app.getByLabel('Show archived').check();
+  // Cards page at 20 items; the search keeps the item's namesakes on the first page.
+  await app.getByLabel('Search items').fill(name);
+  // An archived row names the item as "<name> (archived)".
+  const archived = app.getByRole('row').filter({ has: app.getByRole('cell', { name: `${name} (archived)`, exact: true }) }).getByRole('button', { name: 'Unarchive' });
+  await expect(archived.first()).toBeVisible();
+  // Tidy up: bring every archived item of that name back.
+  while ((await archived.count()) > 0) {
+    const before = await archived.count();
+    await archived.first().click();
+    await expect(archived).toHaveCount(before - 1);
+  }
+});
+
 test('the trip tab scrolls with the mouse wheel', async () => {
   const page = await as('admin');
   await page.setViewportSize({ width: 1600, height: 420 });
