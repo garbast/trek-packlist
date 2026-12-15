@@ -22,6 +22,21 @@ All data stays on your TREK instance. The plugin makes no outbound network reque
 
 A packing list on TREK 5.3.0: items grouped by category with quantity, worn count, weight and price per item and per category.
 
+## Offline
+
+Some edits keep working when the connection drops, for example on a hut without reception:
+
+- in a list: the quantity and worn count of an entry;
+- in your own closet: archiving and unarchiving an item.
+
+The change shows at once, including the recomputed weights and prices. The docked bar says "Offline – n changes waiting". Once the connection is back, the changes are sent on their own, in the order they were made. A change the server refuses (the list was deleted, access was revoked) is dropped, and one dialog lists every refused change. Offline, the closet search only searches the items already loaded. Everything else (adding or removing entries, editing items, categories, import, shares) needs a connection; those controls stay visible but say "Needs a connection".
+
+Limits, set by how TREK hosts plugins:
+
+- TREK has to be open, with the view loaded, before the connection drops. A plugin cannot start offline.
+- Waiting changes live in the TREK tab. They survive switching views in this plugin, but are lost when TREK is closed before the connection returns.
+- Switching between this plugin's views (closet, lists, a list) works offline for views opened once before. Leaving the plugin page for another TREK page does not: TREK needs the connection to show the plugin again. Changes still waiting are kept for the TREK tab and sent once the plugin is open again with a connection. Only a handful fit there (TREK allows 1 KB per plugin value); with more, the bar adds "not kept if TREK is closed" and they live in the open view only.
+
 ## Permissions
 
 - `db:own`: stores closets, items, lists, entries, share codes and assignments in the plugin's own database tables.
