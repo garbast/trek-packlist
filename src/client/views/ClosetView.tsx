@@ -159,7 +159,9 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId, o
       offsets.current.set(groupKey(categoryId), offset);
       setData((d) => d && { ...d, groups: d.groups.map((g) => (g.categoryId === categoryId ? group : g)) });
     } catch (err) {
-      if (seq === loadSeq.current) fail(err);
+      if (seq !== loadSeq.current) return;
+      if (isOffline(err)) offline.showHint(t('offline.unavailable'));
+      else fail(err);
     }
   };
 

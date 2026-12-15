@@ -469,6 +469,25 @@ describe('ClosetView offline', () => {
     expect((screen.getByLabelText('Target list') as HTMLSelectElement).disabled).toBe(false);
   });
 
+  it('says a page that was never loaded is not available offline', async () => {
+    const page1 = Array.from({ length: 20 }, (_, i) => item(`a${i}`, `Shirt ${i}`));
+    invoke.mockImplementation(async (sub: string) => {
+      const data: Record<string, unknown> = {
+        '/listClosets': [{ id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true }],
+        '/myLists': [],
+        '/getCloset': loose(page1, { total: 21 }),
+      };
+      return { data: data[sub] ?? null };
+    });
+    render(<ClosetView ctx={ctx} onOpen={() => {}} />);
+    await screen.findByText('Shirt 0');
+    goOffline();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const bar = document.querySelector('.gc-closet-bar') as HTMLElement;
+    await waitFor(() => expect(within(bar).getByRole('status').textContent).toBe('Not available offline'));
+    expect(screen.getByText('Shirt 0')).toBeTruthy();
+  });
+
   it("keeps archiving another person's closet online-only", async () => {
     invoke.mockImplementation(async (sub: string) => {
       const data: Record<string, unknown> = {
