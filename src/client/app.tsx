@@ -7,6 +7,7 @@ import { offline } from './offline';
 import { ClosetView } from './views/ClosetView';
 import { ListsView } from './views/ListsView';
 import { ListView } from './views/ListView';
+import { PhoneHeader, TabBar, type Section } from './views/Navigation';
 import { RejectedModal } from './views/OfflineStatus';
 import { SharesView } from './views/SharesView';
 
@@ -16,20 +17,22 @@ export interface Nav {
   id?: string;
   /** Closet view only: the list preselected as target for "+ from closet". */
   target?: string;
+  /** Opened from Shares: the Shares tab stays marked and back leads there. */
+  from?: 'shares';
 }
 
 const VIEWS: readonly NavView[] = ['lists', 'list', 'closet', 'shares'];
 const DEFAULT_NAV: Nav = { view: 'lists' };
 
 export function parseNav(value: unknown): Nav {
-  const v = value as { view?: unknown; id?: unknown } | null;
+  const v = value as { view?: unknown; id?: unknown; target?: unknown; from?: unknown } | null;
   // Redeeming and the shared closets moved into Shares (0.3.1); a stored nav may still name them.
   if (v?.view === 'redeem' || (v?.view === 'closet' && v.id === 'shared')) return { view: 'shares' };
   if (!v || !VIEWS.includes(v.view as NavView)) return DEFAULT_NAV;
   const nav: Nav = { view: v.view as NavView };
   if (typeof v.id === 'string') nav.id = v.id;
-  const target = (value as { target?: unknown }).target;
-  if (nav.view === 'closet' && typeof target === 'string') nav.target = target;
+  if (nav.view === 'closet' && typeof v.target === 'string') nav.target = v.target;
+  if (v.from === 'shares') nav.from = 'shares';
   return nav;
 }
 
@@ -37,47 +40,22 @@ function viewTitle(nav: Nav): string {
   return t(`view.${nav.view}` as MessageKey);
 }
 
-interface Entry {
-  label: MessageKey;
-  nav: Nav;
+/** The section a view belongs to: its tab on the desktop, its marked entry in the phone menu. */
+export function sectionOf(nav: Nav): Section {
+  if (nav.view === 'shares' || nav.from === 'shares') return 'shares';
+  // A closet named by id and not opened from a list is someone else's, reached from Shares.
+  if (nav.view === 'closet') return nav.id && !nav.target ? 'shares' : 'closet';
+  return 'lists';
 }
 
-const ENTRIES: Entry[] = [
-  { label: 'nav.lists', nav: { view: 'lists' } },
-  { label: 'nav.myCloset', nav: { view: 'closet' } },
-  { label: 'nav.shares', nav: { view: 'shares' } },
-];
-
-const same = (a: Nav, b: Nav) => a.view === b.view && a.id === b.id && a.target === b.target;
-
-function Sidebar({ nav, go, compact }: { nav: Nav; go: (next: Nav) => void; compact: boolean }) {
-  const link = (entry: Entry) => {
-    const current = same(entry.nav, nav);
-    return (
-      <button
-        key={entry.label}
-        type="button"
-        class={`trek-btn gc-nav-item ${current ? 'trek-btn--secondary' : 'trek-btn--ghost'}`}
-        aria-current={current ? 'page' : undefined}
-        onClick={() => go(entry.nav)}
-      >
-        {t(entry.label)}
-      </button>
-    );
-  };
-  // Compact: one row of chips that scrolls sideways, so the content starts right below it.
-  if (compact) {
-    return (
-      <nav class="gc-nav-chips" aria-label={t('app.title')}>
-        {ENTRIES.map(link)}
-      </nav>
-    );
+/** Where the phone's back button leads; `null` leaves the page for the TREK dashboard. */
+export function backOf(nav: Nav): Nav | null {
+  if (nav.view === 'closet' && nav.target) {
+    return nav.from ? { view: 'list', id: nav.target, from: nav.from } : { view: 'list', id: nav.target };
   }
-  return (
-    <nav class="trek-glass trek-stack" style="padding:12px;min-width:180px" aria-label={t('app.title')}>
-      {ENTRIES.map(link)}
-    </nav>
-  );
+  if (nav.view === 'list') return { view: nav.from ?? 'lists' };
+  if (nav.view === 'closet' && nav.id) return { view: 'shares' };
+  return null;
 }
 
 function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav) => void }) {
@@ -92,14 +70,21 @@ function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav)
     );
   }
   if (nav.view === 'lists') return <ListsView onOpen={(id) => go({ view: 'list', id })} />;
-  if (nav.view === 'list' && nav.id) return <ListView key={nav.id} ctx={ctx} listId={nav.id} go={go} />;
-  if (nav.view === 'shares') return <SharesView key={nav.id ?? ''} ctx={ctx} initialId={nav.id} go={go} />;
+  if (nav.view === 'list' && nav.id) {
+    // The closet opened from a shared list keeps the way back to Shares.
+    const fromList = (next: Nav) => go(next.target && nav.from ? { ...next, from: nav.from } : next);
+    return <ListView key={nav.id} ctx={ctx} listId={nav.id} go={fromList} />;
+  }
+  if (nav.view === 'shares') {
+    const fromShares = (next: Nav) => go(next.view === 'shares' ? next : { ...next, from: 'shares' });
+    return <SharesView key={nav.id ?? ''} ctx={ctx} initialId={nav.id} go={fromShares} />;
+  }
   return <h1 class="trek-title">{viewTitle(nav)}</h1>;
 }
 
 /**
- * Below this frame width the side menu plus the group tables do not fit (a tablet in
- * portrait or a split view reports the desktop form factor), so the page goes compact.
+ * Below this frame width the group tables do not fit (a tablet in portrait or a split
+ * view reports the desktop form factor), so the page goes compact.
  */
 export const COMPACT_BELOW_PX = 900;
 
@@ -123,9 +108,9 @@ function useNarrow(ref: RefObject<HTMLElement | null>, below: number, active: bo
 export function App() {
   const [ctx, setCtx] = useState<TrekContext | null>(null);
   const [nav, setNav] = useState<Nav>(DEFAULT_NAV);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  // The scroll container only exists once the context arrived, so measuring starts then.
-  const narrow = useNarrow(scrollRef, COMPACT_BELOW_PX, ctx !== null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  // The frame only exists once the context arrived, so measuring starts then.
+  const narrow = useNarrow(frameRef, COMPACT_BELOW_PX, ctx !== null);
   const layoutCtx = useMemo(() => (ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx), [ctx, narrow]);
 
   useEffect(() => {
@@ -152,16 +137,25 @@ export function App() {
   };
 
   if (!layoutCtx) return null;
-  // The host gives a page a fixed-height frame and the design kit locks the body in
-  // that case, so the page scrolls its own content (.trek-scroll applies only then).
+  const section = sectionOf(nav);
+  const pick = (next: Section) => go({ view: next });
+  const back = () => {
+    const to = backOf(nav);
+    if (to) go(to);
+    else trek.navigate('/dashboard');
+  };
+  // The host gives a page a fixed-height frame and the design kit locks the body in that
+  // case, so the content scrolls on its own (.trek-scroll applies only then) below the
+  // navigation, which stays in place.
   return (
-    <div class="trek-scroll" ref={scrollRef}>
-      <div
-        class={layoutCtx.compact ? 'trek-cluster gc-shell gc-shell--compact' : 'trek-cluster gc-shell'}
-        style="align-items:flex-start;gap:16px;padding:16px"
-      >
-        <Sidebar nav={nav} go={go} compact={layoutCtx.compact} />
-        <main style="flex:1;min-width:0">
+    <div class={layoutCtx.compact ? 'gc-app gc-app--compact' : 'gc-app'} ref={frameRef}>
+      {layoutCtx.compact ? (
+        <PhoneHeader title={viewTitle(nav)} current={section} onBack={back} onPick={pick} />
+      ) : (
+        <TabBar current={section} onPick={pick} />
+      )}
+      <div class="trek-scroll gc-scroll">
+        <main class="gc-main">
           <Content nav={nav} ctx={layoutCtx} go={go} />
         </main>
       </div>

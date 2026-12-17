@@ -28,6 +28,8 @@ export interface TrekBridge {
     remove(key: string): Promise<unknown>;
   };
   notify(kind: string, text: string): void;
+  /** Asks the host to open an in-app path such as `/dashboard`. */
+  navigate(to: string): void;
   /** Asks the host to open an http(s) URL in a new tab (the frame itself may not open popups). */
   openExternal(url: string): void;
   confirm(

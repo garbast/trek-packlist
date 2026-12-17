@@ -82,17 +82,38 @@
     /* Narrow windows scroll a group table sideways instead of squeezing the name column. */
     .gc-table-wrap { overflow-x: auto; }
     .gc-table--closet { min-width: 64em; }
-    /* Compact layout (phone or a narrow frame): the navigation sits above the content. */
-    .gc-shell--compact { flex-direction: column; align-items: stretch !important; }
-    /* Without this the column grows to the widest table instead of scrolling it. */
-    .gc-shell--compact > * { max-width: 100%; }
-    /* Compact navigation: one row of chips that scrolls sideways. */
-    .gc-nav-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-    .gc-nav-chips > .gc-nav-item { flex: none; white-space: nowrap; }
-    .gc-nav-chips > .trek-btn--ghost { border: 1px solid var(--m-cbr, var(--border-primary, rgba(127, 127, 127, 0.3))); }
-    .gc-nav-chips > [aria-current="page"] { border-color: var(--trek-accent, currentColor); }
+    /* Page shell: the navigation on top stays in place, the content below scrolls. */
+    .gc-app { display: flex; flex-direction: column; }
+    html[data-fill] .gc-app { height: 100%; }
+    html[data-fill] .gc-app > .gc-scroll { flex: 1; min-height: 0; height: auto; }
+    .gc-main { padding: 16px; min-width: 0; }
+    /* Desktop: the sections as a centred tab bar, styled like the tabs of a trip. */
+    .gc-tabbar {
+      flex: none; display: flex; justify-content: center; align-items: center; height: 44px; padding: 0 12px;
+      background: var(--bg-card, Canvas); border-bottom: 1px solid var(--border-faint, var(--border-primary, rgba(127, 127, 127, 0.2)));
+    }
+    .gc-tabs { display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+    .gc-tab {
+      flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 14px; border: 0; border-radius: 20px;
+      background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 500;
+      white-space: nowrap; cursor: pointer; transition: background 0.2s, color 0.2s;
+    }
+    .gc-tab > svg { width: 15px; height: 15px; }
+    .gc-tab:hover:not([aria-current]) { color: var(--text-primary); }
+    .gc-tab[aria-current="page"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+    /* Phone: back, title, the view's action and the sections menu in one row. */
+    .gc-phone-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
+    .gc-phone-title {
+      flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .gc-phone-head .gc-round-btn {
+      flex: none; display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
+    }
+    .gc-menu-item[aria-current="page"] { font-weight: 600; background: var(--bg-hover); }
     /* List view: the name with the pack weight docks at the top of the frame. The bar spans
-       the shell padding (16px) and takes the screen colour so the rows slide under it unseen. */
+       the page padding (16px) and takes the screen colour so the rows slide under it unseen. */
     .gc-progress {
       position: sticky; top: 0; z-index: 1;
       justify-content: space-between; flex-wrap: nowrap;
@@ -146,8 +167,6 @@
     .gc-sum-line dd { margin: 0; }
     .gc-row .num, .gc-row-sum .num, .gc-sums .num, .gc-pack-weight .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .gc-table--list { min-width: 48em; }
-    /* Side menu: entries start at the left edge. */
-    .gc-nav-item { justify-content: flex-start; text-align: start; }
     /* Offline: the connection line in the docked bars, and controls that need the server. */
     .gc-offline-status { flex: 0 1 auto; min-width: 0; font-size: 0.87em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gc-offline-disabled { opacity: 0.5; cursor: not-allowed; }
@@ -653,6 +672,8 @@
         "nav.lists": "My lists",
         "nav.myCloset": "My closet",
         "nav.shares": "Shares",
+        "nav.back": "Back",
+        "nav.menu": "Pages",
         "view.lists": "My lists",
         "view.list": "List",
         "view.closet": "My closet",
@@ -829,6 +850,8 @@
         "nav.lists": "Meine Listen",
         "nav.myCloset": "Mein Schrank",
         "nav.shares": "Freigaben",
+        "nav.back": "Zur\xFCck",
+        "nav.menu": "Seiten",
         "view.lists": "Meine Listen",
         "view.list": "Liste",
         "view.closet": "Mein Schrank",
@@ -1734,7 +1757,7 @@
       }
     );
   }
-  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon;
+  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, ListIcon, BackpackIcon, ShareIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1778,6 +1801,29 @@
       CloseIcon = () => /* @__PURE__ */ a3(Icon, { children: [
         /* @__PURE__ */ a3("path", { d: "M18 6 6 18" }),
         /* @__PURE__ */ a3("path", { d: "m6 6 12 12" })
+      ] });
+      BackIcon = () => /* @__PURE__ */ a3(Icon, { children: /* @__PURE__ */ a3("path", { d: "m15 18-6-6 6-6" }) });
+      ListIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M3 6h.01" }),
+        /* @__PURE__ */ a3("path", { d: "M3 12h.01" }),
+        /* @__PURE__ */ a3("path", { d: "M3 18h.01" }),
+        /* @__PURE__ */ a3("path", { d: "M8 6h13" }),
+        /* @__PURE__ */ a3("path", { d: "M8 12h13" }),
+        /* @__PURE__ */ a3("path", { d: "M8 18h13" })
+      ] });
+      BackpackIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" }),
+        /* @__PURE__ */ a3("path", { d: "M8 10h8" }),
+        /* @__PURE__ */ a3("path", { d: "M8 18h8" }),
+        /* @__PURE__ */ a3("path", { d: "M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" }),
+        /* @__PURE__ */ a3("path", { d: "M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" })
+      ] });
+      ShareIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("circle", { cx: "18", cy: "5", r: "3" }),
+        /* @__PURE__ */ a3("circle", { cx: "6", cy: "12", r: "3" }),
+        /* @__PURE__ */ a3("circle", { cx: "18", cy: "19", r: "3" }),
+        /* @__PURE__ */ a3("path", { d: "m8.59 13.51 6.83 3.98" }),
+        /* @__PURE__ */ a3("path", { d: "m15.41 6.51-6.82 3.98" })
       ] });
     }
   });
@@ -2070,6 +2116,18 @@
     }
   });
 
+  // src/client/anchor.ts
+  function anchorBelow(el) {
+    const r3 = el.getBoundingClientRect();
+    const top = `${r3.bottom + 4}px`;
+    return r3.left < window.innerWidth / 2 ? { top, left: `${r3.left}px` } : { top, right: `${window.innerWidth - r3.right}px` };
+  }
+  var init_anchor = __esm({
+    "src/client/anchor.ts"() {
+      "use strict";
+    }
+  });
+
   // src/client/views/closet/ItemTable.tsx
   function ItemTable(props) {
     const { groups, categories, pageSize, onPage } = props;
@@ -2117,11 +2175,6 @@
         key
       );
     }) });
-  }
-  function anchorBelow(el) {
-    const r3 = el.getBoundingClientRect();
-    const top = `${r3.bottom + 4}px`;
-    return r3.left < window.innerWidth / 2 ? { top, left: `${r3.left}px` } : { top, right: `${window.innerWidth - r3.right}px` };
   }
   function InLists({ lists, verbose = false }) {
     const [at, setAt] = s2(null);
@@ -2397,6 +2450,7 @@
       init_Card();
       init_OfflineStatus();
       init_NumberField();
+      init_anchor();
       init_jsxRuntime();
       openExternal = (url) => (event) => {
         event.preventDefault();
@@ -4233,6 +4287,119 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     }
   });
 
+  // src/client/views/Navigation.tsx
+  function TabBar({ current, onPick }) {
+    return /* @__PURE__ */ a3("nav", { class: "gc-tabbar", "aria-label": t3("app.title"), children: /* @__PURE__ */ a3("div", { class: "gc-tabs", children: TABS.map(({ id, label, icon: Icon2 }) => /* @__PURE__ */ a3(
+      "button",
+      {
+        type: "button",
+        class: "gc-tab",
+        "aria-current": id === current ? "page" : void 0,
+        onClick: () => onPick(id),
+        children: [
+          /* @__PURE__ */ a3(Icon2, {}),
+          t3(label)
+        ]
+      },
+      id
+    )) }) });
+  }
+  function PhoneHeader({
+    title,
+    current,
+    onBack,
+    onPick,
+    action
+  }) {
+    return /* @__PURE__ */ a3("header", { class: "gc-phone-head", children: [
+      /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary gc-round-btn", "aria-label": t3("nav.back"), title: t3("nav.back"), onClick: onBack, children: /* @__PURE__ */ a3(BackIcon, {}) }),
+      /* @__PURE__ */ a3("h1", { class: "gc-phone-title", children: title }),
+      action,
+      /* @__PURE__ */ a3(SectionMenu, { current, onPick })
+    ] });
+  }
+  function SectionMenu({ current, onPick }) {
+    const [at, setAt] = s2(null);
+    const button = _2(null);
+    const menu = _2(null);
+    y2(() => {
+      if (!at) return;
+      const close = () => setAt(null);
+      const onPointer = (e3) => {
+        const target = e3.target;
+        if (!button.current?.contains(target) && !menu.current?.contains(target)) close();
+      };
+      const onKey = (e3) => {
+        if (e3.key !== "Escape") return;
+        close();
+        button.current?.focus();
+      };
+      menu.current?.querySelector("[aria-current]")?.focus({ preventScroll: true });
+      document.addEventListener("pointerdown", onPointer);
+      document.addEventListener("keydown", onKey);
+      window.addEventListener("resize", close);
+      return () => {
+        document.removeEventListener("pointerdown", onPointer);
+        document.removeEventListener("keydown", onKey);
+        window.removeEventListener("resize", close);
+      };
+    }, [at]);
+    return /* @__PURE__ */ a3($, { children: [
+      /* @__PURE__ */ a3(
+        "button",
+        {
+          ref: button,
+          type: "button",
+          class: "trek-btn trek-btn--secondary gc-round-btn",
+          "aria-label": t3("nav.menu"),
+          title: t3("nav.menu"),
+          "aria-haspopup": "menu",
+          "aria-expanded": at !== null,
+          onClick: (e3) => setAt(at ? null : anchorBelow(e3.currentTarget)),
+          children: /* @__PURE__ */ a3(MoreIcon, {})
+        }
+      ),
+      at && U2(
+        /* @__PURE__ */ a3("div", { ref: menu, role: "menu", "aria-label": t3("nav.menu"), class: "trek-glass gc-menu", style: { position: "fixed", ...at }, children: TABS.map(({ id, label, icon: Icon2 }) => /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            role: "menuitem",
+            class: "trek-btn trek-btn--ghost gc-menu-item",
+            "aria-current": id === current ? "page" : void 0,
+            onClick: () => {
+              setAt(null);
+              onPick(id);
+            },
+            children: [
+              /* @__PURE__ */ a3(Icon2, {}),
+              t3(label)
+            ]
+          },
+          id
+        )) }),
+        document.body
+      )
+    ] });
+  }
+  var TABS;
+  var init_Navigation = __esm({
+    "src/client/views/Navigation.tsx"() {
+      "use strict";
+      init_compat();
+      init_hooks();
+      init_anchor();
+      init_icons();
+      init_i18n();
+      init_jsxRuntime();
+      TABS = [
+        { id: "lists", label: "nav.lists", icon: ListIcon },
+        { id: "closet", label: "nav.myCloset", icon: BackpackIcon },
+        { id: "shares", label: "nav.shares", icon: ShareIcon }
+      ];
+    }
+  });
+
   // src/client/views/RedeemCard.tsx
   function RedeemCard({ go }) {
     const [code, setCode] = s2("");
@@ -4542,32 +4709,25 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     if (!v3 || !VIEWS.includes(v3.view)) return DEFAULT_NAV;
     const nav = { view: v3.view };
     if (typeof v3.id === "string") nav.id = v3.id;
-    const target = value.target;
-    if (nav.view === "closet" && typeof target === "string") nav.target = target;
+    if (nav.view === "closet" && typeof v3.target === "string") nav.target = v3.target;
+    if (v3.from === "shares") nav.from = "shares";
     return nav;
   }
   function viewTitle(nav) {
     return t3(`view.${nav.view}`);
   }
-  function Sidebar({ nav, go, compact }) {
-    const link = (entry) => {
-      const current = same(entry.nav, nav);
-      return /* @__PURE__ */ a3(
-        "button",
-        {
-          type: "button",
-          class: `trek-btn gc-nav-item ${current ? "trek-btn--secondary" : "trek-btn--ghost"}`,
-          "aria-current": current ? "page" : void 0,
-          onClick: () => go(entry.nav),
-          children: t3(entry.label)
-        },
-        entry.label
-      );
-    };
-    if (compact) {
-      return /* @__PURE__ */ a3("nav", { class: "gc-nav-chips", "aria-label": t3("app.title"), children: ENTRIES.map(link) });
+  function sectionOf(nav) {
+    if (nav.view === "shares" || nav.from === "shares") return "shares";
+    if (nav.view === "closet") return nav.id && !nav.target ? "shares" : "closet";
+    return "lists";
+  }
+  function backOf(nav) {
+    if (nav.view === "closet" && nav.target) {
+      return nav.from ? { view: "list", id: nav.target, from: nav.from } : { view: "list", id: nav.target };
     }
-    return /* @__PURE__ */ a3("nav", { class: "trek-glass trek-stack", style: "padding:12px;min-width:180px", "aria-label": t3("app.title"), children: ENTRIES.map(link) });
+    if (nav.view === "list") return { view: nav.from ?? "lists" };
+    if (nav.view === "closet" && nav.id) return { view: "shares" };
+    return null;
   }
   function Content({ nav, ctx, go }) {
     if (nav.view === "closet") {
@@ -4582,8 +4742,14 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       );
     }
     if (nav.view === "lists") return /* @__PURE__ */ a3(ListsView, { onOpen: (id) => go({ view: "list", id }) });
-    if (nav.view === "list" && nav.id) return /* @__PURE__ */ a3(ListView, { ctx, listId: nav.id, go }, nav.id);
-    if (nav.view === "shares") return /* @__PURE__ */ a3(SharesView, { ctx, initialId: nav.id, go }, nav.id ?? "");
+    if (nav.view === "list" && nav.id) {
+      const fromList = (next) => go(next.target && nav.from ? { ...next, from: nav.from } : next);
+      return /* @__PURE__ */ a3(ListView, { ctx, listId: nav.id, go: fromList }, nav.id);
+    }
+    if (nav.view === "shares") {
+      const fromShares = (next) => go(next.view === "shares" ? next : { ...next, from: "shares" });
+      return /* @__PURE__ */ a3(SharesView, { ctx, initialId: nav.id, go: fromShares }, nav.id ?? "");
+    }
     return /* @__PURE__ */ a3("h1", { class: "trek-title", children: viewTitle(nav) });
   }
   function useNarrow(ref, below, active) {
@@ -4602,8 +4768,8 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
   function App() {
     const [ctx, setCtx] = s2(null);
     const [nav, setNav] = s2(DEFAULT_NAV);
-    const scrollRef = _2(null);
-    const narrow = useNarrow(scrollRef, COMPACT_BELOW_PX, ctx !== null);
+    const frameRef = _2(null);
+    const narrow = useNarrow(frameRef, COMPACT_BELOW_PX, ctx !== null);
     const layoutCtx = A2(() => ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx, [ctx, narrow]);
     y2(() => {
       void offline.restore();
@@ -4628,22 +4794,20 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       });
     };
     if (!layoutCtx) return null;
-    return /* @__PURE__ */ a3("div", { class: "trek-scroll", ref: scrollRef, children: [
-      /* @__PURE__ */ a3(
-        "div",
-        {
-          class: layoutCtx.compact ? "trek-cluster gc-shell gc-shell--compact" : "trek-cluster gc-shell",
-          style: "align-items:flex-start;gap:16px;padding:16px",
-          children: [
-            /* @__PURE__ */ a3(Sidebar, { nav, go, compact: layoutCtx.compact }),
-            /* @__PURE__ */ a3("main", { style: "flex:1;min-width:0", children: /* @__PURE__ */ a3(Content, { nav, ctx: layoutCtx, go }) })
-          ]
-        }
-      ),
+    const section = sectionOf(nav);
+    const pick = (next) => go({ view: next });
+    const back = () => {
+      const to = backOf(nav);
+      if (to) go(to);
+      else trek.navigate("/dashboard");
+    };
+    return /* @__PURE__ */ a3("div", { class: layoutCtx.compact ? "gc-app gc-app--compact" : "gc-app", ref: frameRef, children: [
+      layoutCtx.compact ? /* @__PURE__ */ a3(PhoneHeader, { title: viewTitle(nav), current: section, onBack: back, onPick: pick }) : /* @__PURE__ */ a3(TabBar, { current: section, onPick: pick }),
+      /* @__PURE__ */ a3("div", { class: "trek-scroll gc-scroll", children: /* @__PURE__ */ a3("main", { class: "gc-main", children: /* @__PURE__ */ a3(Content, { nav, ctx: layoutCtx, go }) }) }),
       /* @__PURE__ */ a3(RejectedModal, {})
     ] });
   }
-  var VIEWS, DEFAULT_NAV, ENTRIES, same, COMPACT_BELOW_PX;
+  var VIEWS, DEFAULT_NAV, COMPACT_BELOW_PX;
   var init_app = __esm({
     "src/client/app.tsx"() {
       "use strict";
@@ -4655,17 +4819,12 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_ClosetView();
       init_ListsView();
       init_ListView();
+      init_Navigation();
       init_OfflineStatus();
       init_SharesView();
       init_jsxRuntime();
       VIEWS = ["lists", "list", "closet", "shares"];
       DEFAULT_NAV = { view: "lists" };
-      ENTRIES = [
-        { label: "nav.lists", nav: { view: "lists" } },
-        { label: "nav.myCloset", nav: { view: "closet" } },
-        { label: "nav.shares", nav: { view: "shares" } }
-      ];
-      same = (a4, b2) => a4.view === b2.view && a4.id === b2.id && a4.target === b2.target;
       COMPACT_BELOW_PX = 900;
     }
   });

@@ -66,18 +66,20 @@ test('the closet page scrolls with the mouse wheel', async () => {
   await expectWheelScrolls(page, app.getByRole('heading', { level: 1 }));
 });
 
-test('the closet page stacks the side menu above the content on a phone', async () => {
+test('the closet page puts back, title and the sections menu above the content on a phone', async () => {
   const page = await as('admin');
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, '/plugins/trek-packlist');
   const app = pluginFrame(page);
-  await app.getByRole('button', { name: 'My closet' }).click();
+  await app.getByRole('button', { name: 'Pages' }).click();
+  await app.getByRole('menuitem', { name: 'My closet' }).click();
   const card = app.getByRole('region').first();
   await card.waitFor();
-  const menu = await app.getByRole('navigation').boundingBox();
+  const head = await app.locator('.gc-phone-head').boundingBox();
   const content = await card.boundingBox();
-  expect(content!.y).toBeGreaterThanOrEqual(menu!.y + menu!.height);
+  expect(content!.y).toBeGreaterThanOrEqual(head!.y + head!.height);
   expect(content!.width).toBeGreaterThan(300);
+  await expect(app.getByRole('button', { name: 'Back' })).toBeVisible();
 });
 
 test('builds a list and sees totals', async () => {
