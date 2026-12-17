@@ -76,6 +76,26 @@ describe.each(engines())('closet service ($name)', ({ name }) => {
     expect(list[1]).toMatchObject({ isOwn: false, canEdit: true, ownerId: WIFE, ownerName: 'user2' });
   });
 
+  it('sums count, weight and value of the items that are not archived, only when asked', async () => {
+    const { db, as, owner, closetId } = await setup();
+    await rememberUser(db, { id: WIFE, username: 'user2' });
+    const wifeCloset = await ensureCloset(as(WIFE));
+    await insertGrant(db, 'closet', wifeCloset.id, OWNER);
+    await saveItem(owner, { closetId, name: 'Tent', weight: grams(1200), price: { amount: 300, currency: 'EUR' } });
+    await saveItem(owner, { closetId, name: 'Mat', weight: grams(400), price: null });
+    const old = await saveItem(owner, { closetId, name: 'Old tent', weight: grams(2000), price: { amount: 99, currency: 'EUR' } });
+    await setArchived(owner, { id: old.id, archived: true });
+
+    const [mine, wife] = await listClosets(owner, { totals: true });
+    expect(mine!.totals).toEqual({
+      itemCount: 2,
+      weightCg: 160000,
+      price: { converted: { cents: 30000, currency: 'EUR' }, perCurrency: [{ cents: 30000, currency: 'EUR' }] },
+    });
+    expect(wife!.totals).toEqual({ itemCount: 0, weightCg: 0, price: { converted: { cents: 0, currency: 'EUR' }, perCurrency: [] } });
+    expect((await listClosets(owner))[0]!.totals).toBeUndefined();
+  });
+
   it('saves an item with weight in oz as centigrams', async () => {
     const { owner, closetId } = await setup();
     const item = await saveItem(owner, {

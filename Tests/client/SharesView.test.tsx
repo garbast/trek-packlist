@@ -39,7 +39,14 @@ beforeEach(() => {
       return {
         data: [
           { id: 'c1', ownerId: 1, ownerName: 'Me', isOwn: true, canEdit: true },
-          { id: 'c9', ownerId: 3, ownerName: 'Cleo', isOwn: false, canEdit: false },
+          {
+            id: 'c9',
+            ownerId: 3,
+            ownerName: 'Cleo',
+            isOwn: false,
+            canEdit: true,
+            totals: { itemCount: 12, weightCg: 450000, price: { converted: { cents: 89900, currency: 'EUR' }, perCurrency: [{ cents: 89900, currency: 'EUR' }] } },
+          },
         ],
       };
     }
@@ -209,8 +216,13 @@ describe('SharesView', () => {
     const section = await screen.findByRole('region', { name: 'Closets shared with me' });
     const card = within(section).getByRole('article', { name: 'Closet of Cleo' });
     expect(card.classList.contains('gc-list-card--shared')).toBe(true);
-    // The head band only: access is not shown (a closet share always lets the grantee edit).
-    expect(card.querySelector('.gc-lc-body')).toBeNull();
+    // Weight, item count and value; no access field (a closet share always lets the grantee edit).
+    expect(input('listClosets')).toEqual({ totals: true });
+    const field = (label: string) => within(card).getByText(label).nextElementSibling!.textContent;
+    expect(field('Total')).toBe('4.50 kg');
+    expect(field('Items')).toBe('12');
+    expect(within(card).getByTitle('Value').textContent).toBe('€899.00');
+    expect(within(card).queryByText(/access/i)).toBeNull();
     fireEvent.click(within(card).getByRole('button', { name: 'Edit' }));
     expect(go).toHaveBeenCalledWith({ view: 'closet', id: 'c9' });
   });

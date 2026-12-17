@@ -93,7 +93,7 @@ export function SharesView({ ctx, initialId, go }: Props) {
       try {
         const [nextLists, nextClosets] = await Promise.all([
           call<ListSummary[]>('myLists', { totals: true }),
-          call<ClosetSummary[]>('listClosets', {}),
+          call<ClosetSummary[]>('listClosets', { totals: true }),
         ]);
         if (cancelled) return;
         setLists(nextLists);
@@ -202,7 +202,7 @@ export function SharesView({ ctx, initialId, go }: Props) {
       await call('leaveShare', { resourceType, resourceId });
       const [nextLists, nextClosets] = await Promise.all([
         call<ListSummary[]>('myLists', { totals: true }),
-        call<ClosetSummary[]>('listClosets', {}),
+        call<ClosetSummary[]>('listClosets', { totals: true }),
       ]);
       setLists(nextLists);
       setClosets(nextClosets);
@@ -368,6 +368,7 @@ export function SharesView({ ctx, initialId, go }: Props) {
               <li key={c.id}>
                 <SharedClosetCard
                   closet={c}
+                  ctx={ctx}
                   onOpen={() => go({ view: 'closet', id: c.id })}
                   onLeave={() => void leave('closet', c.id, t('shares.leaveCloset', { owner: c.ownerName }))}
                 />

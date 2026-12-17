@@ -20132,6 +20132,44 @@ function assert2(cond, what) {
   if (!cond) throw new AppError("forbidden", `not allowed: ${what}`);
 }
 
+// src/server/money/rates.ts
+var RateTable = class _RateTable {
+  constructor(viewerCurrency, rates) {
+    this.viewerCurrency = viewerCurrency;
+    this.rates = rates;
+  }
+  viewerCurrency;
+  rates;
+  static async load(ctx, viewerCurrency) {
+    let rates = null;
+    try {
+      rates = await withHostRetry(() => ctx.rates.get(viewerCurrency));
+    } catch (err) {
+      ctx.log.warn("exchange rates unavailable", { error: err instanceof Error ? err.message : String(err) });
+    }
+    return new _RateTable(viewerCurrency, rates ?? {});
+  }
+  convert(m) {
+    if (m.currency === this.viewerCurrency) return { ...m };
+    const rate = this.rates[m.currency];
+    if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) return null;
+    return { cents: Math.round(m.cents / rate), currency: this.viewerCurrency };
+  }
+  total(amounts) {
+    const sums = /* @__PURE__ */ new Map();
+    let converted = 0;
+    for (const m of amounts) {
+      sums.set(m.currency, (sums.get(m.currency) ?? 0) + m.cents);
+      const c = this.convert(m);
+      converted = c && converted !== null ? converted + c.cents : null;
+    }
+    return {
+      converted: converted === null ? null : { cents: converted, currency: this.viewerCurrency },
+      perCurrency: [...sums].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([currency, cents]) => ({ cents, currency }))
+    };
+  }
+};
+
 // src/server/closet/itemInput.ts
 var id = external_exports.string().min(1);
 var MAX_PRICE_CENTS = 1e9;
@@ -20187,7 +20225,7 @@ async function ensureCloset(oc) {
   if (!row) throw new Error("closet missing after ensure");
   return { id: row.id };
 }
-async function listClosets(oc) {
+async function listClosets(oc, options = {}) {
   const { db, actor } = oc;
   const own2 = await ensureCloset(oc);
   const shared = await db.all(
@@ -20207,7 +20245,26 @@ async function listClosets(oc) {
       canEdit: true
     }))
   ];
+  if (options.totals) await attachClosetTotals(oc, rows);
   return [rows[0], ...rows.slice(1).sort((a, b) => a.ownerName.localeCompare(b.ownerName) || a.id.localeCompare(b.id))];
+}
+async function attachClosetTotals(oc, closets) {
+  const rows = await oc.db.all(
+    sql`SELECT closet_id, weight_cg, price_cent, price_currency FROM items
+        WHERE closet_id IN ${sql.in(closets.map((c) => c.id))} AND archived = ${bool(oc.db, false)}`
+  );
+  const sums = new Map(closets.map((c) => [c.id, { itemCount: 0, weightCg: 0, money: [] }]));
+  for (const r of rows) {
+    const sum = sums.get(r.closet_id);
+    sum.itemCount += 1;
+    sum.weightCg += Number(r.weight_cg);
+    if (r.price_cent !== null && r.price_currency !== null) sum.money.push({ cents: Number(r.price_cent), currency: r.price_currency });
+  }
+  const rates = await RateTable.load(oc.ctx, oc.actor.currency);
+  for (const closet of closets) {
+    const sum = sums.get(closet.id);
+    closet.totals = { itemCount: sum.itemCount, weightCg: sum.weightCg, price: rates.total(sum.money) };
+  }
 }
 async function getClosetSummary(oc, input2) {
   const { db, actor } = oc;
@@ -20452,7 +20509,7 @@ var name = external_exports.string().trim().min(1).max(200);
 var flag = external_exports.union([external_exports.boolean(), external_exports.literal(0), external_exports.literal(1)]).transform(Boolean);
 var closetOps = [
   defineOp("ensureCloset", external_exports.object({}).optional(), (_input, oc) => ensureCloset(oc)),
-  defineOp("listClosets", external_exports.object({}).optional(), (_input, oc) => listClosets(oc)),
+  defineOp("listClosets", external_exports.object({ totals: external_exports.boolean().optional() }).optional(), (input2, oc) => listClosets(oc, { totals: input2?.totals })),
   defineOp(
     "getCloset",
     external_exports.object({
@@ -20659,44 +20716,6 @@ var importOps = [
   defineOp("importIntoList", body, (input2, oc) => importIntoList(oc, input2)),
   defineOp("closetIsEmpty", external_exports.object({}).optional(), (_input, oc) => closetIsEmpty(oc))
 ];
-
-// src/server/money/rates.ts
-var RateTable = class _RateTable {
-  constructor(viewerCurrency, rates) {
-    this.viewerCurrency = viewerCurrency;
-    this.rates = rates;
-  }
-  viewerCurrency;
-  rates;
-  static async load(ctx, viewerCurrency) {
-    let rates = null;
-    try {
-      rates = await withHostRetry(() => ctx.rates.get(viewerCurrency));
-    } catch (err) {
-      ctx.log.warn("exchange rates unavailable", { error: err instanceof Error ? err.message : String(err) });
-    }
-    return new _RateTable(viewerCurrency, rates ?? {});
-  }
-  convert(m) {
-    if (m.currency === this.viewerCurrency) return { ...m };
-    const rate = this.rates[m.currency];
-    if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) return null;
-    return { cents: Math.round(m.cents / rate), currency: this.viewerCurrency };
-  }
-  total(amounts) {
-    const sums = /* @__PURE__ */ new Map();
-    let converted = 0;
-    for (const m of amounts) {
-      sums.set(m.currency, (sums.get(m.currency) ?? 0) + m.cents);
-      const c = this.convert(m);
-      converted = c && converted !== null ? converted + c.cents : null;
-    }
-    return {
-      converted: converted === null ? null : { cents: converted, currency: this.viewerCurrency },
-      perCurrency: [...sums].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([currency, cents]) => ({ cents, currency }))
-    };
-  }
-};
 
 // src/server/lists/listService.ts
 var TX_CHUNK = 99;

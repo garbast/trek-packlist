@@ -1,11 +1,12 @@
 import { toCents } from '../../shared/money';
-import type { Money } from '../../shared/types';
+import type { Money, PriceTotals } from '../../shared/types';
 import { toCentigrams } from '../../shared/units';
 import { displayNames } from '../actor';
 import { assert, canEditCloset, canViewCloset, isClosetOwner, listEditable } from '../access';
 import { sql, type Db, type SqlFragment } from '../db/sql';
 import { AppError } from '../http/errors';
 import type { OpContext } from '../http/ops';
+import { RateTable } from '../money/rates';
 import { saveItemSchema, type SaveItemInput } from './itemInput';
 
 export interface CategoryDto {
@@ -31,12 +32,21 @@ export interface ItemDto {
   inLists: Array<{ id: string; name: string; quantity: number }>;
 }
 
+export interface ClosetTotals {
+  /** Items that are not archived. */
+  itemCount: number;
+  weightCg: number;
+  price: PriceTotals;
+}
+
 export interface ClosetSummary {
   id: string;
   ownerId: number;
   ownerName: string;
   isOwn: boolean;
   canEdit: boolean;
+  /** Only when asked for (the Shares page); the pickers do without the rate lookup. */
+  totals?: ClosetTotals;
 }
 
 export type { SaveItemInput } from './itemInput';
@@ -79,7 +89,7 @@ export async function ensureCloset(oc: OpContext): Promise<{ id: string }> {
   return { id: row.id };
 }
 
-export async function listClosets(oc: OpContext): Promise<ClosetSummary[]> {
+export async function listClosets(oc: OpContext, options: { totals?: boolean } = {}): Promise<ClosetSummary[]> {
   const { db, actor } = oc;
   const own = await ensureCloset(oc);
   const shared = await db.all<{ id: string; owner_id: number | string }>(
@@ -99,7 +109,33 @@ export async function listClosets(oc: OpContext): Promise<ClosetSummary[]> {
       canEdit: true,
     })),
   ];
+  if (options.totals) await attachClosetTotals(oc, rows);
   return [rows[0]!, ...rows.slice(1).sort((a, b) => a.ownerName.localeCompare(b.ownerName) || a.id.localeCompare(b.id))];
+}
+
+/** Count, weight and value of the items that are not archived, one query over all the closets. */
+async function attachClosetTotals(oc: OpContext, closets: ClosetSummary[]): Promise<void> {
+  const rows = await oc.db.all<{
+    closet_id: string;
+    weight_cg: number | string;
+    price_cent: number | string | null;
+    price_currency: string | null;
+  }>(
+    sql`SELECT closet_id, weight_cg, price_cent, price_currency FROM items
+        WHERE closet_id IN ${sql.in(closets.map((c) => c.id))} AND archived = ${bool(oc.db, false)}`,
+  );
+  const sums = new Map(closets.map((c) => [c.id, { itemCount: 0, weightCg: 0, money: [] as Money[] }]));
+  for (const r of rows) {
+    const sum = sums.get(r.closet_id)!;
+    sum.itemCount += 1;
+    sum.weightCg += Number(r.weight_cg);
+    if (r.price_cent !== null && r.price_currency !== null) sum.money.push({ cents: Number(r.price_cent), currency: r.price_currency });
+  }
+  const rates = await RateTable.load(oc.ctx, oc.actor.currency);
+  for (const closet of closets) {
+    const sum = sums.get(closet.id)!;
+    closet.totals = { itemCount: sum.itemCount, weightCg: sum.weightCg, price: rates.total(sum.money) };
+  }
 }
 
 /** Header and permissions of any closet the viewer can view (own, closet grant, or via a list grant). */

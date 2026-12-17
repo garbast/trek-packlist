@@ -3983,7 +3983,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         ] }),
         children && /* @__PURE__ */ a3("div", { class: "gc-lc-body", children })
       ] }),
-      sheet && /* @__PURE__ */ a3(Modal, { title, onClose: () => setSheet(false), children: /* @__PURE__ */ a3("div", { class: "gc-sheet-menu", role: "menu", children: [...actions.filter((a4) => a4.sheetFirst), ...actions.filter((a4) => !a4.sheetFirst)].map((a4) => {
+      sheet && /* @__PURE__ */ a3(Modal, { title, onClose: () => setSheet(false), children: /* @__PURE__ */ a3("div", { class: "gc-sheet-menu", role: "menu", children: actions.map((a4) => {
         const cls = a4.danger ? "gc-sheet-item gc-sheet-item--danger" : "gc-sheet-item";
         const act = { ...a4, onClick: () => {
           setSheet(false);
@@ -4035,7 +4035,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         disabled: grant.busy
       });
     } else {
-      actions.push({ label: t3("common.edit"), icon: PencilIcon, onClick: open, sheetFirst: true });
+      actions.push({ label: t3("common.edit"), icon: PencilIcon, onClick: open });
       if (onDuplicate) actions.unshift({ label: t3("lists.duplicate"), icon: CopyIcon, onClick: () => onDuplicate(list.id), online: true });
       if (onDelete && list.isOwn) actions.push({ label: t3("common.delete"), icon: TrashIcon, onClick: () => onDelete(list), danger: true, online: true });
       if (onLeave && !list.isOwn) actions.push({ label: t3("shares.leave"), icon: RevokeIcon, onClick: () => onLeave(list), danger: true, online: true });
@@ -4078,21 +4078,24 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       }
     );
   }
-  function SharedClosetCard({ closet, onOpen, onLeave }) {
+  function SharedClosetCard({
+    closet,
+    ctx,
+    onOpen,
+    onLeave
+  }) {
     const actions = [
       { label: t3("common.edit"), icon: PencilIcon, onClick: onOpen },
       { label: t3("shares.leave"), icon: RevokeIcon, onClick: onLeave, danger: true, online: true }
     ];
-    return /* @__PURE__ */ a3(
-      CardShell,
-      {
-        shared: true,
-        icon: WardrobeIcon,
-        title: t3("closet.owner", { name: closet.ownerName }),
-        actions,
-        onOpen
-      }
-    );
+    const { totals } = closet;
+    return /* @__PURE__ */ a3(CardShell, { shared: true, icon: WardrobeIcon, title: t3("closet.owner", { name: closet.ownerName }), actions, onOpen, children: totals && /* @__PURE__ */ a3($, { children: [
+      /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: [
+        /* @__PURE__ */ a3(Field, { label: t3("lists.card.total"), children: weight(totals.weightCg, ctx.format) }),
+        /* @__PURE__ */ a3(Field, { label: t3("lists.card.items"), children: totals.itemCount })
+      ] }),
+      /* @__PURE__ */ a3(Value, { price: totals.price, ctx })
+    ] }) });
   }
   var DIRECT_ON_PHONE;
   var init_ListCards = __esm({
@@ -4856,7 +4859,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         try {
           const [nextLists, nextClosets] = await Promise.all([
             call("myLists", { totals: true }),
-            call("listClosets", {})
+            call("listClosets", { totals: true })
           ]);
           if (cancelled) return;
           setLists(nextLists);
@@ -4955,7 +4958,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         await call("leaveShare", { resourceType, resourceId });
         const [nextLists, nextClosets] = await Promise.all([
           call("myLists", { totals: true }),
-          call("listClosets", {})
+          call("listClosets", { totals: true })
         ]);
         setLists(nextLists);
         setClosets(nextClosets);
@@ -5080,6 +5083,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
           SharedClosetCard,
           {
             closet: c3,
+            ctx,
             onOpen: () => go({ view: "closet", id: c3.id }),
             onLeave: () => void leave("closet", c3.id, t3("shares.leaveCloset", { owner: c3.ownerName }))
           }

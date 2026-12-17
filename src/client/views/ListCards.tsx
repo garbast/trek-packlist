@@ -260,19 +260,34 @@ export function ClosetGrantCard({
   );
 }
 
-/** A closet shared with me, in indigo like the shared lists: Edit to open it and Remove. */
-export function SharedClosetCard({ closet, onOpen, onLeave }: { closet: ClosetSummary; onOpen(): void; onLeave(): void }) {
+/** A closet shared with me, in indigo like the shared lists: its weight, item count and value, Edit and Remove. */
+export function SharedClosetCard({
+  closet,
+  ctx,
+  onOpen,
+  onLeave,
+}: {
+  closet: ClosetSummary;
+  ctx: TrekContext;
+  onOpen(): void;
+  onLeave(): void;
+}) {
   const actions: CardAction[] = [
     { label: t('common.edit'), icon: PencilIcon, onClick: onOpen },
     { label: t('shares.leave'), icon: RevokeIcon, onClick: onLeave, danger: true, online: true },
   ];
+  const { totals } = closet;
   return (
-    <CardShell
-      shared
-      icon={WardrobeIcon}
-      title={t('closet.owner', { name: closet.ownerName })}
-      actions={actions}
-      onOpen={onOpen}
-    />
+    <CardShell shared icon={WardrobeIcon} title={t('closet.owner', { name: closet.ownerName })} actions={actions} onOpen={onOpen}>
+      {totals && (
+        <>
+          <div class="gc-lc-row">
+            <Field label={t('lists.card.total')}>{weight(totals.weightCg, ctx.format)}</Field>
+            <Field label={t('lists.card.items')}>{totals.itemCount}</Field>
+          </div>
+          <Value price={totals.price} ctx={ctx} />
+        </>
+      )}
+    </CardShell>
   );
 }

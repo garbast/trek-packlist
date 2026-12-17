@@ -20,7 +20,7 @@ const flag = z.union([z.boolean(), z.literal(0), z.literal(1)]).transform(Boolea
 
 export const closetOps = [
   defineOp('ensureCloset', z.object({}).optional(), (_input, oc) => ensureCloset(oc)),
-  defineOp('listClosets', z.object({}).optional(), (_input, oc) => listClosets(oc)),
+  defineOp('listClosets', z.object({ totals: z.boolean().optional() }).optional(), (input, oc) => listClosets(oc, { totals: input?.totals })),
   defineOp(
     'getCloset',
     z.object({
