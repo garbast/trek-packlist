@@ -5,8 +5,8 @@ import { request as apiRequest, type APIRequestContext, type Browser, type Page 
 
 export const BASE = process.env.TREK_BASE ?? 'https://trek.localhost';
 export const ADMIN = { email: 'admin@trek.localhost', name: 'admin' };
-/** anna's password comes from ANNA_PASSWORD in the instance .env (TREK asks for a new
- * password on the first login in the browser; keep .env in sync). */
+/** anna's password comes from ANNA_PASSWORD in the instance .env; `make seed` clears TREK's
+ * new-password prompt by setting the same password again, so .env stays valid. */
 export const ANNA = {
   email: 'anna@trek.localhost',
   username: 'anna',

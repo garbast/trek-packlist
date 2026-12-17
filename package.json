@@ -17,6 +17,7 @@
     "test-instance:logs": "docker compose -f dev/test-instance/compose.yaml logs -f trek",
     "deploy:test-instance": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" node scripts/deploy-test-instance.mjs",
     "e2e": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" playwright test -c e2e/playwright.config.ts smoke",
+    "e2e:seed": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" playwright test -c e2e/playwright.config.ts test-data",
     "e2e:screenshots": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" playwright test -c e2e/playwright.config.ts screenshots",
     "test-instance:reset": "bash dev/test-instance/reset.sh"
   },

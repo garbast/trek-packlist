@@ -13,6 +13,8 @@ make up        # from any state, also a fresh clone: npm ci in both repos, .env,
                # router + certificate, containers, health check, build + deploy of both plugins
 make restart   # restart an instance that is set up; data and installed plugins are kept
 make down      # stop the instance; also the shared router if no other project uses it
+make seed      # test data (also run by make up): no password prompt for admin and anna,
+               # anna's closet with items and her list "Wochenende Eifel", shared with admin
 make test      # unit tests of both plugins, Gear Closet on SQLite and on this Postgres
 make           # lists all targets (deploy, e2e, screenshots, status, logs, stop, reset)
 ```
@@ -26,8 +28,9 @@ first start); TREK refuses plugin databases on privileged roles.
 
 `make deploy` logs in with
 `ADMIN_PASSWORD` from `.env`, the e2e suites also use `ANNA_PASSWORD` for the second
-user: when TREK asks for a new password on the first login in the browser, put the new
-one into `.env`.
+user. TREK creates both accounts with "set a new password on first login" (the admin
+seeder hard-codes it, there is no setting for it); `make seed` clears the flag by setting
+the same password again, so the browser login goes straight in.
 
 Requires `mkcert -install` once per machine (local CA in the trust stores); the router
 warns while the CA is not trusted.

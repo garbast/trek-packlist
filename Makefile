@@ -26,13 +26,13 @@ env_value  = $(shell grep -m1 '^$(1)=' $(TI)/.env 2>/dev/null | cut -d= -f2- | s
 export TREK_DB_URL = $(if $(filter postgres,$(ENGINE)),postgres://trek:$(call env_value,POSTGRES_PASSWORD)@db:5432/trek?sslmode=disable)
 TEST_PG_URL = postgres://postgres:$(call env_value,POSTGRES_ADMIN_PASSWORD)@127.0.0.1:55432/packlist
 
-.PHONY: help up restart start stop down reset deploy wait status logs e2e screenshots deps setup router engine test test-db
+.PHONY: help up restart start stop down reset deploy wait status logs seed e2e screenshots deps setup router engine test test-db
 
 help: ## List the targets
 	@grep -hE '^[a-z0-9 -]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 	@echo "  engine: $(ENGINE) (ENGINE=sqlite|postgres on the first start; switch only after 'make reset')"
 
-up: deps setup start wait deploy ## From scratch or any state: dependencies, .env, router, containers, plugins
+up: deps setup start wait deploy seed ## From scratch or any state: dependencies, .env, router, containers, plugins, test data
 	@echo "Up: $(BASE) ($(ENGINE)), login admin@trek.localhost / ADMIN_PASSWORD in $(TI)/.env"
 
 restart: setup engine ## Restart a set-up instance without rebuilding; data and installed plugins are kept
@@ -81,6 +81,10 @@ status: ## Show containers, router and health
 
 logs: ## Follow the TREK log
 	$(COMPOSE) logs -f trek
+
+seed: deps wait ## Test data: no password prompt for admin and anna, anna's closet and a list shared with admin
+	npx playwright install chromium
+	npm run -s e2e:seed
 
 e2e: deps wait ## Playwright smoke suite against the instance
 	npx playwright install chromium
