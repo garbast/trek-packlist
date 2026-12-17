@@ -8,6 +8,8 @@ import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
 import { Card } from './Card';
 import { ListTable } from './ListTable';
+import { Modal } from './Modal';
+import { ViewHeader } from './Navigation';
 import { RedeemCard } from './RedeemCard';
 
 type ResourceType = 'list' | 'closet';
@@ -69,6 +71,8 @@ export function SharesView({ ctx, initialId, go }: Props) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The list view's "share" button arrives with the list preselected: straight to the code.
+  const [creating, setCreating] = useState(initialId !== undefined);
   const codeInput = useRef<HTMLInputElement>(null);
   const latest = useRef(0);
 
@@ -152,6 +156,13 @@ export function SharesView({ ctx, initialId, go }: Props) {
     }
   };
 
+  const closeCreate = () => {
+    setCreating(false);
+    setCreatedFor(null);
+    setCopyState('idle');
+    setError('');
+  };
+
   const revoke = async (grantId: string, granteeName: string) => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -209,86 +220,101 @@ export function SharesView({ ctx, initialId, go }: Props) {
 
   return (
     <div class="trek-stack">
-      <h1 class="trek-title">{t('view.shares')}</h1>
-      {error && (
+      <ViewHeader
+        title={t('view.shares')}
+        action={{
+          label: t('shares.new'),
+          onClick: () => {
+            setError('');
+            setCreating(true);
+          },
+        }}
+      />
+      {error && !creating && (
         <p class="trek-error" role="alert">
           {error}
         </p>
       )}
-      {/* Raised above the cards below, so the open dropdown is not drawn under them. */}
-      <Card title={t('shares.create')} showTitle={false} class="gc-card--raised">
-        {loading ? (
-          <p class="trek-muted">{t('common.loading')}</p>
-        ) : resources.length === 0 ? (
-          <p class="trek-muted">{t('shares.noResources')}</p>
-        ) : (
-          <form
-            class="trek-cluster"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void create();
-            }}
-          >
-            {/* The design kit's dropdown drops <optgroup> labels, so the group names are
-                disabled options of their own. */}
-            <select
-              class="trek-input"
-              aria-label={t('shares.pick')}
-              value={selected}
-              disabled={busy}
-              onChange={(e) => {
-                setSelected(e.currentTarget.value);
-                setCopyState('idle');
+      {creating && (
+        <Modal title={t('shares.newTitle')} onClose={closeCreate}>
+          {error && (
+            <p class="trek-error" role="alert">
+              {error}
+            </p>
+          )}
+          {loading ? (
+            <p class="trek-muted">{t('common.loading')}</p>
+          ) : resources.length === 0 ? (
+            <p class="trek-muted">{t('shares.noResources')}</p>
+          ) : (
+            <form
+              class="trek-cluster"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void create();
               }}
             >
-              {ownCloset.length > 0 && (
-                <option value="group:closet" disabled>
-                  {t('shares.group.closet')}
-                </option>
-              )}
-              {ownCloset.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.label}
-                </option>
-              ))}
-              {ownLists.length > 0 && (
-                <option value="group:lists" disabled>
-                  {t('shares.group.lists')}
-                </option>
-              )}
-              {ownLists.map((r) => (
-                <option key={r.key} value={r.key}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !selected}>
-              {t('shares.create')}
-            </button>
-          </form>
-        )}
-        {created && (
-          <div class="trek-stack">
-            <div class="trek-cluster">
-              <input
-                ref={codeInput}
+              {/* The design kit's dropdown drops <optgroup> labels, so the group names are
+                  disabled options of their own. */}
+              <select
                 class="trek-input"
-                style="font-family:monospace;letter-spacing:0.05em"
-                aria-label={t('shares.code')}
-                readOnly
-                value={created.code}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-              <button type="button" class="trek-btn trek-btn--secondary" onClick={() => void copy()}>
-                {t('shares.copy')}
+                aria-label={t('shares.pick')}
+                value={selected}
+                disabled={busy}
+                onChange={(e) => {
+                  setSelected(e.currentTarget.value);
+                  setCopyState('idle');
+                }}
+              >
+                {ownCloset.length > 0 && (
+                  <option value="group:closet" disabled>
+                    {t('shares.group.closet')}
+                  </option>
+                )}
+                {ownCloset.map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.label}
+                  </option>
+                ))}
+                {ownLists.length > 0 && (
+                  <option value="group:lists" disabled>
+                    {t('shares.group.lists')}
+                  </option>
+                )}
+                {ownLists.map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !selected}>
+                {t('shares.create')}
               </button>
+            </form>
+          )}
+          {created && (
+            <div class="trek-stack">
+              <div class="trek-cluster">
+                <input
+                  ref={codeInput}
+                  class="trek-input"
+                  style="font-family:monospace;letter-spacing:0.05em"
+                  aria-label={t('shares.code')}
+                  readOnly
+                  value={created.code}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <button type="button" class="trek-btn trek-btn--secondary" onClick={() => void copy()}>
+                  {t('shares.copy')}
+                </button>
+              </div>
+              <p class="trek-muted">{t('shares.expires', { date: expiry })}</p>
+              {copyState === 'copied' && <p role="status">{t('shares.copied')}</p>}
+              {copyState === 'manual' && <p role="status">{t('shares.copyManually')}</p>}
             </div>
-            <p class="trek-muted">{t('shares.expires', { date: expiry })}</p>
-            {copyState === 'copied' && <p role="status">{t('shares.copied')}</p>}
-            {copyState === 'manual' && <p role="status">{t('shares.copyManually')}</p>}
-          </div>
-        )}
-      </Card>
+          )}
+        </Modal>
+      )}
       <RedeemCard go={go} />
       {closetGrants.length > 0 && (
         <Card title={t('shares.closetByMe')}>

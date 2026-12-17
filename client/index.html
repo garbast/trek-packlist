@@ -34,9 +34,6 @@
     .gc-table col.col-qty { width: 6em; }
     .gc-table col.col-entries { width: 6em; }
     .gc-table col.col-list-actions { width: 6em; }
-    /* A card holding a dropdown stays above the cards after it (each glass card is its own
-       stacking context), so the open dropdown is not drawn under them. */
-    .gc-card--raised { position: relative; z-index: 2; }
     /* Group names in the design kit's dropdown are disabled options: shown as headings. */
     .trek-select-option[aria-disabled="true"] {
       opacity: 1; cursor: default; color: var(--text-faint); font-size: 0.8em; font-weight: 600;
@@ -112,6 +109,15 @@
       width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
     }
     .gc-menu-item[aria-current="page"] { font-weight: 600; background: var(--bg-hover); }
+    /* The view fills the slot with its title and "+"; until then the fallback title shows. */
+    .gc-phone-slot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .gc-phone-slot:empty { display: none; }
+    .gc-phone-slot:not(:empty) + .gc-phone-fallback { display: none; }
+    /* Desktop: a view's header card, the title on the left and its "+" action on the right. */
+    .gc-view-head { display: flex; align-items: center; gap: 16px; padding: 14px 20px; }
+    .gc-view-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+    .gc-view-action { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .gc-view-head--sticky { position: sticky; top: 0; z-index: 3; }
     /* List view: the name with the pack weight docks at the top of the frame. The bar spans
        the page padding (16px) and takes the screen colour so the rows slide under it unseen. */
     .gc-progress {
@@ -120,7 +126,6 @@
       margin-inline: -16px; padding: 8px 16px;
       background: var(--m-bg, var(--bg-primary, Canvas));
     }
-    .gc-progress > h1 { min-width: 0; overflow-wrap: anywhere; }
     /* Closet: search and target list share the docked bar; the search takes the room. */
     .gc-closet-bar > input[type="search"] { flex: 1; min-width: 0; }
     .gc-closet-bar > .gc-select-wrap { flex: none; max-width: 45%; min-width: 0; }
@@ -449,6 +454,27 @@
     var i3, f4, u3, o4;
     n.__ && n.__(t4, r3), 9 == r3.nodeType && (r3 = r3.documentElement), f4 = (i3 = t4 && 32 & t4.__u) ? null : r3.__k, r3.__k = m($, { children: [t4] }), u3 = [], o4 = [], N(r3, r3.__k, f4 || p, p, r3.namespaceURI, f4 ? null : r3.firstChild ? d.call(r3.childNodes) : null, u3, f4 ? f4.__e : r3.firstChild, i3, o4), B(u3, r3.__k, o4), r3.__k.props.children = null;
   }
+  function Q(n2) {
+    function t4(n3) {
+      var r3, i3;
+      return this.getChildContext || (r3 = /* @__PURE__ */ new Set(), (i3 = {})[t4.__c] = this, this.getChildContext = function() {
+        return i3;
+      }, this.shouldComponentUpdate = function(n4) {
+        this.props.value != n4.value && r3.forEach(function(n5) {
+          n5.__g |= 4, C(n5);
+        });
+      }, this.sub = function(n4) {
+        r3.add(n4);
+        var t5 = n4.componentWillUnmount;
+        n4.componentWillUnmount = function() {
+          r3.delete(n4), t5 && t5.call(n4);
+        };
+      }), n3.children;
+    }
+    return t4.__c = "__cC" + s++, t4.__ = n2, t4.Provider = (t4.Consumer = function(n3, t5) {
+      return n3.children(t5);
+    }).contextType = t4, t4;
+  }
   function R(n2) {
     return n2.children;
   }
@@ -537,6 +563,10 @@
     return i2 = 8, A2(function() {
       return n2;
     }, t4);
+  }
+  function T2(n2) {
+    var t4 = r2.context[n2.__c], u3 = m2(9);
+    return u3.c = n2, t4 ? (null == u3.__ && (u3.__ = true, t4.sub(r2)), t4.props.value) : n2.__;
   }
   function j2() {
     for (var n2 = m2(11), t4 = r2.__v; !n2.__; ) {
@@ -765,6 +795,8 @@
         "lists.none": "No lists yet.",
         "lists.newName": "New list name",
         "lists.create": "Create list",
+        "lists.new": "+ list",
+        "lists.newTitle": "New list",
         "lists.entryCount": "{count} entries",
         "lists.ownedBy": "by {name}",
         "lists.duplicate": "Duplicate",
@@ -824,6 +856,8 @@
         "shares.pick": "Resource to share",
         "shares.myCloset": "My closet",
         "shares.create": "Create code",
+        "shares.new": "+ code",
+        "shares.newTitle": "New share code",
         "shares.code": "Share code",
         "shares.expires": "Valid until {date}. The code works once.",
         "shares.copy": "Copy",
@@ -943,6 +977,8 @@
         "lists.none": "Noch keine Listen.",
         "lists.newName": "Name der neuen Liste",
         "lists.create": "Liste anlegen",
+        "lists.new": "+ Liste",
+        "lists.newTitle": "Neue Liste",
         "lists.entryCount": "{count} Eintr\xE4ge",
         "lists.ownedBy": "von {name}",
         "lists.duplicate": "Duplizieren",
@@ -1002,6 +1038,8 @@
         "shares.pick": "Zu teilende Ressource",
         "shares.myCloset": "Mein Schrank",
         "shares.create": "Code erstellen",
+        "shares.new": "+ Code",
+        "shares.newTitle": "Neuer Freigabecode",
         "shares.code": "Freigabecode",
         "shares.expires": "G\xFCltig bis {date}. Der Code funktioniert einmal.",
         "shares.copy": "Kopieren",
@@ -1757,7 +1795,7 @@
       }
     );
   }
-  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, ListIcon, BackpackIcon, ShareIcon;
+  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, ListIcon, BackpackIcon, ShareIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1803,6 +1841,10 @@
         /* @__PURE__ */ a3("path", { d: "m6 6 12 12" })
       ] });
       BackIcon = () => /* @__PURE__ */ a3(Icon, { children: /* @__PURE__ */ a3("path", { d: "m15 18-6-6 6-6" }) });
+      PlusIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M5 12h14" }),
+        /* @__PURE__ */ a3("path", { d: "M12 5v14" })
+      ] });
       ListIcon = () => /* @__PURE__ */ a3(Icon, { children: [
         /* @__PURE__ */ a3("path", { d: "M3 6h.01" }),
         /* @__PURE__ */ a3("path", { d: "M3 12h.01" }),
@@ -3285,6 +3327,151 @@
     }
   });
 
+  // src/client/views/Navigation.tsx
+  function TabBar({ current, onPick }) {
+    return /* @__PURE__ */ a3("nav", { class: "gc-tabbar", "aria-label": t3("app.title"), children: /* @__PURE__ */ a3("div", { class: "gc-tabs", children: TABS.map(({ id, label, icon: Icon2 }) => /* @__PURE__ */ a3(
+      "button",
+      {
+        type: "button",
+        class: "gc-tab",
+        "aria-current": id === current ? "page" : void 0,
+        onClick: () => onPick(id),
+        children: [
+          /* @__PURE__ */ a3(Icon2, {}),
+          t3(label)
+        ]
+      },
+      id
+    )) }) });
+  }
+  function PhoneHeader({
+    title,
+    current,
+    onBack,
+    onPick,
+    slotRef
+  }) {
+    return /* @__PURE__ */ a3("header", { class: "gc-phone-head", children: [
+      /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary gc-round-btn", "aria-label": t3("nav.back"), title: t3("nav.back"), onClick: onBack, children: /* @__PURE__ */ a3(BackIcon, {}) }),
+      /* @__PURE__ */ a3("div", { class: "gc-phone-slot", ref: slotRef }),
+      /* @__PURE__ */ a3("h1", { class: "gc-phone-title gc-phone-fallback", children: title }),
+      /* @__PURE__ */ a3(SectionMenu, { current, onPick })
+    ] });
+  }
+  function ViewHeader({
+    title,
+    action,
+    sticky = false,
+    children
+  }) {
+    const { compact, slot } = T2(Shell);
+    const onlineOnly = useOnlineOnly();
+    if (compact) {
+      return /* @__PURE__ */ a3($, { children: [
+        slot && U2(
+          /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3("h1", { class: "gc-phone-title", children: title }),
+            action && /* @__PURE__ */ a3("button", { type: "button", "aria-label": action.label, ...onlineOnly(action.onClick, "trek-btn trek-btn--primary gc-round-btn"), children: /* @__PURE__ */ a3(PlusIcon, {}) })
+          ] }),
+          slot
+        ),
+        children && /* @__PURE__ */ a3("div", { class: sticky ? "trek-cluster gc-progress" : "trek-cluster", children })
+      ] });
+    }
+    return /* @__PURE__ */ a3("div", { class: sticky ? "trek-glass gc-view-head gc-view-head--sticky" : "trek-glass gc-view-head", children: [
+      /* @__PURE__ */ a3("h1", { class: "gc-view-title", children: title }),
+      children,
+      action && /* @__PURE__ */ a3("button", { type: "button", "aria-label": action.label, ...onlineOnly(action.onClick, "trek-btn trek-btn--primary gc-view-action"), children: [
+        /* @__PURE__ */ a3(PlusIcon, {}),
+        action.label.replace(/^\+\s*/, "")
+      ] })
+    ] });
+  }
+  function SectionMenu({ current, onPick }) {
+    const [at, setAt] = s2(null);
+    const button = _2(null);
+    const menu = _2(null);
+    y2(() => {
+      if (!at) return;
+      const close = () => setAt(null);
+      const onPointer = (e3) => {
+        const target = e3.target;
+        if (!button.current?.contains(target) && !menu.current?.contains(target)) close();
+      };
+      const onKey = (e3) => {
+        if (e3.key !== "Escape") return;
+        close();
+        button.current?.focus();
+      };
+      menu.current?.querySelector("[aria-current]")?.focus({ preventScroll: true });
+      document.addEventListener("pointerdown", onPointer);
+      document.addEventListener("keydown", onKey);
+      window.addEventListener("resize", close);
+      return () => {
+        document.removeEventListener("pointerdown", onPointer);
+        document.removeEventListener("keydown", onKey);
+        window.removeEventListener("resize", close);
+      };
+    }, [at]);
+    return /* @__PURE__ */ a3($, { children: [
+      /* @__PURE__ */ a3(
+        "button",
+        {
+          ref: button,
+          type: "button",
+          class: "trek-btn trek-btn--secondary gc-round-btn",
+          "aria-label": t3("nav.menu"),
+          title: t3("nav.menu"),
+          "aria-haspopup": "menu",
+          "aria-expanded": at !== null,
+          onClick: (e3) => setAt(at ? null : anchorBelow(e3.currentTarget)),
+          children: /* @__PURE__ */ a3(MoreIcon, {})
+        }
+      ),
+      at && U2(
+        /* @__PURE__ */ a3("div", { ref: menu, role: "menu", "aria-label": t3("nav.menu"), class: "trek-glass gc-menu", style: { position: "fixed", ...at }, children: TABS.map(({ id, label, icon: Icon2 }) => /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            role: "menuitem",
+            class: "trek-btn trek-btn--ghost gc-menu-item",
+            "aria-current": id === current ? "page" : void 0,
+            onClick: () => {
+              setAt(null);
+              onPick(id);
+            },
+            children: [
+              /* @__PURE__ */ a3(Icon2, {}),
+              t3(label)
+            ]
+          },
+          id
+        )) }),
+        document.body
+      )
+    ] });
+  }
+  var TABS, Shell;
+  var init_Navigation = __esm({
+    "src/client/views/Navigation.tsx"() {
+      "use strict";
+      init_preact();
+      init_compat();
+      init_hooks();
+      init_anchor();
+      init_icons();
+      init_i18n();
+      init_OfflineStatus();
+      init_jsxRuntime();
+      TABS = [
+        { id: "lists", label: "nav.lists", icon: ListIcon },
+        { id: "closet", label: "nav.myCloset", icon: BackpackIcon },
+        { id: "shares", label: "nav.shares", icon: ShareIcon }
+      ];
+      Shell = Q({ compact: false, slot: null });
+    }
+  });
+
   // src/client/views/ClosetView.tsx
   function applyArchived(data, archived, showArchived) {
     if (archived.size === 0) return data;
@@ -3484,21 +3671,22 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const canRemoveFromTarget = target !== void 0;
     const canAddToTarget = target !== void 0 && (canEdit || target.ownerId === summary.ownerId);
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
-      /* @__PURE__ */ a3("h1", { class: "trek-title", children: isOwn ? t3("view.closet") : t3("closet.owner", { name: summary.ownerName }) }),
+      /* @__PURE__ */ a3(
+        ViewHeader,
+        {
+          title: isOwn ? t3("view.closet") : t3("closet.owner", { name: summary.ownerName }),
+          action: canEdit ? {
+            label: t3("closet.addItem"),
+            onClick: () => {
+              setFormError("");
+              setForm({});
+            }
+          } : void 0
+        }
+      ),
       !canEdit && /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("closet.readOnly") }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
       /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-        canEdit && /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            ...onlineOnly(() => {
-              setFormError("");
-              setForm({});
-            }, "trek-btn trek-btn--primary"),
-            children: t3("closet.addItem")
-          }
-        ),
         isOwn && canEdit && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => setImporting(!importing), "trek-btn trek-btn--secondary"), children: t3("list.import") }),
         /* @__PURE__ */ a3("label", { class: "trek-cluster", children: [
           /* @__PURE__ */ a3(
@@ -3611,6 +3799,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_ImportDialog();
       init_ItemForm();
       init_Modal();
+      init_Navigation();
       init_OfflineStatus();
       init_jsxRuntime();
       PAGE_SIZE = 20;
@@ -3671,6 +3860,8 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const [lists, setLists] = s2(null);
     const [name, setName] = s2("");
     const [error, setError] = s2("");
+    const [creating, setCreating] = s2(false);
+    const [createError, setCreateError] = s2("");
     const load = F2(async () => {
       try {
         setLists(await call("myLists", {}));
@@ -3684,13 +3875,14 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const create = async () => {
       const trimmed = name.trim();
       if (!trimmed) return;
-      setError("");
+      setCreateError("");
       try {
         const { id } = await call("createList", { name: trimmed });
         setName("");
+        setCreating(false);
         onOpen(id);
       } catch (err) {
-        setError(errorMessage2(err));
+        setCreateError(errorMessage2(err));
       }
     };
     const duplicate = async (id) => {
@@ -3704,12 +3896,24 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     };
     const own = lists?.filter((l3) => l3.isOwn) ?? [];
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
-      /* @__PURE__ */ a3("h1", { class: "trek-title", children: t3("view.lists") }),
-      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
       /* @__PURE__ */ a3(
+        ViewHeader,
+        {
+          title: t3("view.lists"),
+          action: {
+            label: t3("lists.new"),
+            onClick: () => {
+              setCreateError("");
+              setCreating(true);
+            }
+          }
+        }
+      ),
+      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
+      creating && /* @__PURE__ */ a3(Modal, { title: t3("lists.newTitle"), onClose: () => setCreating(false), children: /* @__PURE__ */ a3(
         "form",
         {
-          class: "trek-cluster",
+          class: "trek-stack",
           onSubmit: (e3) => {
             e3.preventDefault();
             void create();
@@ -3726,10 +3930,14 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
                 onInput: (e3) => setName(e3.currentTarget.value)
               }
             ),
-            /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: !name.trim(), children: t3("lists.create") })
+            createError && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: createError }),
+            /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+              /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: !name.trim(), children: t3("lists.create") }),
+              /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: () => setCreating(false), children: t3("common.cancel") })
+            ] })
           ]
         }
-      ),
+      ) }),
       lists ? /* @__PURE__ */ a3(Card, { title: t3("lists.mine"), children: own.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("lists.none") }) : /* @__PURE__ */ a3(ListTable, { lists: own, onOpen, onDuplicate: duplicate }) }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") })
     ] });
   }
@@ -3742,6 +3950,8 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_i18n();
       init_Card();
       init_ListTable();
+      init_Modal();
+      init_Navigation();
       init_jsxRuntime();
       errorMessage2 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
     }
@@ -4153,7 +4363,6 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const closetNav = !isOwner && loaded.ownerClosetId ? { view: "closet", id: loaded.ownerClosetId, target: listId } : { view: "closet", target: listId };
     const shareState = isOwner ? t3("list.owned") : t3(canEdit ? "list.sharedEdit" : "list.sharedRead", { name: loaded.ownerName });
     const actions = /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-      canEdit && !ctx.compact && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => go(closetNav), "trek-btn trek-btn--primary"), children: t3("list.fromCloset") }),
       isOwner && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => go({ view: "shares", id: listId }), "trek-btn trek-btn--secondary"), children: t3("list.share") }),
       canEdit && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => setImporting(!importing), "trek-btn trek-btn--secondary"), children: t3("list.import") }),
       isOwner && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => void deleteList(), "trek-btn trek-btn--ghost"), children: t3("list.delete") })
@@ -4191,30 +4400,34 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       ] })
     ] });
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
-      /* @__PURE__ */ a3("div", { class: "trek-cluster gc-progress", children: [
-        /* @__PURE__ */ a3("h1", { class: "trek-title", children: loaded.name }),
-        /* @__PURE__ */ a3(OfflineStatus, {}),
-        /* @__PURE__ */ a3("span", { class: "gc-pack-weight", children: [
-          /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("list.packWeight") }),
-          " ",
-          /* @__PURE__ */ a3("span", { class: "num", children: weight(totals.packCg, ctx.format) })
-        ] })
-      ] }),
+      /* @__PURE__ */ a3(
+        ViewHeader,
+        {
+          title: loaded.name,
+          sticky: true,
+          action: canEdit ? { label: t3("list.fromCloset"), onClick: () => go(closetNav) } : void 0,
+          children: [
+            /* @__PURE__ */ a3(OfflineStatus, {}),
+            /* @__PURE__ */ a3("span", { class: "gc-pack-weight", children: [
+              /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("list.packWeight") }),
+              " ",
+              /* @__PURE__ */ a3("span", { class: "num", children: weight(totals.packCg, ctx.format) })
+            ] })
+          ]
+        }
+      ),
       ctx.compact ? /* @__PURE__ */ a3($, { children: /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
         /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
         !canEdit && loaded.description && /* @__PURE__ */ a3("p", { children: loaded.description }),
-        (canEdit || isOwner) && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-          canEdit && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => go(closetNav), "trek-btn trek-btn--primary"), children: t3("list.fromCloset") }),
-          /* @__PURE__ */ a3(
-            "button",
-            {
-              type: "button",
-              "aria-expanded": editing && !isOff,
-              ...onlineOnly(() => setEditing(!editing), "trek-btn trek-btn--secondary"),
-              children: t3("list.editDetails")
-            }
-          )
-        ] }),
+        (canEdit || isOwner) && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            "aria-expanded": editing && !isOff,
+            ...onlineOnly(() => setEditing(!editing), "trek-btn trek-btn--secondary"),
+            children: t3("list.editDetails")
+          }
+        ) }),
         editing && !isOff && /* @__PURE__ */ a3("div", { class: "trek-glass trek-stack gc-edit-panel", children: [
           actions,
           fields
@@ -4280,123 +4493,11 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_ImportDialog();
       init_Card();
       init_NumberField();
+      init_Navigation();
       init_OfflineStatus();
       init_jsxRuntime();
       MAX_DESCRIPTION3 = 2e3;
       errorMessage3 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
-    }
-  });
-
-  // src/client/views/Navigation.tsx
-  function TabBar({ current, onPick }) {
-    return /* @__PURE__ */ a3("nav", { class: "gc-tabbar", "aria-label": t3("app.title"), children: /* @__PURE__ */ a3("div", { class: "gc-tabs", children: TABS.map(({ id, label, icon: Icon2 }) => /* @__PURE__ */ a3(
-      "button",
-      {
-        type: "button",
-        class: "gc-tab",
-        "aria-current": id === current ? "page" : void 0,
-        onClick: () => onPick(id),
-        children: [
-          /* @__PURE__ */ a3(Icon2, {}),
-          t3(label)
-        ]
-      },
-      id
-    )) }) });
-  }
-  function PhoneHeader({
-    title,
-    current,
-    onBack,
-    onPick,
-    action
-  }) {
-    return /* @__PURE__ */ a3("header", { class: "gc-phone-head", children: [
-      /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--secondary gc-round-btn", "aria-label": t3("nav.back"), title: t3("nav.back"), onClick: onBack, children: /* @__PURE__ */ a3(BackIcon, {}) }),
-      /* @__PURE__ */ a3("h1", { class: "gc-phone-title", children: title }),
-      action,
-      /* @__PURE__ */ a3(SectionMenu, { current, onPick })
-    ] });
-  }
-  function SectionMenu({ current, onPick }) {
-    const [at, setAt] = s2(null);
-    const button = _2(null);
-    const menu = _2(null);
-    y2(() => {
-      if (!at) return;
-      const close = () => setAt(null);
-      const onPointer = (e3) => {
-        const target = e3.target;
-        if (!button.current?.contains(target) && !menu.current?.contains(target)) close();
-      };
-      const onKey = (e3) => {
-        if (e3.key !== "Escape") return;
-        close();
-        button.current?.focus();
-      };
-      menu.current?.querySelector("[aria-current]")?.focus({ preventScroll: true });
-      document.addEventListener("pointerdown", onPointer);
-      document.addEventListener("keydown", onKey);
-      window.addEventListener("resize", close);
-      return () => {
-        document.removeEventListener("pointerdown", onPointer);
-        document.removeEventListener("keydown", onKey);
-        window.removeEventListener("resize", close);
-      };
-    }, [at]);
-    return /* @__PURE__ */ a3($, { children: [
-      /* @__PURE__ */ a3(
-        "button",
-        {
-          ref: button,
-          type: "button",
-          class: "trek-btn trek-btn--secondary gc-round-btn",
-          "aria-label": t3("nav.menu"),
-          title: t3("nav.menu"),
-          "aria-haspopup": "menu",
-          "aria-expanded": at !== null,
-          onClick: (e3) => setAt(at ? null : anchorBelow(e3.currentTarget)),
-          children: /* @__PURE__ */ a3(MoreIcon, {})
-        }
-      ),
-      at && U2(
-        /* @__PURE__ */ a3("div", { ref: menu, role: "menu", "aria-label": t3("nav.menu"), class: "trek-glass gc-menu", style: { position: "fixed", ...at }, children: TABS.map(({ id, label, icon: Icon2 }) => /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            role: "menuitem",
-            class: "trek-btn trek-btn--ghost gc-menu-item",
-            "aria-current": id === current ? "page" : void 0,
-            onClick: () => {
-              setAt(null);
-              onPick(id);
-            },
-            children: [
-              /* @__PURE__ */ a3(Icon2, {}),
-              t3(label)
-            ]
-          },
-          id
-        )) }),
-        document.body
-      )
-    ] });
-  }
-  var TABS;
-  var init_Navigation = __esm({
-    "src/client/views/Navigation.tsx"() {
-      "use strict";
-      init_compat();
-      init_hooks();
-      init_anchor();
-      init_icons();
-      init_i18n();
-      init_jsxRuntime();
-      TABS = [
-        { id: "lists", label: "nav.lists", icon: ListIcon },
-        { id: "closet", label: "nav.myCloset", icon: BackpackIcon },
-        { id: "shares", label: "nav.shares", icon: ShareIcon }
-      ];
     }
   });
 
@@ -4486,6 +4587,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const [copyState, setCopyState] = s2("idle");
     const [busy, setBusy] = s2(false);
     const [error, setError] = s2("");
+    const [creating, setCreating] = s2(initialId !== void 0);
     const codeInput = _2(null);
     const latest = _2(0);
     const loadShares = F2(async () => {
@@ -4559,6 +4661,12 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         setCopyState("manual");
       }
     };
+    const closeCreate = () => {
+      setCreating(false);
+      setCreatedFor(null);
+      setCopyState("idle");
+      setError("");
+    };
     const revoke = async (grantId, granteeName) => {
       if (inFlight.current) return;
       inFlight.current = true;
@@ -4609,9 +4717,22 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const sharedLists = lists?.filter((l3) => !l3.isOwn) ?? [];
     const loading = lists === null || closets === null || outgoing === null;
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
-      /* @__PURE__ */ a3("h1", { class: "trek-title", children: t3("view.shares") }),
-      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
-      /* @__PURE__ */ a3(Card, { title: t3("shares.create"), showTitle: false, class: "gc-card--raised", children: [
+      /* @__PURE__ */ a3(
+        ViewHeader,
+        {
+          title: t3("view.shares"),
+          action: {
+            label: t3("shares.new"),
+            onClick: () => {
+              setError("");
+              setCreating(true);
+            }
+          }
+        }
+      ),
+      error && !creating && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
+      creating && /* @__PURE__ */ a3(Modal, { title: t3("shares.newTitle"), onClose: closeCreate, children: [
+        error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
         loading ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") }) : resources.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("shares.noResources") }) : /* @__PURE__ */ a3(
           "form",
           {
@@ -4695,6 +4816,8 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_i18n();
       init_Card();
       init_ListTable();
+      init_Modal();
+      init_Navigation();
       init_RedeemCard();
       init_jsxRuntime();
       errorMessage4 = (err) => err.code === "forbidden" ? t3("shares.forbidden") : err.message;
@@ -4769,8 +4892,11 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const [ctx, setCtx] = s2(null);
     const [nav, setNav] = s2(DEFAULT_NAV);
     const frameRef = _2(null);
+    const [slot, setSlot] = s2(null);
     const narrow = useNarrow(frameRef, COMPACT_BELOW_PX, ctx !== null);
     const layoutCtx = A2(() => ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx, [ctx, narrow]);
+    const compact = layoutCtx?.compact ?? false;
+    const shell = A2(() => ({ compact, slot: compact ? slot : null }), [compact, slot]);
     y2(() => {
       void offline.restore();
       Promise.resolve(trek.session.get("nav")).then(
@@ -4801,11 +4927,11 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       if (to) go(to);
       else trek.navigate("/dashboard");
     };
-    return /* @__PURE__ */ a3("div", { class: layoutCtx.compact ? "gc-app gc-app--compact" : "gc-app", ref: frameRef, children: [
-      layoutCtx.compact ? /* @__PURE__ */ a3(PhoneHeader, { title: viewTitle(nav), current: section, onBack: back, onPick: pick }) : /* @__PURE__ */ a3(TabBar, { current: section, onPick: pick }),
+    return /* @__PURE__ */ a3(Shell.Provider, { value: shell, children: /* @__PURE__ */ a3("div", { class: compact ? "gc-app gc-app--compact" : "gc-app", ref: frameRef, children: [
+      compact ? /* @__PURE__ */ a3(PhoneHeader, { title: viewTitle(nav), current: section, onBack: back, onPick: pick, slotRef: setSlot }) : /* @__PURE__ */ a3(TabBar, { current: section, onPick: pick }),
       /* @__PURE__ */ a3("div", { class: "trek-scroll gc-scroll", children: /* @__PURE__ */ a3("main", { class: "gc-main", children: /* @__PURE__ */ a3(Content, { nav, ctx: layoutCtx, go }) }) }),
       /* @__PURE__ */ a3(RejectedModal, {})
-    ] });
+    ] }) });
   }
   var VIEWS, DEFAULT_NAV, COMPACT_BELOW_PX;
   var init_app = __esm({

@@ -6,6 +6,7 @@ import { clearReadCache } from '../../src/client/api';
 import { setLanguage } from '../../src/client/i18n';
 import { offline } from '../../src/client/offline';
 import { ListView } from '../../src/client/views/ListView';
+import { Shell } from '../../src/client/views/Navigation';
 import type { EntryView, ListView as ListViewModel } from '../../src/shared/types';
 
 /** A real change event: Testing Library turns fireEvent.change into input once preact/compat is loaded. */
@@ -471,17 +472,32 @@ describe('ListView', () => {
       await waitFor(() => expect(body('removeEntry')).toEqual({ listId: 'l1', itemId: 'i1' }));
     });
 
-    it('docks the list name with the pack weight, on the desktop too', async () => {
-      for (const layout of [compact, ctx]) {
-        render(<ListView ctx={layout} listId="l1" go={() => {}} />);
-        await screen.findByText('Tent');
-        const bar = screen.getByRole('heading', { level: 1, name: 'Alps' }).closest('.gc-progress')!;
-        expect(bar.textContent).toContain('Pack weight');
-        expect(bar.textContent).toContain('1.00 kg');
-        // Sticky only holds within its parent, so the bar sits right in the view, not in the header.
-        expect(bar.closest('header')).toBeNull();
-        cleanup();
-      }
+    it('docks the list name with the pack weight in the header card', async () => {
+      render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
+      await screen.findByText('Tent');
+      const bar = screen.getByRole('heading', { level: 1, name: 'Alps' }).closest('.gc-view-head--sticky')!;
+      expect(bar.textContent).toContain('Pack weight');
+      expect(bar.textContent).toContain('1.00 kg');
+      // Sticky only holds within its parent, so the bar sits right in the view, not in the header.
+      expect(bar.closest('header')).toBeNull();
+    });
+
+    it('puts the list name and "+" into the phone header and docks the pack weight below', async () => {
+      const slot = document.createElement('div');
+      document.body.append(slot);
+      const go = vi.fn();
+      const { container } = render(
+        <Shell.Provider value={{ compact: true, slot }}>
+          <ListView ctx={compact} listId="l1" go={go} />
+        </Shell.Provider>,
+      );
+      await screen.findByText('Tent');
+      expect(within(slot).getByRole('heading', { level: 1 }).textContent).toBe('Alps');
+      fireEvent.click(within(slot).getByRole('button', { name: '+ from closet' }));
+      expect(go).toHaveBeenCalledWith({ view: 'closet', target: 'l1' });
+      expect(container.querySelector('.gc-progress')!.textContent).toContain('1.00 kg');
+      expect(container.querySelector('.gc-view-head')).toBeNull();
+      slot.remove();
     });
 
     it('keeps the list editing behind "Edit list"', async () => {
@@ -547,7 +563,7 @@ describe('ListView offline', () => {
     typeInto(wornField(), '1');
     await waitFor(() => expect(packWeight(container)).toContain('1.00 kg'));
     expect(wornField().value).toBe('1');
-    const bar = container.querySelector('.gc-progress')!;
+    const bar = container.querySelector('.gc-view-head')!;
     expect(within(bar as HTMLElement).getByRole('status').textContent).toBe('Offline – 1 changes waiting');
     expect(screen.queryByRole('alert')).toBeNull();
   });

@@ -341,7 +341,7 @@ describe('ClosetView', () => {
     expect(bar.classList.contains('gc-progress')).toBe(true);
     expect(within(bar).getByRole('combobox', { name: 'Target list' })).toBeTruthy();
     // Sticky only holds within its parent, so the bar is a direct child of the view.
-    expect(bar.parentElement!.querySelector(':scope > h1')).toBeTruthy();
+    expect(bar.parentElement!.querySelector(':scope > .gc-view-head')).toBeTruthy();
   });
 
   it('remembers collapsed categories per closet', async () => {

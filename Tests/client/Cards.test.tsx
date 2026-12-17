@@ -59,10 +59,10 @@ describe('cards', () => {
     expect(row.querySelectorAll('svg')).toHaveLength(2);
   });
 
-  it('Shares: creating a code, redeeming and the closets shared with me each in a card', async () => {
+  it('Shares: redeeming and the closets shared with me each in a card, creating a code in the header', async () => {
     render(<SharesView ctx={ctx} go={() => {}} />);
     await screen.findByText('Closet of Zed');
-    expect(within(card('Create code')).getByRole('button', { name: 'Create code' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '+ code' }).closest('.gc-view-head')).toBeTruthy();
     expect(within(card('Redeem code')).getByRole('heading', { level: 3 }).textContent).toBe('Redeem code');
     expect(within(card('Closets shared with me')).getByText('Closet of Zed')).toBeTruthy();
     expect(within(card('Lists shared with me')).getByText('Foreign')).toBeTruthy();

@@ -79,13 +79,15 @@ test('the closet page puts back, title and the sections menu above the content o
   const content = await card.boundingBox();
   expect(content!.y).toBeGreaterThanOrEqual(head!.y + head!.height);
   expect(content!.width).toBeGreaterThan(300);
-  await expect(app.getByRole('button', { name: 'Back' })).toBeVisible();
+  await expect(app.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+  await expect(app.getByRole('button', { name: '+ item' })).toBeVisible();
 });
 
 test('builds a list and sees totals', async () => {
   const page = await as('admin');
   await open(page, '/plugins/trek-packlist');
   const app = pluginFrame(page);
+  await app.getByRole('button', { name: '+ list' }).click();
   await app.getByPlaceholder('New list name').fill(LIST);
   await app.getByRole('button', { name: 'Create list' }).click();
   await app.getByRole('button', { name: '+ from closet' }).click();
@@ -212,6 +214,7 @@ test('shares the list with anna by code', async () => {
   await open(page, '/plugins/trek-packlist');
   let app = pluginFrame(page);
   await app.getByRole('button', { name: 'Shares' }).click();
+  await app.getByRole('button', { name: '+ code' }).click();
   await pickByLabel(app.getByLabel('Resource to share'), LIST);
   await app.getByRole('button', { name: 'Create code' }).click();
   shareCode = await app.getByLabel('Share code', { exact: true }).inputValue();

@@ -44,6 +44,7 @@ async function capture(page: Page, tripId: number) {
   const app = pluginFrame(page);
   const existing = app.getByRole('row').filter({ hasText: LIST });
   if ((await existing.count()) === 0) {
+    await app.getByRole('button', { name: '+ list' }).click();
     await app.getByPlaceholder('New list name').fill(LIST);
     await app.getByRole('button', { name: 'Create list' }).click();
   } else {

@@ -34,9 +34,6 @@
     .gc-table col.col-qty { width: 6em; }
     .gc-table col.col-entries { width: 6em; }
     .gc-table col.col-list-actions { width: 6em; }
-    /* A card holding a dropdown stays above the cards after it (each glass card is its own
-       stacking context), so the open dropdown is not drawn under them. */
-    .gc-card--raised { position: relative; z-index: 2; }
     /* Group names in the design kit's dropdown are disabled options: shown as headings. */
     .trek-select-option[aria-disabled="true"] {
       opacity: 1; cursor: default; color: var(--text-faint); font-size: 0.8em; font-weight: 600;
@@ -112,6 +109,15 @@
       width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
     }
     .gc-menu-item[aria-current="page"] { font-weight: 600; background: var(--bg-hover); }
+    /* The view fills the slot with its title and "+"; until then the fallback title shows. */
+    .gc-phone-slot { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .gc-phone-slot:empty { display: none; }
+    .gc-phone-slot:not(:empty) + .gc-phone-fallback { display: none; }
+    /* Desktop: a view's header card, the title on the left and its "+" action on the right. */
+    .gc-view-head { display: flex; align-items: center; gap: 16px; padding: 14px 20px; }
+    .gc-view-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+    .gc-view-action { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .gc-view-head--sticky { position: sticky; top: 0; z-index: 3; }
     /* List view: the name with the pack weight docks at the top of the frame. The bar spans
        the page padding (16px) and takes the screen colour so the rows slide under it unseen. */
     .gc-progress {
@@ -120,7 +126,6 @@
       margin-inline: -16px; padding: 8px 16px;
       background: var(--m-bg, var(--bg-primary, Canvas));
     }
-    .gc-progress > h1 { min-width: 0; overflow-wrap: anywhere; }
     /* Closet: search and target list share the docked bar; the search takes the room. */
     .gc-closet-bar > input[type="search"] { flex: 1; min-width: 0; }
     .gc-closet-bar > .gc-select-wrap { flex: none; max-width: 45%; min-width: 0; }

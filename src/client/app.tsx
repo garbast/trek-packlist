@@ -7,7 +7,7 @@ import { offline } from './offline';
 import { ClosetView } from './views/ClosetView';
 import { ListsView } from './views/ListsView';
 import { ListView } from './views/ListView';
-import { PhoneHeader, TabBar, type Section } from './views/Navigation';
+import { PhoneHeader, Shell, TabBar, type Section } from './views/Navigation';
 import { RejectedModal } from './views/OfflineStatus';
 import { SharesView } from './views/SharesView';
 
@@ -109,9 +109,12 @@ export function App() {
   const [ctx, setCtx] = useState<TrekContext | null>(null);
   const [nav, setNav] = useState<Nav>(DEFAULT_NAV);
   const frameRef = useRef<HTMLDivElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   // The frame only exists once the context arrived, so measuring starts then.
   const narrow = useNarrow(frameRef, COMPACT_BELOW_PX, ctx !== null);
   const layoutCtx = useMemo(() => (ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx), [ctx, narrow]);
+  const compact = layoutCtx?.compact ?? false;
+  const shell = useMemo(() => ({ compact, slot: compact ? slot : null }), [compact, slot]);
 
   useEffect(() => {
     // Edits queued before the frame was rebuilt in this app session.
@@ -148,18 +151,20 @@ export function App() {
   // case, so the content scrolls on its own (.trek-scroll applies only then) below the
   // navigation, which stays in place.
   return (
-    <div class={layoutCtx.compact ? 'gc-app gc-app--compact' : 'gc-app'} ref={frameRef}>
-      {layoutCtx.compact ? (
-        <PhoneHeader title={viewTitle(nav)} current={section} onBack={back} onPick={pick} />
-      ) : (
-        <TabBar current={section} onPick={pick} />
-      )}
-      <div class="trek-scroll gc-scroll">
-        <main class="gc-main">
-          <Content nav={nav} ctx={layoutCtx} go={go} />
-        </main>
+    <Shell.Provider value={shell}>
+      <div class={compact ? 'gc-app gc-app--compact' : 'gc-app'} ref={frameRef}>
+        {compact ? (
+          <PhoneHeader title={viewTitle(nav)} current={section} onBack={back} onPick={pick} slotRef={setSlot} />
+        ) : (
+          <TabBar current={section} onPick={pick} />
+        )}
+        <div class="trek-scroll gc-scroll">
+          <main class="gc-main">
+            <Content nav={nav} ctx={layoutCtx} go={go} />
+          </main>
+        </div>
+        <RejectedModal />
       </div>
-      <RejectedModal />
-    </div>
+    </Shell.Provider>
   );
 }

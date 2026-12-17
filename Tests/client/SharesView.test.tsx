@@ -79,6 +79,7 @@ describe('SharesView', () => {
   it('offers the own closet and the own lists under group headings, the closet first', async () => {
     render(<SharesView ctx={ctx} go={go} />);
     await screen.findByText('Anna');
+    fireEvent.click(screen.getByRole('button', { name: '+ code' }));
     const select = screen.getByLabelText('Resource to share') as HTMLSelectElement;
     const options = Array.from(select.querySelectorAll('option')).map((o) => [o.value, o.textContent, o.disabled]);
     expect(options).toEqual([
@@ -96,22 +97,31 @@ describe('SharesView', () => {
     invoke.mockImplementation((sub: string) => (sub === '/myLists' ? Promise.resolve({ data: [] }) : base(sub)));
     render(<SharesView ctx={ctx} go={go} />);
     await screen.findByText('Anna');
+    fireEvent.click(screen.getByRole('button', { name: '+ code' }));
     const select = screen.getByLabelText('Resource to share') as HTMLSelectElement;
     expect(Array.from(select.querySelectorAll('option')).map((o) => o.value)).toEqual(['group:closet', 'closet:c1']);
     expect(select.value).toBe('closet:c1');
   });
 
-  it('raises the create card above the cards after it', async () => {
+  it('creates a code in a modal opened by the header action, and starts afresh when reopened', async () => {
     render(<SharesView ctx={ctx} go={go} />);
     await screen.findByText('Anna');
-    expect(screen.getByRole('region', { name: 'Create code' }).classList.contains('gc-card--raised')).toBe(true);
+    expect(screen.queryByLabelText('Resource to share')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+ code' }));
+    const dialog = screen.getByRole('dialog', { name: 'New share code' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create code' }));
+    // The code shows in the still open modal.
+    expect(((await within(dialog).findByLabelText('Share code')) as HTMLInputElement).value).toBe('ABCDE-FGHJK-MNPQR-STVWX');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+ code' }));
+    expect(screen.queryByLabelText('Share code')).toBeNull();
   });
 
-  it('lists the cards in the order create, redeem, closet by me, closets with me, lists by me, lists with me', async () => {
+  it('lists the cards in the order redeem, closet by me, closets with me, lists by me, lists with me', async () => {
     render(<SharesView ctx={ctx} go={go} />);
     await screen.findByText('Anna');
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Create code',
       'Redeem code',
       'Closet shared by me',
       'Closets shared with me',
@@ -135,8 +145,10 @@ describe('SharesView', () => {
       return base(sub);
     });
     render(<SharesView ctx={ctx} go={go} />);
+    // Once the resources are in the modal, everything has loaded.
+    fireEvent.click(screen.getByRole('button', { name: '+ code' }));
     await screen.findByLabelText('Resource to share');
-    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Create code', 'Redeem code']);
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Redeem code']);
   });
 
   it('opens a closet shared with me', async () => {

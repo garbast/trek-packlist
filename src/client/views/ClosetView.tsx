@@ -11,6 +11,7 @@ import { ItemTable } from './closet/ItemTable';
 import { ImportDialog } from './ImportDialog';
 import { ItemForm } from './ItemForm';
 import { Modal } from './Modal';
+import { ViewHeader } from './Navigation';
 import { OfflineStatus, useOnlineOnly } from './OfflineStatus';
 
 /** Items per category card; each card pages on its own. */
@@ -286,7 +287,20 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId }:
 
   return (
     <div class="trek-stack">
-      <h1 class="trek-title">{isOwn ? t('view.closet') : t('closet.owner', { name: summary.ownerName })}</h1>
+      <ViewHeader
+        title={isOwn ? t('view.closet') : t('closet.owner', { name: summary.ownerName })}
+        action={
+          canEdit
+            ? {
+                label: t('closet.addItem'),
+                onClick: () => {
+                  setFormError('');
+                  setForm({});
+                },
+              }
+            : undefined
+        }
+      />
       {!canEdit && <p class="trek-muted">{t('closet.readOnly')}</p>}
       {error && (
         <p class="trek-error" role="alert">
@@ -295,17 +309,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId }:
       )}
 
       <div class="trek-cluster">
-        {canEdit && (
-          <button
-            type="button"
-            {...onlineOnly(() => {
-              setFormError('');
-              setForm({});
-            }, 'trek-btn trek-btn--primary')}
-          >
-            {t('closet.addItem')}
-          </button>
-        )}
         {isOwn && canEdit && (
           <button type="button" {...onlineOnly(() => setImporting(!importing), 'trek-btn trek-btn--secondary')}>
             {t('list.import')}

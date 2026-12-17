@@ -14,6 +14,7 @@ import type { CategoryGroup, EntryView, ListView as ListViewModel, Money, PriceT
 import { ImportDialog } from './ImportDialog';
 import { CollapsibleCard } from './Card';
 import { MAX_FIELD_QUANTITY, NumberField } from './NumberField';
+import { ViewHeader } from './Navigation';
 import { OfflineStatus, useOnlineOnly } from './OfflineStatus';
 
 const MAX_DESCRIPTION = 2000;
@@ -509,11 +510,6 @@ export function ListView({ ctx, listId, go }: Props) {
 
   const actions = (
     <div class="trek-cluster">
-      {canEdit && !ctx.compact && (
-        <button type="button" {...onlineOnly(() => go(closetNav), 'trek-btn trek-btn--primary')}>
-          {t('list.fromCloset')}
-        </button>
-      )}
       {isOwner && (
         <button type="button" {...onlineOnly(() => go({ view: 'shares', id: listId }), 'trek-btn trek-btn--secondary')}>
           {t('list.share')}
@@ -567,14 +563,17 @@ export function ListView({ ctx, listId, go }: Props) {
   return (
     <div class="trek-stack">
       {/* A direct child of the view, so it stays docked while the whole list scrolls. */}
-      <div class="trek-cluster gc-progress">
-        <h1 class="trek-title">{loaded.name}</h1>
+      <ViewHeader
+        title={loaded.name}
+        sticky
+        action={canEdit ? { label: t('list.fromCloset'), onClick: () => go(closetNav) } : undefined}
+      >
         <OfflineStatus />
         <span class="gc-pack-weight">
           <span class="trek-muted">{t('list.packWeight')}</span>{' '}
           <span class="num">{weight(totals.packCg, ctx.format)}</span>
         </span>
-      </div>
+      </ViewHeader>
       {ctx.compact ? (
         <>
           <header class="trek-stack">
@@ -582,11 +581,6 @@ export function ListView({ ctx, listId, go }: Props) {
             {!canEdit && loaded.description && <p>{loaded.description}</p>}
             {(canEdit || isOwner) && (
               <div class="trek-cluster">
-                {canEdit && (
-                  <button type="button" {...onlineOnly(() => go(closetNav), 'trek-btn trek-btn--primary')}>
-                    {t('list.fromCloset')}
-                  </button>
-                )}
                 <button
                   type="button"
                   aria-expanded={editing && !isOff}
