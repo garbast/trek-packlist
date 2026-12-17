@@ -128,7 +128,7 @@ describe('SharesView', () => {
       'Lists shared by me',
       'Lists shared with me',
     ]);
-    expect(within(screen.getByRole('region', { name: 'Closet shared by me' })).getByText('Ben')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Closet shared by me' })).getByText('to Ben')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Closets shared with me' })).getByText('Closet of Cleo')).toBeTruthy();
     const listsByMe = within(screen.getByRole('region', { name: 'Lists shared by me' }));
     expect(listsByMe.getByText('Alps')).toBeTruthy();
@@ -167,17 +167,40 @@ describe('SharesView', () => {
     expect(go).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the shared closet as one card with everyone it is shared with', async () => {
+  it('shows each share of the own closet as a card with Revoke in the head band', async () => {
     render(<SharesView ctx={ctx} go={go} />);
     const section = await screen.findByRole('region', { name: 'Closet shared by me' });
     const card = within(section).getByRole('article', { name: 'My closet' });
-    expect(within(card).getByText('Shared with')).toBeTruthy();
-    expect(within(card).getByText('Ben')).toBeTruthy();
+    expect(within(card).getByText('to Ben')).toBeTruthy();
     fireEvent.click(within(card).getByRole('button', { name: 'Revoke: Ben' }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(go).not.toHaveBeenCalled();
-    fireEvent.click(within(card).getByRole('button', { name: 'My closet' }));
+    fireEvent.click(within(card).getByRole('button', { name: /^My closet/ }));
     expect(go).toHaveBeenCalledWith({ view: 'closet' });
+  });
+
+  it('removes a closet shared with me after asking, and loads the closets again', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
+    const section = await screen.findByRole('region', { name: 'Closets shared with me' });
+    const card = within(section).getByRole('article', { name: 'Closet of Cleo' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(input('leaveShare')).toEqual({ resourceType: 'closet', resourceId: 'c9' }));
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('closet of Cleo'), danger: true }));
+    await waitFor(() => expect(invoke.mock.calls.filter((c) => c[0] === '/listClosets')).toHaveLength(2));
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('removes a list shared with me, and keeps it when the question is declined', async () => {
+    confirm.mockResolvedValueOnce(false);
+    render(<SharesView ctx={ctx} go={go} />);
+    const section = await screen.findByRole('region', { name: 'Lists shared with me' });
+    const card = within(section).getByRole('article', { name: 'Foreign' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(invoke.mock.calls.some((c) => c[0] === '/leaveShare')).toBe(false);
+    fireEvent.click(within(card).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(input('leaveShare')).toEqual({ resourceType: 'list', resourceId: 'l3' }));
+    expect(confirm.mock.calls[1]![0].message).toContain('"Foreign" by Zed');
   });
 
   it('shows a closet shared with me as an indigo card that opens it', async () => {

@@ -21123,6 +21123,15 @@ async function listShares(oc) {
   })).sort((a, b) => byName2(a.resourceName, b.resourceName) || byName2(a.ownerName, b.ownerName));
   return { outgoing, incoming };
 }
+async function leaveShare(oc, input2) {
+  const { db, actor } = oc;
+  const grant = await db.one(
+    sql`SELECT id FROM grants
+        WHERE resource_type = ${input2.resourceType} AND resource_id = ${input2.resourceId} AND grantee_id = ${actor.userId}`
+  );
+  assert2(grant !== null, "leave share");
+  await db.run(sql`DELETE FROM grants WHERE id = ${grant.id}`);
+}
 async function revokeGrant(oc, input2) {
   const { db } = oc;
   const grant = await db.one(
@@ -21142,6 +21151,11 @@ var sharingOps = [
   ),
   defineOp("redeemCode", external_exports.object({ code: external_exports.string().max(100) }), (input2, oc) => redeemCode(oc, input2)),
   defineOp("listShares", external_exports.object({}).optional(), (_input, oc) => listShares(oc)),
+  defineOp(
+    "leaveShare",
+    external_exports.object({ resourceType: external_exports.enum(["list", "closet"]), resourceId: external_exports.string().min(1) }),
+    (input2, oc) => leaveShare(oc, input2)
+  ),
   defineOp("revokeGrant", external_exports.object({ grantId: external_exports.string().min(1) }), (input2, oc) => revokeGrant(oc, input2))
 ];
 

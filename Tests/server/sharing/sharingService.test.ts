@@ -7,6 +7,7 @@ import {
   listShares,
   normalizeCode,
   redeemCode,
+  leaveShare,
   revokeGrant,
 } from '../../../src/server/sharing/sharingService';
 import { insertCloset, insertGrant, insertList } from '../../Support/fixtures';
@@ -192,6 +193,27 @@ describe.each(engines())('sharing ($name)', ({ name }) => {
     await expect(revokeGrant(as(2), { grantId })).rejects.toMatchObject({ code: 'forbidden' });
     await expect(revokeGrant(as(3), { grantId })).rejects.toMatchObject({ code: 'forbidden' });
     await expect(revokeGrant(as(OWNER), { grantId: 'nope' })).rejects.toMatchObject({ code: 'forbidden' });
+    expect(await canEditList(db, 2, listId)).toBe(true);
+  });
+
+  it('a grantee leaves a list or closet share; the other grants stay', async () => {
+    const { as, db, listId, closetId } = await setup();
+    await insertGrant(db, 'list', listId, 2);
+    await insertGrant(db, 'list', listId, 3);
+    await insertGrant(db, 'closet', closetId, 2);
+    await leaveShare(as(2), { resourceType: 'list', resourceId: listId });
+    expect(await canEditList(db, 2, listId)).toBe(false);
+    expect(await canEditList(db, 3, listId)).toBe(true);
+    await leaveShare(as(2), { resourceType: 'closet', resourceId: closetId });
+    expect((await listShares(as(2))).incoming).toEqual([]);
+  });
+
+  it('only the grantee can leave a share, and only one that exists', async () => {
+    const { as, db, listId } = await setup();
+    await insertGrant(db, 'list', listId, 2);
+    await expect(leaveShare(as(3), { resourceType: 'list', resourceId: listId })).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(leaveShare(as(OWNER), { resourceType: 'list', resourceId: listId })).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(leaveShare(as(2), { resourceType: 'closet', resourceId: listId })).rejects.toMatchObject({ code: 'forbidden' });
     expect(await canEditList(db, 2, listId)).toBe(true);
   });
 

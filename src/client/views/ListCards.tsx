@@ -15,6 +15,8 @@ interface Actions {
   onDuplicate?(id: string): void;
   /** Only for lists the viewer owns. */
   onDelete?(list: ListSummary): void;
+  /** Only for lists shared with the viewer: drops the share. */
+  onLeave?(list: ListSummary): void;
 }
 
 /** A card for one share of the list: the grantee under the name, and Revoke as its only action. */
@@ -52,6 +54,7 @@ export function ListCard({
   onOpen,
   onDuplicate,
   onDelete,
+  onLeave,
   grant,
 }: Actions & { list: ListSummary; ctx: TrekContext; grant?: GrantOf }) {
   const { compact } = useContext(Shell);
@@ -59,6 +62,7 @@ export function ListCard({
   const [menu, setMenu] = useState(false);
   const open = () => onOpen(list.id);
   const remove = onDelete && list.isOwn ? () => onDelete(list) : undefined;
+  const leave = onLeave && !list.isOwn ? () => onLeave(list) : undefined;
   const { totals } = list;
   const prices = totals ? (totals.price.converted ? [totals.price.converted] : totals.price.perCurrency) : [];
   const hasPrices = (totals?.price.perCurrency.length ?? 0) > 0;
@@ -124,6 +128,11 @@ export function ListCard({
                   <TrashIcon />
                 </button>
               )}
+              {leave && (
+                <button type="button" aria-label={t('shares.leave')} title={t('shares.leave')} {...guarded(leave, `${round} gc-lc-danger`)}>
+                  <RevokeIcon />
+                </button>
+              )}
             </>
           )}
         </div>
@@ -170,6 +179,12 @@ export function ListCard({
                 {t('common.delete')}
               </button>
             )}
+            {leave && (
+              <button type="button" role="menuitem" {...onlineOnly(() => { setMenu(false); leave(); }, 'gc-sheet-item gc-sheet-item--danger')}>
+                <span class="gc-sheet-icon"><RevokeIcon /></span>
+                {t('shares.leave')}
+              </button>
+            )}
           </div>
         </Modal>
       )}
@@ -177,27 +192,24 @@ export function ListCard({
   );
 }
 
-/**
- * The own closet with everyone it is shared with, each with Revoke; one card, since the
- * closet is the same for all of them. A click elsewhere on the card opens the closet.
- */
-export function ClosetShareCard({
-  grants,
+/** One share of the own closet: the grantee under "My closet" and Revoke in the head band; a click opens the closet. */
+export function ClosetGrantCard({
+  granteeName,
   onOpen,
   onRevoke,
   busy,
 }: {
-  grants: { grantId: string; granteeName: string }[];
+  granteeName: string;
   onOpen(): void;
-  onRevoke(grant: { grantId: string; granteeName: string }): void;
+  onRevoke(): void;
   busy: boolean;
 }) {
-  const onlineOnly = useOnlineOnly();
+  const guard = useOnlineOnly()(onRevoke, 'trek-btn trek-btn--ghost gc-lc-action gc-lc-danger');
   const title = t('view.closet');
   return (
     <article class="gc-list-card gc-list-card--own" aria-label={title}>
       <div role="presentation" class="gc-lc-inner" onClick={onOpen}>
-        <div class="gc-lc-head">
+        <div class="gc-lc-head gc-lc-head--alone">
           <span class="gc-lc-icon" aria-hidden="true">
             <WardrobeIcon />
           </span>
@@ -210,43 +222,31 @@ export function ClosetShareCard({
             }}
           >
             <span class="gc-lc-name">{title}</span>
+            <span class="gc-lc-owner">{t('shares.to', { name: granteeName })}</span>
           </button>
-        </div>
-        <div class="gc-lc-body">
-          <div class="gc-lc-field">
-            <div class="gc-lc-label">{t('shares.sharedWith')}</div>
-            <ul class="gc-lc-people">
-              {grants.map((g) => {
-                const guard = onlineOnly(() => onRevoke(g), 'trek-btn trek-btn--ghost gc-lc-revoke');
-                return (
-                  <li key={g.grantId} class="gc-lc-box gc-lc-person">
-                    <span class="gc-lc-person-name">{g.granteeName}</span>
-                    <button
-                      type="button"
-                      aria-label={`${t('shares.revoke')}: ${g.granteeName}`}
-                      disabled={busy}
-                      {...guard}
-                      onClick={(e: Event) => {
-                        e.stopPropagation();
-                        guard.onClick(e);
-                      }}
-                    >
-                      {t('shares.revoke')}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <button
+            type="button"
+            aria-label={`${t('shares.revoke')}: ${granteeName}`}
+            title={t('shares.revoke')}
+            disabled={busy}
+            {...guard}
+            onClick={(e: Event) => {
+              e.stopPropagation();
+              guard.onClick(e);
+            }}
+          >
+            <RevokeIcon />
+          </button>
         </div>
       </div>
     </article>
   );
 }
 
-/** A closet shared with me, in indigo like the shared lists: the owner, the access, and Edit to open it. */
-export function SharedClosetCard({ closet, onOpen }: { closet: ClosetSummary; onOpen(): void }) {
+/** A closet shared with me, in indigo like the shared lists: the owner, the access, Edit to open it and Remove. */
+export function SharedClosetCard({ closet, onOpen, onLeave }: { closet: ClosetSummary; onOpen(): void; onLeave(): void }) {
   const title = t('closet.owner', { name: closet.ownerName });
+  const guard = useOnlineOnly()(onLeave, 'trek-btn trek-btn--ghost gc-lc-action gc-lc-danger');
   const stop = (e: Event) => {
     e.stopPropagation();
     onOpen();
@@ -263,6 +263,18 @@ export function SharedClosetCard({ closet, onOpen }: { closet: ClosetSummary; on
           </button>
           <button type="button" class="trek-btn trek-btn--ghost gc-lc-action" aria-label={t('common.edit')} title={t('common.edit')} onClick={stop}>
             <PencilIcon />
+          </button>
+          <button
+            type="button"
+            aria-label={t('shares.leave')}
+            title={t('shares.leave')}
+            {...guard}
+            onClick={(e: Event) => {
+              e.stopPropagation();
+              guard.onClick(e);
+            }}
+          >
+            <RevokeIcon />
           </button>
         </div>
         <div class="gc-lc-body">

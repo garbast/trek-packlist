@@ -5,7 +5,7 @@ import type { TrekContext } from '../context';
 import { t } from '../i18n';
 import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
-import { ClosetShareCard, ListCard, ListCards, SharedClosetCard } from './ListCards';
+import { ClosetGrantCard, ListCard, ListCards, SharedClosetCard } from './ListCards';
 import { Modal } from './Modal';
 import { ViewHeader } from './Navigation';
 import { RedeemCard } from './RedeemCard';
@@ -183,6 +183,35 @@ export function SharesView({ ctx, initialId, go }: Props) {
     }
   };
 
+  /** Drops a share given to me, after asking; then the page shows what is left. */
+  const leave = async (resourceType: ResourceType, resourceId: string, message: string) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const ok = await trek.confirm({
+        message,
+        confirmLabel: t('shares.leave'),
+        cancelLabel: t('common.cancel'),
+        danger: true,
+      });
+      if (!ok) return;
+      await call('leaveShare', { resourceType, resourceId });
+      const [nextLists, nextClosets] = await Promise.all([
+        call<ListSummary[]>('myLists', { totals: true }),
+        call<ClosetSummary[]>('listClosets', {}),
+      ]);
+      setLists(nextLists);
+      setClosets(nextClosets);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  };
+
   const duplicate = async (id: string) => {
     setError('');
     try {
@@ -314,14 +343,18 @@ export function SharesView({ ctx, initialId, go }: Props) {
       {closetGrants.length > 0 && (
         <section class="trek-stack" aria-label={t('shares.closetByMe')}>
           <h3 class="trek-subtitle gc-section-title">{t('shares.closetByMe')}</h3>
-          <div class="gc-list-cards">
-            <ClosetShareCard
-              grants={closetGrants}
-              busy={busy}
-              onOpen={() => go({ view: 'closet' })}
-              onRevoke={(g) => void revoke(g.grantId, g.granteeName)}
-            />
-          </div>
+          <ul class="gc-list-cards">
+            {closetGrants.map((g) => (
+              <li key={g.grantId}>
+                <ClosetGrantCard
+                  granteeName={g.granteeName}
+                  busy={busy}
+                  onOpen={() => go({ view: 'closet' })}
+                  onRevoke={() => void revoke(g.grantId, g.granteeName)}
+                />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {sharedClosets.length > 0 && (
@@ -330,7 +363,11 @@ export function SharesView({ ctx, initialId, go }: Props) {
           <ul class="gc-list-cards">
             {sharedClosets.map((c) => (
               <li key={c.id}>
-                <SharedClosetCard closet={c} onOpen={() => go({ view: 'closet', id: c.id })} />
+                <SharedClosetCard
+                  closet={c}
+                  onOpen={() => go({ view: 'closet', id: c.id })}
+                  onLeave={() => void leave('closet', c.id, t('shares.leaveCloset', { owner: c.ownerName }))}
+                />
               </li>
             ))}
           </ul>
@@ -357,7 +394,13 @@ export function SharesView({ ctx, initialId, go }: Props) {
         // The lists are cards of their own, so no card around them, only the heading.
         <section class="trek-stack" aria-label={t('shares.listsWithMe')}>
           <h3 class="trek-subtitle gc-section-title">{t('shares.listsWithMe')}</h3>
-          <ListCards lists={sharedLists} ctx={ctx} onOpen={(id) => go({ view: 'list', id })} onDuplicate={(id) => void duplicate(id)} />
+          <ListCards
+            lists={sharedLists}
+            ctx={ctx}
+            onOpen={(id) => go({ view: 'list', id })}
+            onDuplicate={(id) => void duplicate(id)}
+            onLeave={(l) => void leave('list', l.id, t('shares.leaveList', { name: l.name, owner: l.ownerName }))}
+          />
         </section>
       )}
     </div>

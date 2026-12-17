@@ -185,6 +185,17 @@ export async function listShares(oc: OpContext): Promise<{ outgoing: OutgoingSha
   return { outgoing, incoming };
 }
 
+/** The grantee drops a share they were given; only the owner can share it again. */
+export async function leaveShare(oc: OpContext, input: { resourceType: ResourceType; resourceId: string }): Promise<void> {
+  const { db, actor } = oc;
+  const grant = await db.one<{ id: string }>(
+    sql`SELECT id FROM grants
+        WHERE resource_type = ${input.resourceType} AND resource_id = ${input.resourceId} AND grantee_id = ${actor.userId}`,
+  );
+  assert(grant !== null, 'leave share');
+  await db.run(sql`DELETE FROM grants WHERE id = ${grant.id}`);
+}
+
 export async function revokeGrant(oc: OpContext, input: { grantId: string }): Promise<void> {
   const { db } = oc;
   const grant = await db.one<{ resource_type: ResourceType; resource_id: string }>(
