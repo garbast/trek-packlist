@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { BASE, open, pluginFrame, prepareSessions } from './seed';
 
 // Store screenshots (1600x900, light theme). Run on a freshly reset instance after
-// the smoke suite has imported the fixture once: builds a representative list from
-// the fixture, assigns it in "Alps 2027" and ticks a few items.
+// the smoke suite has imported the fixture once: deletes the smoke suite's lists, builds
+// a representative list from the fixture, assigns it in "Alps 2027" and ticks a few items.
 const TRIP_REPO = process.env.TRIP_REPO ?? join(__dirname, '../../TREK-packlist-trip');
 const LIST = 'Hut tour';
 const ITEMS = ['Rucksack', 'Trekking Poles', 'Poncho', 'Windstopper', 'Longsleeve', 'Brotdose', 'Wanderstiefel', 'Buff', 'Taschenmesser', 'Handytasche'];
@@ -39,7 +39,19 @@ test('captures the store screenshots', async ({ browser }) => {
   }
 });
 
+/** The smoke suite leaves lists named "Alps <base36 time>"; the store shot leaves them out. */
+async function dropSmokeLists(page: Page) {
+  const op = async (name: string, input: unknown) => {
+    const res = await page.request.post(`/api/plugins/trek-packlist/${name}`, { data: { input }, headers: { origin: BASE } });
+    expect(res.ok(), `${name}: ${res.status()}`).toBe(true);
+    return ((await res.json()) as { data: unknown }).data;
+  };
+  const lists = (await op('myLists', {})) as { id: string; name: string; isOwn: boolean }[];
+  for (const list of lists) if (list.isOwn && /^Alps [0-9a-z]+$/.test(list.name)) await op('deleteList', { listId: list.id });
+}
+
 async function capture(page: Page, tripId: number) {
+  await dropSmokeLists(page);
   await open(page, '/plugins/trek-packlist');
   const app = pluginFrame(page);
   const existing = app.getByRole('article', { name: LIST });
