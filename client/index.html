@@ -32,8 +32,6 @@
     .gc-table col.col-price { width: 7.5em; }
     .gc-table col.col-actions { width: 8em; }
     .gc-table col.col-qty { width: 6em; }
-    .gc-table col.col-entries { width: 6em; }
-    .gc-table col.col-list-actions { width: 6em; }
     /* Group names in the design kit's dropdown are disabled options: shown as headings. */
     .trek-select-option[aria-disabled="true"] {
       opacity: 1; cursor: default; color: var(--text-faint); font-size: 0.8em; font-weight: 600;
@@ -170,6 +168,7 @@
       border-radius: 10px; background: var(--bg-card, Canvas); text-align: center; font-weight: 600; font-size: 12.5px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
     }
+    .gc-section-title { margin: 8px 0 0; }
     .gc-lc-prices { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     .gc-lc-price {
       display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
@@ -872,9 +871,6 @@
         "lists.entryCount": "{count} entries",
         "lists.ownedBy": "by {name}",
         "lists.duplicate": "Duplicate",
-        "lists.col.name": "Name",
-        "lists.col.entries": "Entries",
-        "lists.col.actions": "Actions",
         "lists.duplicated": "Copied to My lists.",
         "lists.card.total": "Total",
         "lists.card.pack": "Pack",
@@ -1058,9 +1054,6 @@
         "lists.entryCount": "{count} Eintr\xE4ge",
         "lists.ownedBy": "von {name}",
         "lists.duplicate": "Duplizieren",
-        "lists.col.name": "Name",
-        "lists.col.entries": "Eintr\xE4ge",
-        "lists.col.actions": "Aktionen",
         "lists.duplicated": "In Meine Listen kopiert.",
         "lists.card.total": "Gesamt",
         "lists.card.pack": "Pack",
@@ -4677,48 +4670,6 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     }
   });
 
-  // src/client/views/ListTable.tsx
-  function ListTable({
-    lists,
-    onOpen,
-    onDuplicate
-  }) {
-    return /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--lists", children: [
-      /* @__PURE__ */ a3("colgroup", { children: [
-        /* @__PURE__ */ a3("col", {}),
-        /* @__PURE__ */ a3("col", { class: "col-entries" }),
-        /* @__PURE__ */ a3("col", { class: "col-list-actions" })
-      ] }),
-      /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("lists.col.name") }),
-        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("lists.col.entries") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("lists.col.actions") })
-      ] }) }),
-      /* @__PURE__ */ a3("tbody", { children: lists.map((l3) => /* @__PURE__ */ a3("tr", { children: [
-        /* @__PURE__ */ a3("td", { children: [
-          l3.name,
-          !l3.isOwn && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
-            " ",
-            t3("lists.ownedBy", { name: l3.ownerName })
-          ] })
-        ] }),
-        /* @__PURE__ */ a3("td", { class: "num", children: l3.entryCount }),
-        /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:2px", children: [
-          /* @__PURE__ */ a3(IconButton, { label: t3("common.open"), onClick: () => onOpen(l3.id), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
-          /* @__PURE__ */ a3(IconButton, { label: t3("lists.duplicate"), onClick: () => onDuplicate(l3.id), children: /* @__PURE__ */ a3(CopyIcon, {}) })
-        ] }) })
-      ] }, l3.id)) })
-    ] }) });
-  }
-  var init_ListTable = __esm({
-    "src/client/views/ListTable.tsx"() {
-      "use strict";
-      init_icons();
-      init_i18n();
-      init_jsxRuntime();
-    }
-  });
-
   // src/client/views/RedeemCard.tsx
   function RedeemCard({ go }) {
     const [code, setCode] = s2("");
@@ -4817,13 +4768,13 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         if (seq === latest.current) setError(errorMessage4(err));
       }
     }, []);
-    const loadLists = F2(async () => setLists(await call("myLists", {})), []);
+    const loadLists = F2(async () => setLists(await call("myLists", { totals: true })), []);
     y2(() => {
       let cancelled = false;
       void (async () => {
         try {
           const [nextLists, nextClosets] = await Promise.all([
-            call("myLists", {}),
+            call("myLists", { totals: true }),
             call("listClosets", {})
           ]);
           if (cancelled) return;
@@ -5021,7 +4972,11 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         ] }),
         revokeButton(g3)
       ] }, g3.grantId)) }) }),
-      sharedLists.length > 0 && /* @__PURE__ */ a3(Card, { title: t3("shares.listsWithMe"), children: /* @__PURE__ */ a3(ListTable, { lists: sharedLists, onOpen: (id) => go({ view: "list", id }), onDuplicate: (id) => void duplicate(id) }) })
+      sharedLists.length > 0 && // The lists are cards of their own, so no card around them, only the heading.
+      /* @__PURE__ */ a3("section", { class: "trek-stack", "aria-label": t3("shares.listsWithMe"), children: [
+        /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-section-title", children: t3("shares.listsWithMe") }),
+        /* @__PURE__ */ a3(ListCards, { lists: sharedLists, ctx, onOpen: (id) => go({ view: "list", id }), onDuplicate: (id) => void duplicate(id) })
+      ] })
     ] });
   }
   var errorMessage4, listStyle;
@@ -5033,7 +4988,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_icons();
       init_i18n();
       init_Card();
-      init_ListTable();
+      init_ListCards();
       init_Modal();
       init_Navigation();
       init_RedeemCard();

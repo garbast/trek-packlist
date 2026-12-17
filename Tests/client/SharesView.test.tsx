@@ -160,9 +160,13 @@ describe('SharesView', () => {
 
   it('opens and duplicates a list shared with me', async () => {
     render(<SharesView ctx={ctx} go={go} />);
-    const card = await screen.findByRole('region', { name: 'Lists shared with me' });
-    expect(within(card).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Entries', 'Actions']);
-    fireEvent.click(within(card).getByRole('button', { name: 'Open' }));
+    const section = await screen.findByRole('region', { name: 'Lists shared with me' });
+    const card = within(section).getByRole('article', { name: 'Foreign' });
+    expect(card.classList.contains('gc-list-card--shared')).toBe(true);
+    expect(within(card).getByText('by Zed')).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(input('myLists')).toEqual({ totals: true });
+    fireEvent.click(within(card).getByRole('button', { name: 'Edit' }));
     expect(go).toHaveBeenCalledWith({ view: 'list', id: 'l3' });
     fireEvent.click(within(card).getByRole('button', { name: 'Duplicate' }));
     await waitFor(() => expect(input('duplicateList')).toEqual({ id: 'l3' }));

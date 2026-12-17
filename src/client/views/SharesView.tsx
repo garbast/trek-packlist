@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
 import { Card } from './Card';
-import { ListTable } from './ListTable';
+import { ListCards } from './ListCards';
 import { Modal } from './Modal';
 import { ViewHeader } from './Navigation';
 import { RedeemCard } from './RedeemCard';
@@ -86,14 +86,14 @@ export function SharesView({ ctx, initialId, go }: Props) {
     }
   }, []);
 
-  const loadLists = useCallback(async () => setLists(await call<ListSummary[]>('myLists', {})), []);
+  const loadLists = useCallback(async () => setLists(await call<ListSummary[]>('myLists', { totals: true })), []);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const [nextLists, nextClosets] = await Promise.all([
-          call<ListSummary[]>('myLists', {}),
+          call<ListSummary[]>('myLists', { totals: true }),
           call<ClosetSummary[]>('listClosets', {}),
         ]);
         if (cancelled) return;
@@ -359,9 +359,11 @@ export function SharesView({ ctx, initialId, go }: Props) {
         </Card>
       )}
       {sharedLists.length > 0 && (
-        <Card title={t('shares.listsWithMe')}>
-          <ListTable lists={sharedLists} onOpen={(id) => go({ view: 'list', id })} onDuplicate={(id) => void duplicate(id)} />
-        </Card>
+        // The lists are cards of their own, so no card around them, only the heading.
+        <section class="trek-stack" aria-label={t('shares.listsWithMe')}>
+          <h3 class="trek-subtitle gc-section-title">{t('shares.listsWithMe')}</h3>
+          <ListCards lists={sharedLists} ctx={ctx} onOpen={(id) => go({ view: 'list', id })} onDuplicate={(id) => void duplicate(id)} />
+        </section>
       )}
     </div>
   );
