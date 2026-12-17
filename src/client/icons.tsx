@@ -126,17 +126,6 @@ export const PlusIcon = () => (
   </Icon>
 );
 
-export const ListIcon = () => (
-  <Icon>
-    <path d="M3 6h.01" />
-    <path d="M3 12h.01" />
-    <path d="M3 18h.01" />
-    <path d="M8 6h13" />
-    <path d="M8 12h13" />
-    <path d="M8 18h13" />
-  </Icon>
-);
-
 export const BackpackIcon = () => (
   <Icon>
     <path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
@@ -144,6 +133,18 @@ export const BackpackIcon = () => (
     <path d="M8 18h8" />
     <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" />
     <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+  </Icon>
+);
+
+// From Lucide 1.94 (TREK 5.3.0 bundles an older Lucide without it).
+export const WardrobeIcon = () => (
+  <Icon>
+    <path d="M12 2v14" />
+    <path d="M16 9h.01" />
+    <path d="M20 16H4" />
+    <path d="M20 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" />
+    <path d="M4 20h16" />
+    <path d="M8 9h.01" />
   </Icon>
 );
 

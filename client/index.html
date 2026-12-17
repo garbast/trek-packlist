@@ -1795,7 +1795,7 @@
       }
     );
   }
-  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, ListIcon, BackpackIcon, ShareIcon;
+  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1845,20 +1845,20 @@
         /* @__PURE__ */ a3("path", { d: "M5 12h14" }),
         /* @__PURE__ */ a3("path", { d: "M12 5v14" })
       ] });
-      ListIcon = () => /* @__PURE__ */ a3(Icon, { children: [
-        /* @__PURE__ */ a3("path", { d: "M3 6h.01" }),
-        /* @__PURE__ */ a3("path", { d: "M3 12h.01" }),
-        /* @__PURE__ */ a3("path", { d: "M3 18h.01" }),
-        /* @__PURE__ */ a3("path", { d: "M8 6h13" }),
-        /* @__PURE__ */ a3("path", { d: "M8 12h13" }),
-        /* @__PURE__ */ a3("path", { d: "M8 18h13" })
-      ] });
       BackpackIcon = () => /* @__PURE__ */ a3(Icon, { children: [
         /* @__PURE__ */ a3("path", { d: "M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" }),
         /* @__PURE__ */ a3("path", { d: "M8 10h8" }),
         /* @__PURE__ */ a3("path", { d: "M8 18h8" }),
         /* @__PURE__ */ a3("path", { d: "M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" }),
         /* @__PURE__ */ a3("path", { d: "M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" })
+      ] });
+      WardrobeIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M12 2v14" }),
+        /* @__PURE__ */ a3("path", { d: "M16 9h.01" }),
+        /* @__PURE__ */ a3("path", { d: "M20 16H4" }),
+        /* @__PURE__ */ a3("path", { d: "M20 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" }),
+        /* @__PURE__ */ a3("path", { d: "M4 20h16" }),
+        /* @__PURE__ */ a3("path", { d: "M8 9h.01" })
       ] });
       ShareIcon = () => /* @__PURE__ */ a3(Icon, { children: [
         /* @__PURE__ */ a3("circle", { cx: "18", cy: "5", r: "3" }),
@@ -3464,8 +3464,8 @@
       init_OfflineStatus();
       init_jsxRuntime();
       TABS = [
-        { id: "lists", label: "nav.lists", icon: ListIcon },
-        { id: "closet", label: "nav.myCloset", icon: BackpackIcon },
+        { id: "lists", label: "nav.lists", icon: BackpackIcon },
+        { id: "closet", label: "nav.myCloset", icon: WardrobeIcon },
         { id: "shares", label: "nav.shares", icon: ShareIcon }
       ];
       Shell = Q({ compact: false, slot: null });

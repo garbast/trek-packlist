@@ -2,7 +2,7 @@ import { createContext, type ComponentChildren, type FunctionComponent } from 'p
 import { createPortal } from 'preact/compat';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { anchorBelow, type Anchor } from '../anchor';
-import { BackIcon, BackpackIcon, ListIcon, MoreIcon, PlusIcon, ShareIcon } from '../icons';
+import { BackIcon, BackpackIcon, MoreIcon, PlusIcon, ShareIcon, WardrobeIcon } from '../icons';
 import { t, type MessageKey } from '../i18n';
 import { useOnlineOnly } from './OfflineStatus';
 
@@ -15,8 +15,8 @@ interface Tab {
 }
 
 const TABS: readonly Tab[] = [
-  { id: 'lists', label: 'nav.lists', icon: ListIcon },
-  { id: 'closet', label: 'nav.myCloset', icon: BackpackIcon },
+  { id: 'lists', label: 'nav.lists', icon: BackpackIcon },
+  { id: 'closet', label: 'nav.myCloset', icon: WardrobeIcon },
   { id: 'shares', label: 'nav.shares', icon: ShareIcon },
 ];
 

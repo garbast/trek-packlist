@@ -15,7 +15,7 @@ import {
 import { getListView } from '../view/listView';
 
 export const listOps = [
-  defineOp('myLists', z.object({}).optional(), (_input, oc) => myLists(oc)),
+  defineOp('myLists', z.object({ totals: z.boolean().optional() }).optional(), (input, oc) => myLists(oc, { totals: input?.totals })),
   defineOp('createList', createListSchema, (input, oc) => createList(oc, input)),
   defineOp('updateList', updateListSchema, (input, oc) => updateList(oc, input)),
   defineOp('duplicateList', z.object({ id: z.string().min(1) }), (input, oc) => duplicateList(oc, input)),

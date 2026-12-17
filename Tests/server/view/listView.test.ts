@@ -5,6 +5,7 @@ import { sql } from '../../../src/server/db/sql';
 import { AppError } from '../../../src/server/http/errors';
 import type { OpContext } from '../../../src/server/http/ops';
 import { RateTable } from '../../../src/server/money/rates';
+import { myLists } from '../../../src/server/lists/listService';
 import { buildListView, getListView } from '../../../src/server/view/listView';
 import { insertCloset, insertGrant, insertList } from '../../Support/fixtures';
 import { engines, makeHarness } from '../../Support/harness';
@@ -24,10 +25,8 @@ describe.each(engines())('list view ($name)', ({ name }) => {
     const h = await makeHarness({ engine: name });
     closers.push(h.close);
     const db = h.db;
-    const rates = await RateTable.load(
-      createMockHost({ grants: ['rates:read'], ratesResult: { USD: 1.1 } }).ctx,
-      'EUR',
-    );
+    const rateHost = createMockHost({ grants: ['rates:read'], ratesResult: { USD: 1.1 } });
+    const rates = await RateTable.load(rateHost.ctx, 'EUR');
     const closets = new Map<number, string>();
     const closetOf = async (u: number) => {
       if (!closets.has(u)) closets.set(u, await insertCloset(db, u));
@@ -62,7 +61,9 @@ describe.each(engines())('list view ($name)', ({ name }) => {
       );
     const oc = (u: number): OpContext => ({ ctx: h.ctx, db, actor: actor(u), now: () => 1 });
     const view = (viewerId = OWNER) => buildListView(oc(viewerId), listId, { userId: viewerId, currency: 'EUR' }, rates);
-    return { db, category, item, put, listId, oc, view };
+    // The harness context with the rates of the host above, for code that loads its own RateTable.
+    const ocWithRates = (u: number): OpContext => ({ ...oc(u), ctx: { ...h.ctx, rates: rateHost.ctx.rates } });
+    return { db, category, item, put, listId, oc, ocWithRates, view };
   }
 
   it('groups by category name across closets', async () => {
@@ -160,5 +161,29 @@ describe.each(engines())('list view ($name)', ({ name }) => {
     expect((await s.view(OWNER)).ownerClosetId).toBe(ownerCloset);
     await insertGrant(s.db, 'list', s.listId, OTHER);
     expect((await s.view(OTHER)).ownerClosetId).toBe(ownerCloset);
+  });
+  it('gives myLists the same totals as the list view, only when asked', async () => {
+    const s = await setup();
+    await s.put(await s.item(OWNER, { name: 'Tent', cg: 120000, price: [10000, 'EUR'] }), 2, 1);
+    await s.put(await s.item(OWNER, { name: 'Jacket', cg: 45000, price: [11000, 'USD'] }));
+    await s.put(await s.item(OWNER, { name: 'Stake', cg: 1000 }), 4);
+    const empty = await insertList(s.db, OWNER, 'Empty');
+
+    const lists = await myLists(s.ocWithRates(OWNER), { totals: true });
+    const view = await s.view();
+    expect(lists.find((l) => l.id === s.listId)!.totals).toEqual({
+      weightCg: view.totals.weightCg,
+      packCg: view.totals.packCg,
+      itemCount: 7,
+      price: view.totals.price,
+    });
+    expect(view.totals.price.converted).toEqual({ cents: 30000, currency: 'EUR' });
+    expect(lists.find((l) => l.id === empty)!.totals).toEqual({
+      weightCg: 0,
+      packCg: 0,
+      itemCount: 0,
+      price: { converted: { cents: 0, currency: 'EUR' }, perCurrency: [] },
+    });
+    expect((await myLists(s.ocWithRates(OWNER)))[0]!.totals).toBeUndefined();
   });
 });
