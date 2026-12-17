@@ -14,7 +14,8 @@ make up        # from any state, also a fresh clone: npm ci in both repos, .env,
 make restart   # restart an instance that is set up; data and installed plugins are kept
 make down      # stop the instance; also the shared router if no other project uses it
 make seed      # test data (also run by make up): no password prompt for admin and anna,
-               # anna's closet with items and her list "Wochenende Eifel", shared with admin
+               # both closets with items and shared with each other, and anna's list
+               # "Wochenende Eifel" shared with admin
 make test      # unit tests of both plugins, Gear Closet on SQLite and on this Postgres
 make           # lists all targets (deploy, e2e, screenshots, status, logs, stop, reset)
 ```

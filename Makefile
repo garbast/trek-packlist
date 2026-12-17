@@ -82,7 +82,7 @@ status: ## Show containers, router and health
 logs: ## Follow the TREK log
 	$(COMPOSE) logs -f trek
 
-seed: deps wait ## Test data: no password prompt for admin and anna, anna's closet and a list shared with admin
+seed: deps wait ## Test data: no password prompt, closets shared both ways, anna's list shared with admin
 	npx playwright install chromium
 	npm run -s e2e:seed
 
