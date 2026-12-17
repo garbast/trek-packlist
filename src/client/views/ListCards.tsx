@@ -22,8 +22,6 @@ export interface CardAction {
   /** Needs the server: blocked with a hint while offline. */
   online?: boolean;
   disabled?: boolean;
-  /** Leads the phone's sheet although it is not first in the head band (Edit). */
-  sheetFirst?: boolean;
 }
 
 /** On a phone, more actions than this wait behind "⋯" in a sheet. */
@@ -32,7 +30,8 @@ const DIRECT_ON_PHONE = 2;
 /**
  * The card all lists and shares are drawn with, like the bookings of a trip: a head band
  * tinted pink (own) or indigo (shared) with an icon, the title (and a subtitle), and the
- * actions; then the body. A click anywhere but on an action opens what the card shows.
+ * actions (in the same order on the desktop and in the phone's sheet); then the body. A
+ * click anywhere but on an action opens what the card shows.
  */
 function CardShell({
   shared,
@@ -103,7 +102,7 @@ function CardShell({
       {sheet && (
         <Modal title={title} onClose={() => setSheet(false)}>
           <div class="gc-sheet-menu" role="menu">
-            {[...actions.filter((a) => a.sheetFirst), ...actions.filter((a) => !a.sheetFirst)].map((a) => {
+            {actions.map((a) => {
               const cls = a.danger ? 'gc-sheet-item gc-sheet-item--danger' : 'gc-sheet-item';
               const act = { ...a, onClick: () => { setSheet(false); a.onClick(); } };
               return (
@@ -198,7 +197,7 @@ export function ListCard({
       disabled: grant.busy,
     });
   } else {
-    actions.push({ label: t('common.edit'), icon: PencilIcon, onClick: open, sheetFirst: true });
+    actions.push({ label: t('common.edit'), icon: PencilIcon, onClick: open });
     if (onDuplicate) actions.unshift({ label: t('lists.duplicate'), icon: CopyIcon, onClick: () => onDuplicate(list.id), online: true });
     if (onDelete && list.isOwn) actions.push({ label: t('common.delete'), icon: TrashIcon, onClick: () => onDelete(list), danger: true, online: true });
     if (onLeave && !list.isOwn) actions.push({ label: t('shares.leave'), icon: RevokeIcon, onClick: () => onLeave(list), danger: true, online: true });

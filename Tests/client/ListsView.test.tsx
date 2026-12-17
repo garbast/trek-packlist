@@ -167,7 +167,7 @@ describe('ListsView', () => {
       fireEvent.click(within(card).getByRole('button', { name: 'Actions for Alps' }));
       expect(onOpen).not.toHaveBeenCalled();
       const sheet = screen.getByRole('dialog', { name: 'Alps' });
-      expect(within(sheet).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Edit', 'Duplicate', 'Delete']);
+      expect(within(sheet).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Duplicate', 'Edit', 'Delete']);
       expect(within(sheet).getByRole('menuitem', { name: 'Delete' }).classList.contains('gc-sheet-item--danger')).toBe(true);
       fireEvent.click(within(sheet).getByRole('menuitem', { name: 'Edit' }));
       expect(onOpen).toHaveBeenCalledWith('l1');
