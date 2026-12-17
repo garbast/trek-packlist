@@ -3,16 +3,18 @@ import { ADMIN, ANNA, BASE, env, prepareSessions, sessionFile } from './seed';
 import { request as apiRequest } from '@playwright/test';
 
 // Test data for trying the page by hand (`make seed`, also part of `make up`): admin and anna
-// share their closets with each other, and anna shares a list with admin. Idempotent:
+// share their closets with each other, and each shares a list with the other. Idempotent:
 // a second run finds everything in place and changes nothing.
 
 const headers = { origin: BASE };
 const ANNA_LIST = 'Wochenende Eifel';
+const ADMIN_LIST = 'Hüttentour Allgäu';
 
 // Fixed import ids: the server takes each batch once, so a rerun cannot add the items twice.
 const LIST_IMPORT = '2f6a1c1e-3b0e-4c55-9a51-6a1d0c7e0001';
 const CLOSET_IMPORT = '2f6a1c1e-3b0e-4c55-9a51-6a1d0c7e0002';
 const ADMIN_CLOSET_IMPORT = '2f6a1c1e-3b0e-4c55-9a51-6a1d0c7e0003';
+const ADMIN_LIST_IMPORT = '2f6a1c1e-3b0e-4c55-9a51-6a1d0c7e0004';
 
 type Row = [name: string, category: string, grams: number, euroCents: number | null, quantity: number, worn: boolean];
 
@@ -35,6 +37,15 @@ const ADMIN_CLOSET_ROWS: Row[] = [
   ['Trinkblase', 'Wasser', 150, 3500, 1, false],
   ['Wasserfilter', 'Wasser', 85, 4900, 1, false],
   ['Sonnenhut', 'Kleidung', 90, 2900, 1, false],
+];
+
+const ADMIN_LIST_ROWS: Row[] = [
+  ['Tagesrucksack 30 l', 'Tragen', 950, 12900, 1, false],
+  ['Hüttenschlafsack', 'Schlafen', 220, 3900, 1, false],
+  ['Trekkingstöcke', 'Tragen', 480, 8900, 1, true],
+  ['Fleecejacke', 'Kleidung', 340, 7900, 1, false],
+  ['Wanderschuhe', 'Kleidung', 1250, 18900, 1, true],
+  ['Müsliriegel', 'Verpflegung', 40, 150, 6, false],
 ];
 
 const rows = (list: Row[]) =>
@@ -66,6 +77,27 @@ async function clearPasswordChange(request: APIRequestContext, password: string)
 }
 
 type Closet = { id: string; ownerName: string; isOwn: boolean };
+type Summary = { id: string; name: string; isOwn: boolean };
+
+/** The owner's list with its items, shared with the grantee by code unless the grantee already sees it. */
+async function seedList(
+  owner: APIRequestContext,
+  grantee: APIRequestContext,
+  { name, description, importId, items }: { name: string; description: string; importId: string; items: Row[] },
+): Promise<string> {
+  let list = (await op<Summary[]>(owner, 'myLists', {})).find((l) => l.isOwn && l.name === name);
+  if (!list) {
+    const { id } = await op<{ id: string }>(owner, 'createList', { name, description });
+    list = { id, name, isOwn: true };
+  }
+  await op(owner, 'importIntoList', { importId, batchNo: 0, currency: 'EUR', listId: list.id, rows: rows(items) });
+  const { id } = list;
+  if (!(await op<Summary[]>(grantee, 'myLists', {})).some((l) => l.id === id)) {
+    const { code } = await op<{ code: string }>(owner, 'createShareCode', { resourceType: 'list', resourceId: id });
+    await op(grantee, 'redeemCode', { code });
+  }
+  return id;
+}
 
 /** Shares the owner's closet with the grantee by code, unless the grantee already sees it. */
 async function shareCloset(owner: APIRequestContext, grantee: APIRequestContext): Promise<void> {
@@ -76,7 +108,7 @@ async function shareCloset(owner: APIRequestContext, grantee: APIRequestContext)
   await op(grantee, 'redeemCode', { code });
 }
 
-test('test data: no password prompt, closets shared both ways, anna has a list shared with admin', async ({ browser }) => {
+test('test data: no password prompt, closets and lists shared both ways', async ({ browser }) => {
   // Logs both users in once (or reuses their sessions) and creates anna and the trip.
   await prepareSessions(browser);
   const context = async (user: 'admin' | 'anna') =>
@@ -90,30 +122,25 @@ test('test data: no password prompt, closets shared both ways, anna has a list s
   await clearPasswordChange(anna, ANNA.password);
   await anna.storageState({ path: sessionFile('anna') });
 
-  type Summary = { id: string; name: string; isOwn: boolean };
-  let list = (await op<Summary[]>(anna, 'myLists', {})).find((l) => l.isOwn && l.name === ANNA_LIST);
-  if (!list) {
-    const { id } = await op<{ id: string }>(anna, 'createList', { name: ANNA_LIST, description: 'Zwei Nächte mit Zelt' });
-    list = { id, name: ANNA_LIST, isOwn: true };
-  }
-  await op(anna, 'importIntoList', { importId: LIST_IMPORT, batchNo: 0, currency: 'EUR', listId: list.id, rows: rows(LIST_ROWS) });
+  const annaList = await seedList(anna, admin, { name: ANNA_LIST, description: 'Zwei Nächte mit Zelt', importId: LIST_IMPORT, items: LIST_ROWS });
   await op(anna, 'importIntoCloset', { importId: CLOSET_IMPORT, batchNo: 0, currency: 'EUR', rows: rows(CLOSET_ROWS) });
-
-  const sharedWithAdmin = (await op<Summary[]>(admin, 'myLists', {})).some((l) => l.id === list.id);
-  if (!sharedWithAdmin) {
-    const { code } = await op<{ code: string }>(anna, 'createShareCode', { resourceType: 'list', resourceId: list.id });
-    await op(admin, 'redeemCode', { code });
-  }
+  const adminList = await seedList(admin, anna, {
+    name: ADMIN_LIST,
+    description: 'Drei Tage von Hütte zu Hütte',
+    importId: ADMIN_LIST_IMPORT,
+    items: ADMIN_LIST_ROWS,
+  });
 
   // A few items so anna sees something in admin's closet even before the smoke suite imports.
   await op(admin, 'importIntoCloset', { importId: ADMIN_CLOSET_IMPORT, batchNo: 0, currency: 'EUR', rows: rows(ADMIN_CLOSET_ROWS) });
   await shareCloset(anna, admin);
   await shareCloset(admin, anna);
 
-  expect((await op<Summary[]>(admin, 'myLists', {})).find((l) => l.id === list.id)).toMatchObject({ isOwn: false });
+  expect((await op<Summary[]>(admin, 'myLists', {})).find((l) => l.id === annaList)).toMatchObject({ isOwn: false });
+  expect((await op<Summary[]>(anna, 'myLists', {})).find((l) => l.id === adminList)).toMatchObject({ isOwn: false });
   expect((await op<Closet[]>(admin, 'listClosets', {})).filter((c) => !c.isOwn).map((c) => c.ownerName)).toContain(ANNA.username);
   expect((await op<Closet[]>(anna, 'listClosets', {})).filter((c) => !c.isOwn).map((c) => c.ownerName)).toContain(ADMIN.name);
-  console.log(`admin (${ADMIN.email}) sees "${ANNA_LIST}" and anna's closet under Shares; anna sees admin's closet`);
+  console.log(`admin (${ADMIN.email}) and anna share their closets and the lists "${ADMIN_LIST}" and "${ANNA_LIST}"`);
   await admin.dispose();
   await anna.dispose();
 });
