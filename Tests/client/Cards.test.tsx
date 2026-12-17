@@ -49,7 +49,9 @@ describe('cards', () => {
     await screen.findByText('Closet of Zed');
     expect(screen.getByRole('button', { name: '+ code' }).closest('.gc-view-head')).toBeTruthy();
     expect(within(card('Redeem code')).getByRole('heading', { level: 3 }).textContent).toBe('Redeem code');
-    expect(within(card('Closets shared with me')).getByText('Closet of Zed')).toBeTruthy();
+    const closets = screen.getByRole('region', { name: 'Closets shared with me' });
+    expect(closets.classList.contains('trek-glass')).toBe(false);
+    expect(within(closets).getByRole('article', { name: 'Closet of Zed' })).toBeTruthy();
     // The shared lists are cards themselves, under a heading instead of inside a card.
     const shared = screen.getByRole('region', { name: 'Lists shared with me' });
     expect(shared.classList.contains('trek-glass')).toBe(false);

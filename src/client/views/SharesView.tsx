@@ -2,12 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Nav } from '../app';
 import { call } from '../api';
 import type { TrekContext } from '../context';
-import { IconButton, PencilIcon } from '../icons';
 import { t } from '../i18n';
 import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
-import { Card } from './Card';
-import { ClosetShareCard, ListCard, ListCards } from './ListCards';
+import { ClosetShareCard, ListCard, ListCards, SharedClosetCard } from './ListCards';
 import { Modal } from './Modal';
 import { ViewHeader } from './Navigation';
 import { RedeemCard } from './RedeemCard';
@@ -39,7 +37,6 @@ interface Props {
 const errorMessage = (err: unknown): string =>
   (err as { code?: string }).code === 'forbidden' ? t('shares.forbidden') : (err as Error).message;
 
-const listStyle = 'list-style:none;margin:0;padding:0';
 
 /** Copies the selected text of a field; false where the frame may not write the clipboard. */
 function execCopy(): boolean {
@@ -328,18 +325,16 @@ export function SharesView({ ctx, initialId, go }: Props) {
         </section>
       )}
       {sharedClosets.length > 0 && (
-        <Card title={t('shares.closetsWithMe')}>
-          <ul class="trek-stack" style={listStyle}>
+        <section class="trek-stack" aria-label={t('shares.closetsWithMe')}>
+          <h3 class="trek-subtitle gc-section-title">{t('shares.closetsWithMe')}</h3>
+          <ul class="gc-list-cards">
             {sharedClosets.map((c) => (
-              <li key={c.id} class="trek-cluster">
-                <span style="flex:1">{t('closet.owner', { name: c.ownerName })}</span>
-                <IconButton label={t('common.open')} onClick={() => go({ view: 'closet', id: c.id })}>
-                  <PencilIcon />
-                </IconButton>
+              <li key={c.id}>
+                <SharedClosetCard closet={c} onOpen={() => go({ view: 'closet', id: c.id })} />
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
       {listGrants.length > 0 && (
         <section class="trek-stack" aria-label={t('shares.listsByMe')}>

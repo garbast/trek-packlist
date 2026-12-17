@@ -937,6 +937,9 @@
         "shares.new": "+ code",
         "shares.to": "to {name}",
         "shares.sharedWith": "Shared with",
+        "shares.access": "Access",
+        "shares.accessEdit": "Can edit",
+        "shares.accessRead": "View only",
         "shares.newTitle": "New share code",
         "shares.code": "Share code",
         "shares.expires": "Valid until {date}. The code works once.",
@@ -1122,6 +1125,9 @@
         "shares.new": "+ Code",
         "shares.to": "an {name}",
         "shares.sharedWith": "Geteilt mit",
+        "shares.access": "Zugriff",
+        "shares.accessEdit": "Bearbeiten",
+        "shares.accessRead": "Nur lesen",
         "shares.newTitle": "Neuer Freigabecode",
         "shares.code": "Freigabecode",
         "shares.expires": "G\xFCltig bis {date}. Der Code funktioniert einmal.",
@@ -4099,6 +4105,24 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       ] }) })
     ] }) });
   }
+  function SharedClosetCard({ closet, onOpen }) {
+    const title = t3("closet.owner", { name: closet.ownerName });
+    const stop = (e3) => {
+      e3.stopPropagation();
+      onOpen();
+    };
+    return /* @__PURE__ */ a3("article", { class: "gc-list-card gc-list-card--shared", "aria-label": title, children: /* @__PURE__ */ a3("div", { role: "presentation", class: "gc-lc-inner", onClick: onOpen, children: [
+      /* @__PURE__ */ a3("div", { class: "gc-lc-head", children: [
+        /* @__PURE__ */ a3("span", { class: "gc-lc-icon", "aria-hidden": "true", children: /* @__PURE__ */ a3(WardrobeIcon, {}) }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "gc-lc-title", onClick: stop, children: /* @__PURE__ */ a3("span", { class: "gc-lc-name", children: title }) }),
+        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost gc-lc-action", "aria-label": t3("common.edit"), title: t3("common.edit"), onClick: stop, children: /* @__PURE__ */ a3(PencilIcon, {}) })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "gc-lc-body", children: /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: /* @__PURE__ */ a3("div", { class: "gc-lc-field", children: [
+        /* @__PURE__ */ a3("div", { class: "gc-lc-label", children: t3("shares.access") }),
+        /* @__PURE__ */ a3("div", { class: "gc-lc-box", children: closet.canEdit ? t3("shares.accessEdit") : t3("shares.accessRead") })
+      ] }) }) })
+    ] }) });
+  }
   var init_ListCards = __esm({
     "src/client/views/ListCards.tsx"() {
       "use strict";
@@ -5046,10 +5070,10 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
           }
         ) })
       ] }),
-      sharedClosets.length > 0 && /* @__PURE__ */ a3(Card, { title: t3("shares.closetsWithMe"), children: /* @__PURE__ */ a3("ul", { class: "trek-stack", style: listStyle, children: sharedClosets.map((c3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
-        /* @__PURE__ */ a3("span", { style: "flex:1", children: t3("closet.owner", { name: c3.ownerName }) }),
-        /* @__PURE__ */ a3(IconButton, { label: t3("common.open"), onClick: () => go({ view: "closet", id: c3.id }), children: /* @__PURE__ */ a3(PencilIcon, {}) })
-      ] }, c3.id)) }) }),
+      sharedClosets.length > 0 && /* @__PURE__ */ a3("section", { class: "trek-stack", "aria-label": t3("shares.closetsWithMe"), children: [
+        /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-section-title", children: t3("shares.closetsWithMe") }),
+        /* @__PURE__ */ a3("ul", { class: "gc-list-cards", children: sharedClosets.map((c3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(SharedClosetCard, { closet: c3, onOpen: () => go({ view: "closet", id: c3.id }) }) }, c3.id)) })
+      ] }),
       listGrants.length > 0 && /* @__PURE__ */ a3("section", { class: "trek-stack", "aria-label": t3("shares.listsByMe"), children: [
         /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-section-title", children: t3("shares.listsByMe") }),
         /* @__PURE__ */ a3("ul", { class: "gc-list-cards", children: listGrants.map((g3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(
@@ -5069,22 +5093,19 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       ] })
     ] });
   }
-  var errorMessage4, listStyle;
+  var errorMessage4;
   var init_SharesView = __esm({
     "src/client/views/SharesView.tsx"() {
       "use strict";
       init_hooks();
       init_api();
-      init_icons();
       init_i18n();
-      init_Card();
       init_ListCards();
       init_Modal();
       init_Navigation();
       init_RedeemCard();
       init_jsxRuntime();
       errorMessage4 = (err) => err.code === "forbidden" ? t3("shares.forbidden") : err.message;
-      listStyle = "list-style:none;margin:0;padding:0";
     }
   });
 

@@ -180,10 +180,13 @@ describe('SharesView', () => {
     expect(go).toHaveBeenCalledWith({ view: 'closet' });
   });
 
-  it('opens a closet shared with me', async () => {
+  it('shows a closet shared with me as an indigo card that opens it', async () => {
     render(<SharesView ctx={ctx} go={go} />);
-    const card = await screen.findByRole('region', { name: 'Closets shared with me' });
-    fireEvent.click(within(card).getByRole('button', { name: 'Open' }));
+    const section = await screen.findByRole('region', { name: 'Closets shared with me' });
+    const card = within(section).getByRole('article', { name: 'Closet of Cleo' });
+    expect(card.classList.contains('gc-list-card--shared')).toBe(true);
+    expect(within(card).getByText('Access').nextElementSibling!.textContent).toBe('View only');
+    fireEvent.click(within(card).getByRole('button', { name: 'Edit' }));
     expect(go).toHaveBeenCalledWith({ view: 'closet', id: 'c9' });
   });
 

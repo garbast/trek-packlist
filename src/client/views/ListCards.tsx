@@ -4,6 +4,7 @@ import type { TrekContext } from '../context';
 import { money, weight } from '../format';
 import { BackpackIcon, CopyIcon, MoreIcon, PencilIcon, RevokeIcon, TrashIcon, WalletIcon, WardrobeIcon } from '../icons';
 import { t } from '../i18n';
+import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
 import { Modal } from './Modal';
 import { Shell } from './Navigation';
@@ -236,6 +237,40 @@ export function ClosetShareCard({
                 );
               })}
             </ul>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** A closet shared with me, in indigo like the shared lists: the owner, the access, and Edit to open it. */
+export function SharedClosetCard({ closet, onOpen }: { closet: ClosetSummary; onOpen(): void }) {
+  const title = t('closet.owner', { name: closet.ownerName });
+  const stop = (e: Event) => {
+    e.stopPropagation();
+    onOpen();
+  };
+  return (
+    <article class="gc-list-card gc-list-card--shared" aria-label={title}>
+      <div role="presentation" class="gc-lc-inner" onClick={onOpen}>
+        <div class="gc-lc-head">
+          <span class="gc-lc-icon" aria-hidden="true">
+            <WardrobeIcon />
+          </span>
+          <button type="button" class="gc-lc-title" onClick={stop}>
+            <span class="gc-lc-name">{title}</span>
+          </button>
+          <button type="button" class="trek-btn trek-btn--ghost gc-lc-action" aria-label={t('common.edit')} title={t('common.edit')} onClick={stop}>
+            <PencilIcon />
+          </button>
+        </div>
+        <div class="gc-lc-body">
+          <div class="gc-lc-row">
+            <div class="gc-lc-field">
+              <div class="gc-lc-label">{t('shares.access')}</div>
+              <div class="gc-lc-box">{closet.canEdit ? t('shares.accessEdit') : t('shares.accessRead')}</div>
+            </div>
           </div>
         </div>
       </div>
