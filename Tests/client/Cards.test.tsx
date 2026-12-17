@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { cleanup, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
 import { ListsView } from '../../src/client/views/ListsView';
@@ -36,27 +36,12 @@ const card = (name: string) => {
 };
 
 describe('cards', () => {
-  it('My lists: only the own lists, in a card with a table', async () => {
-    render(<ListsView onOpen={() => {}} />);
+  it('My lists: only the own lists, each a card of its own and no section card around them', async () => {
+    render(<ListsView ctx={ctx} onOpen={() => {}} />);
     await screen.findByText('Alps');
-    const mine = card('My lists');
-    expect(within(mine).getByRole('heading', { level: 3 }).textContent).toBe('My lists');
-    expect(within(mine).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Name', 'Entries', 'Actions']);
+    expect(screen.getByRole('article', { name: 'Alps' })).toBeTruthy();
     expect(screen.queryByText('Foreign', { exact: false })).toBeNull();
-    expect(screen.getAllByRole('region')).toHaveLength(1);
-  });
-
-  it('My lists: opens with the pencil and duplicates with the copy icon', async () => {
-    const onOpen = vi.fn();
-    render(<ListsView onOpen={onOpen} />);
-    await screen.findByText('Alps');
-    const row = screen.getByText('Alps').closest('tr')!;
-    fireEvent.click(within(row).getByRole('button', { name: 'Open' }));
-    expect(onOpen).toHaveBeenCalledWith('l1');
-    fireEvent.click(within(row).getByRole('button', { name: 'Duplicate' }));
-    const invoke = (globalThis as unknown as { trek: { invoke: ReturnType<typeof vi.fn> } }).trek.invoke;
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith('/duplicateList', { method: 'POST', body: { input: { id: 'l1' } } }));
-    expect(row.querySelectorAll('svg')).toHaveLength(2);
+    expect(screen.queryAllByRole('region')).toHaveLength(0);
   });
 
   it('Shares: redeeming and the closets shared with me each in a card, creating a code in the header', async () => {

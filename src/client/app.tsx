@@ -69,7 +69,7 @@ function Content({ nav, ctx, go }: { nav: Nav; ctx: TrekContext; go: (next: Nav)
       />
     );
   }
-  if (nav.view === 'lists') return <ListsView onOpen={(id) => go({ view: 'list', id })} />;
+  if (nav.view === 'lists') return <ListsView ctx={ctx} onOpen={(id) => go({ view: 'list', id })} />;
   if (nav.view === 'list' && nav.id) {
     // The closet opened from a shared list keeps the way back to Shares.
     const fromList = (next: Nav) => go(next.target && nav.from ? { ...next, from: nav.from } : next);

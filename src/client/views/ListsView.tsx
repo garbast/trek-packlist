@@ -2,19 +2,21 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { call } from '../api';
 import { t } from '../i18n';
 import type { ListSummary } from '../../server/lists/listService';
-import { Card } from './Card';
-import { ListTable } from './ListTable';
+import type { TrekContext } from '../context';
+import { confirmDeleteList } from './deleteList';
+import { ListCards } from './ListCards';
 import { Modal } from './Modal';
 import { ViewHeader } from './Navigation';
 
 interface Props {
+  ctx: TrekContext;
   onOpen(listId: string): void;
 }
 
 const errorMessage = (err: unknown): string =>
   (err as { code?: string }).code === 'forbidden' ? t('error.forbidden') : (err as Error).message;
 
-export function ListsView({ onOpen }: Props) {
+export function ListsView({ ctx, onOpen }: Props) {
   const [lists, setLists] = useState<ListSummary[] | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -23,7 +25,7 @@ export function ListsView({ onOpen }: Props) {
 
   const load = useCallback(async () => {
     try {
-      setLists(await call<ListSummary[]>('myLists', {}));
+      setLists(await call<ListSummary[]>('myLists', { totals: true }));
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -52,6 +54,15 @@ export function ListsView({ onOpen }: Props) {
     try {
       await call('duplicateList', { id });
       await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  const remove = async (list: ListSummary) => {
+    setError('');
+    try {
+      if (await confirmDeleteList(list.id, list.name)) await load();
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -109,16 +120,12 @@ export function ListsView({ onOpen }: Props) {
           </form>
         </Modal>
       )}
-      {lists ? (
-        <Card title={t('lists.mine')}>
-          {own.length === 0 ? (
-            <p class="trek-muted">{t('lists.none')}</p>
-          ) : (
-            <ListTable lists={own} onOpen={onOpen} onDuplicate={duplicate} />
-          )}
-        </Card>
-      ) : (
+      {lists === null ? (
         <p class="trek-muted">{t('common.loading')}</p>
+      ) : own.length === 0 ? (
+        <p class="trek-muted">{t('lists.none')}</p>
+      ) : (
+        <ListCards lists={own} ctx={ctx} onOpen={onOpen} onDuplicate={(id) => void duplicate(id)} onDelete={(l) => void remove(l)} />
       )}
     </div>
   );

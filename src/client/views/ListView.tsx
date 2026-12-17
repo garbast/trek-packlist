@@ -9,8 +9,8 @@ import { useCollapsed } from '../collapsed';
 import { t } from '../i18n';
 import { applyEntryPatches, entryKey, type EntryPatch } from '../listPatch';
 import { offline, useOffline } from '../offline';
-import type { ListUsage } from '../../server/lists/listService';
 import type { CategoryGroup, EntryView, ListView as ListViewModel, Money, PriceTotals } from '../../shared/types';
+import { confirmDeleteList } from './deleteList';
 import { ImportDialog } from './ImportDialog';
 import { CollapsibleCard } from './Card';
 import { MAX_FIELD_QUANTITY, NumberField } from './NumberField';
@@ -465,26 +465,9 @@ export function ListView({ ctx, listId, go }: Props) {
     if (!view) return;
     setError('');
     try {
-      const usage = await call<ListUsage>('listUsage', { listId });
-      const lines = [t('list.deleteMessage', { name: view.name })];
-      if (usage.visibleTrips.length > 0) {
-        lines.push(t('list.deleteTrips'));
-        for (const trip of usage.visibleTrips) {
-          lines.push(`- ${t('list.deleteTripLine', { title: trip.title, members: trip.members.join(', ') })}`);
-        }
-      }
-      if (usage.otherTripCount > 0) lines.push(t('list.deleteOthers', { count: usage.otherTripCount }));
-      const ok = await trek.confirm({
-        message: lines.join('\n'),
-        confirmLabel: t('common.delete'),
-        cancelLabel: t('common.cancel'),
-        danger: true,
-      });
-      if (!ok) return;
-      await call('deleteList', { listId });
-      go({ view: 'lists' });
+      if (await confirmDeleteList(listId, view.name)) go({ view: 'lists' });
     } catch (err) {
-      setError((err as { code?: string }).code === 'forbidden' ? t('list.deleteForbidden') : errorMessage(err));
+      setError(errorMessage(err));
     }
   };
 

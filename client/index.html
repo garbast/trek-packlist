@@ -118,6 +118,76 @@
     .gc-view-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
     .gc-view-action { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .gc-view-head--sticky { position: sticky; top: 0; z-index: 3; }
+    /* List cards, drawn like the bookings of a trip: a tinted head band, then framed fields.
+       Own lists pink, shared ones indigo, tinted stronger than TREK's status bands (11 %). */
+    .gc-list-cards {
+      list-style: none; margin: 0; padding: 0; display: grid; gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    }
+    .gc-list-card {
+      --lc-hue: #ec4899; height: 100%; display: flex; flex-direction: column; overflow: hidden;
+      border: 1px solid var(--border-faint, var(--border-primary, rgba(127, 127, 127, 0.2))); border-radius: 16px;
+      background: var(--bg-secondary, Canvas); cursor: pointer; transition: box-shadow 0.2s;
+    }
+    .gc-list-card--shared { --lc-hue: #6366f1; }
+    .gc-list-card:hover { box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.12)); }
+    .gc-lc-inner { flex: 1; display: flex; flex-direction: column; }
+    .gc-lc-head {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      background: color-mix(in srgb, var(--lc-hue) 24%, transparent);
+      border-bottom: 1px solid var(--border-faint, var(--border-primary, rgba(127, 127, 127, 0.2)));
+    }
+    .gc-lc-icon {
+      flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+      background: var(--bg-primary, Canvas); color: var(--lc-hue);
+    }
+    .gc-lc-title {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0; border: 0; background: none;
+      color: var(--text-primary); font: inherit; text-align: start; cursor: pointer;
+    }
+    .gc-lc-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gc-lc-owner { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gc-list-card .gc-lc-action {
+      flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; min-height: 28px; padding: 0;
+      border-radius: 50%; background: color-mix(in srgb, var(--bg-primary, Canvas) 60%, transparent);
+    }
+    .gc-app--compact .gc-list-card .gc-lc-action { width: 36px; height: 36px; min-height: 36px; }
+    .gc-lc-action > svg { width: 13px; height: 13px; }
+    .gc-lc-danger:hover:not([aria-disabled]) { color: var(--danger, #dc2626); }
+    .gc-lc-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+    .gc-lc-row { display: flex; gap: 8px; }
+    .gc-lc-field { flex: 1; min-width: 0; }
+    .gc-lc-row > .gc-lc-field:only-child { flex: 0 1 50%; }
+    .gc-lc-label {
+      margin-bottom: 3px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-faint, var(--text-muted));
+    }
+    .gc-lc-box {
+      padding: 7px 10px; border: 1px solid var(--border-faint, var(--border-primary, rgba(127, 127, 127, 0.2)));
+      border-radius: 10px; background: var(--bg-card, Canvas); text-align: center; font-weight: 600; font-size: 12.5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+    }
+    .gc-lc-prices { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .gc-lc-price {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+      background: var(--bg-tertiary, rgba(127, 127, 127, 0.15)); color: var(--text-secondary, var(--text-primary));
+      font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+    }
+    .gc-lc-price > svg { width: 11px; height: 11px; color: var(--text-faint, var(--text-muted)); }
+    /* Phone action sheet: the card's actions as rows, a delete in red. */
+    .gc-sheet-menu {
+      display: flex; flex-direction: column; overflow: hidden; border-radius: 12px;
+      border: 1px solid var(--border-faint, var(--border-primary, rgba(127, 127, 127, 0.2))); background: var(--bg-secondary, Canvas);
+    }
+    .gc-sheet-item {
+      display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border: 0; background: none;
+      color: var(--text-primary); font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+    }
+    .gc-sheet-item + .gc-sheet-item { border-top: 1px solid var(--border-faint, var(--border-primary, rgba(127, 127, 127, 0.2))); }
+    .gc-sheet-icon {
+      display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--bg-tertiary, rgba(127, 127, 127, 0.15));
+    }
+    .gc-sheet-item--danger { color: var(--danger, #dc2626); }
     /* List view: the name with the pack weight docks at the top of the frame. The bar spans
        the page padding (16px) and takes the screen colour so the rows slide under it unseen. */
     .gc-progress {
@@ -791,7 +861,6 @@
         "offline.label.entry": "{name} \u2013 {list}: Qty {quantity}, Worn {worn}",
         "offline.label.archived": "{name}: archived",
         "offline.label.unarchived": "{name}: unarchived",
-        "lists.mine": "My lists",
         "lists.none": "No lists yet.",
         "lists.newName": "New list name",
         "lists.create": "Create list",
@@ -804,6 +873,11 @@
         "lists.col.entries": "Entries",
         "lists.col.actions": "Actions",
         "lists.duplicated": "Copied to My lists.",
+        "lists.card.total": "Total",
+        "lists.card.pack": "Pack",
+        "lists.card.items": "Items",
+        "lists.card.value": "Value",
+        "lists.card.actions": "Actions for {name}",
         "list.fromCloset": "+ from closet",
         "list.share": "Share",
         "list.import": "Import",
@@ -973,7 +1047,6 @@
         "offline.label.entry": "{name} \u2013 {list}: Anz. {quantity}, getragen {worn}",
         "offline.label.archived": "{name}: archiviert",
         "offline.label.unarchived": "{name}: wiederhergestellt",
-        "lists.mine": "Meine Listen",
         "lists.none": "Noch keine Listen.",
         "lists.newName": "Name der neuen Liste",
         "lists.create": "Liste anlegen",
@@ -986,6 +1059,11 @@
         "lists.col.entries": "Eintr\xE4ge",
         "lists.col.actions": "Aktionen",
         "lists.duplicated": "In Meine Listen kopiert.",
+        "lists.card.total": "Gesamt",
+        "lists.card.pack": "Pack",
+        "lists.card.items": "Gegenst\xE4nde",
+        "lists.card.value": "Wert",
+        "lists.card.actions": "Aktionen f\xFCr {name}",
         "list.fromCloset": "+ aus Schrank",
         "list.share": "Teilen",
         "list.import": "Importieren",
@@ -1795,7 +1873,7 @@
       }
     );
   }
-  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon;
+  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon, WalletIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1866,6 +1944,10 @@
         /* @__PURE__ */ a3("circle", { cx: "18", cy: "19", r: "3" }),
         /* @__PURE__ */ a3("path", { d: "m8.59 13.51 6.83 3.98" }),
         /* @__PURE__ */ a3("path", { d: "m15.41 6.51-6.82 3.98" })
+      ] });
+      WalletIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" }),
+        /* @__PURE__ */ a3("path", { d: "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" })
       ] });
     }
   });
@@ -3813,50 +3895,149 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     }
   });
 
-  // src/client/views/ListTable.tsx
-  function ListTable({
-    lists,
-    onOpen,
-    onDuplicate
-  }) {
-    return /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--lists", children: [
-      /* @__PURE__ */ a3("colgroup", { children: [
-        /* @__PURE__ */ a3("col", {}),
-        /* @__PURE__ */ a3("col", { class: "col-entries" }),
-        /* @__PURE__ */ a3("col", { class: "col-list-actions" })
-      ] }),
-      /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("lists.col.name") }),
-        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("lists.col.entries") }),
-        /* @__PURE__ */ a3("th", { scope: "col", children: t3("lists.col.actions") })
-      ] }) }),
-      /* @__PURE__ */ a3("tbody", { children: lists.map((l3) => /* @__PURE__ */ a3("tr", { children: [
-        /* @__PURE__ */ a3("td", { children: [
-          l3.name,
-          !l3.isOwn && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
-            " ",
-            t3("lists.ownedBy", { name: l3.ownerName })
+  // src/client/views/deleteList.ts
+  async function confirmDeleteList(listId, name) {
+    try {
+      const usage = await call("listUsage", { listId });
+      const lines = [t3("list.deleteMessage", { name })];
+      if (usage.visibleTrips.length > 0) {
+        lines.push(t3("list.deleteTrips"));
+        for (const trip of usage.visibleTrips) {
+          lines.push(`- ${t3("list.deleteTripLine", { title: trip.title, members: trip.members.join(", ") })}`);
+        }
+      }
+      if (usage.otherTripCount > 0) lines.push(t3("list.deleteOthers", { count: usage.otherTripCount }));
+      const ok = await trek.confirm({
+        message: lines.join("\n"),
+        confirmLabel: t3("common.delete"),
+        cancelLabel: t3("common.cancel"),
+        danger: true
+      });
+      if (!ok) return false;
+      await call("deleteList", { listId });
+      return true;
+    } catch (err) {
+      if (err.code === "forbidden") throw new Error(t3("list.deleteForbidden"));
+      throw err;
+    }
+  }
+  var init_deleteList = __esm({
+    "src/client/views/deleteList.ts"() {
+      "use strict";
+      init_api();
+      init_i18n();
+    }
+  });
+
+  // src/client/views/ListCards.tsx
+  function ListCards({ lists, ctx, ...actions }) {
+    return /* @__PURE__ */ a3("ul", { class: "gc-list-cards", children: lists.map((list) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(ListCard, { list, ctx, ...actions }) }, list.id)) });
+  }
+  function Field({ label, children }) {
+    return /* @__PURE__ */ a3("div", { class: "gc-lc-field", children: [
+      /* @__PURE__ */ a3("div", { class: "gc-lc-label", children: label }),
+      /* @__PURE__ */ a3("div", { class: "gc-lc-box num", children })
+    ] });
+  }
+  function ListCard({ list, ctx, onOpen, onDuplicate, onDelete }) {
+    const { compact } = T2(Shell);
+    const onlineOnly = useOnlineOnly();
+    const [menu, setMenu] = s2(false);
+    const open = () => onOpen(list.id);
+    const remove = onDelete && list.isOwn ? () => onDelete(list) : void 0;
+    const { totals } = list;
+    const prices = totals ? totals.price.converted ? [totals.price.converted] : totals.price.perCurrency : [];
+    const hasPrices = (totals?.price.perCurrency.length ?? 0) > 0;
+    const own = (action) => (e3) => {
+      e3.stopPropagation();
+      action();
+    };
+    const guarded = (action, cls) => {
+      const props = onlineOnly(action, cls);
+      return { ...props, onClick: (e3) => {
+        e3.stopPropagation();
+        props.onClick(e3);
+      } };
+    };
+    const round = "trek-btn trek-btn--ghost gc-lc-action";
+    return /* @__PURE__ */ a3("article", { class: list.isOwn ? "gc-list-card gc-list-card--own" : "gc-list-card gc-list-card--shared", "aria-label": list.name, children: [
+      /* @__PURE__ */ a3("div", { role: "presentation", class: "gc-lc-inner", onClick: open, children: [
+        /* @__PURE__ */ a3("div", { class: "gc-lc-head", children: [
+          /* @__PURE__ */ a3("span", { class: "gc-lc-icon", "aria-hidden": "true", children: /* @__PURE__ */ a3(BackpackIcon, {}) }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "gc-lc-title", onClick: own(open), children: [
+            /* @__PURE__ */ a3("span", { class: "gc-lc-name", children: list.name }),
+            !list.isOwn && /* @__PURE__ */ a3("span", { class: "gc-lc-owner", children: t3("lists.ownedBy", { name: list.ownerName }) })
+          ] }),
+          compact ? /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: round,
+              "aria-label": t3("lists.card.actions", { name: list.name }),
+              title: t3("lists.card.actions", { name: list.name }),
+              "aria-haspopup": "dialog",
+              onClick: own(() => setMenu(true)),
+              children: /* @__PURE__ */ a3(MoreIcon, {})
+            }
+          ) : /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3("button", { type: "button", "aria-label": t3("lists.duplicate"), title: t3("lists.duplicate"), ...guarded(() => onDuplicate(list.id), round), children: /* @__PURE__ */ a3(CopyIcon, {}) }),
+            /* @__PURE__ */ a3("button", { type: "button", class: round, "aria-label": t3("common.edit"), title: t3("common.edit"), onClick: own(open), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
+            remove && /* @__PURE__ */ a3("button", { type: "button", "aria-label": t3("common.delete"), title: t3("common.delete"), ...guarded(remove, `${round} gc-lc-danger`), children: /* @__PURE__ */ a3(TrashIcon, {}) })
           ] })
         ] }),
-        /* @__PURE__ */ a3("td", { class: "num", children: l3.entryCount }),
-        /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:2px", children: [
-          /* @__PURE__ */ a3(IconButton, { label: t3("common.open"), onClick: () => onOpen(l3.id), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
-          /* @__PURE__ */ a3(IconButton, { label: t3("lists.duplicate"), onClick: () => onDuplicate(l3.id), children: /* @__PURE__ */ a3(CopyIcon, {}) })
+        /* @__PURE__ */ a3("div", { class: "gc-lc-body", children: totals && /* @__PURE__ */ a3($, { children: [
+          /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: [
+            /* @__PURE__ */ a3(Field, { label: t3("lists.card.total"), children: weight(totals.weightCg, ctx.format) }),
+            /* @__PURE__ */ a3(Field, { label: t3("lists.card.pack"), children: weight(totals.packCg, ctx.format) })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: /* @__PURE__ */ a3(Field, { label: t3("lists.card.items"), children: totals.itemCount }) }),
+          hasPrices && /* @__PURE__ */ a3("div", { class: "gc-lc-prices", children: prices.map((m3) => /* @__PURE__ */ a3("span", { class: "gc-lc-price num", title: t3("lists.card.value"), children: [
+            /* @__PURE__ */ a3(WalletIcon, {}),
+            money(m3.cents, m3.currency, ctx.format)
+          ] }, m3.currency)) })
         ] }) })
-      ] }, l3.id)) })
-    ] }) });
+      ] }),
+      menu && /* @__PURE__ */ a3(Modal, { title: list.name, onClose: () => setMenu(false), children: /* @__PURE__ */ a3("div", { class: "gc-sheet-menu", role: "menu", children: [
+        /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "gc-sheet-item", onClick: () => {
+          setMenu(false);
+          open();
+        }, children: [
+          /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(PencilIcon, {}) }),
+          t3("common.edit")
+        ] }),
+        /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(() => {
+          setMenu(false);
+          onDuplicate(list.id);
+        }, "gc-sheet-item"), children: [
+          /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(CopyIcon, {}) }),
+          t3("lists.duplicate")
+        ] }),
+        remove && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(() => {
+          setMenu(false);
+          remove();
+        }, "gc-sheet-item gc-sheet-item--danger"), children: [
+          /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(TrashIcon, {}) }),
+          t3("common.delete")
+        ] })
+      ] }) })
+    ] });
   }
-  var init_ListTable = __esm({
-    "src/client/views/ListTable.tsx"() {
+  var init_ListCards = __esm({
+    "src/client/views/ListCards.tsx"() {
       "use strict";
+      init_hooks();
+      init_format();
       init_icons();
       init_i18n();
+      init_Modal();
+      init_Navigation();
+      init_OfflineStatus();
       init_jsxRuntime();
     }
   });
 
   // src/client/views/ListsView.tsx
-  function ListsView({ onOpen }) {
+  function ListsView({ ctx, onOpen }) {
     const [lists, setLists] = s2(null);
     const [name, setName] = s2("");
     const [error, setError] = s2("");
@@ -3864,7 +4045,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const [createError, setCreateError] = s2("");
     const load = F2(async () => {
       try {
-        setLists(await call("myLists", {}));
+        setLists(await call("myLists", { totals: true }));
       } catch (err) {
         setError(errorMessage2(err));
       }
@@ -3890,6 +4071,14 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       try {
         await call("duplicateList", { id });
         await load();
+      } catch (err) {
+        setError(errorMessage2(err));
+      }
+    };
+    const remove = async (list) => {
+      setError("");
+      try {
+        if (await confirmDeleteList(list.id, list.name)) await load();
       } catch (err) {
         setError(errorMessage2(err));
       }
@@ -3938,7 +4127,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
           ]
         }
       ) }),
-      lists ? /* @__PURE__ */ a3(Card, { title: t3("lists.mine"), children: own.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("lists.none") }) : /* @__PURE__ */ a3(ListTable, { lists: own, onOpen, onDuplicate: duplicate }) }) : /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") })
+      lists === null ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("common.loading") }) : own.length === 0 ? /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("lists.none") }) : /* @__PURE__ */ a3(ListCards, { lists: own, ctx, onOpen, onDuplicate: (id) => void duplicate(id), onDelete: (l3) => void remove(l3) })
     ] });
   }
   var errorMessage2;
@@ -3948,8 +4137,8 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_hooks();
       init_api();
       init_i18n();
-      init_Card();
-      init_ListTable();
+      init_deleteList();
+      init_ListCards();
       init_Modal();
       init_Navigation();
       init_jsxRuntime();
@@ -4334,26 +4523,9 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       if (!view) return;
       setError("");
       try {
-        const usage = await call("listUsage", { listId });
-        const lines = [t3("list.deleteMessage", { name: view.name })];
-        if (usage.visibleTrips.length > 0) {
-          lines.push(t3("list.deleteTrips"));
-          for (const trip of usage.visibleTrips) {
-            lines.push(`- ${t3("list.deleteTripLine", { title: trip.title, members: trip.members.join(", ") })}`);
-          }
-        }
-        if (usage.otherTripCount > 0) lines.push(t3("list.deleteOthers", { count: usage.otherTripCount }));
-        const ok = await trek.confirm({
-          message: lines.join("\n"),
-          confirmLabel: t3("common.delete"),
-          cancelLabel: t3("common.cancel"),
-          danger: true
-        });
-        if (!ok) return;
-        await call("deleteList", { listId });
-        go({ view: "lists" });
+        if (await confirmDeleteList(listId, view.name)) go({ view: "lists" });
       } catch (err) {
-        setError(err.code === "forbidden" ? t3("list.deleteForbidden") : errorMessage3(err));
+        setError(errorMessage3(err));
       }
     };
     if (!loaded) {
@@ -4490,6 +4662,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_i18n();
       init_listPatch();
       init_offline();
+      init_deleteList();
       init_ImportDialog();
       init_Card();
       init_NumberField();
@@ -4498,6 +4671,48 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_jsxRuntime();
       MAX_DESCRIPTION3 = 2e3;
       errorMessage3 = (err) => err.code === "forbidden" ? t3("error.forbidden") : err.message;
+    }
+  });
+
+  // src/client/views/ListTable.tsx
+  function ListTable({
+    lists,
+    onOpen,
+    onDuplicate
+  }) {
+    return /* @__PURE__ */ a3("div", { class: "gc-table-wrap", children: /* @__PURE__ */ a3("table", { class: "trek-table gc-table gc-table--lists", children: [
+      /* @__PURE__ */ a3("colgroup", { children: [
+        /* @__PURE__ */ a3("col", {}),
+        /* @__PURE__ */ a3("col", { class: "col-entries" }),
+        /* @__PURE__ */ a3("col", { class: "col-list-actions" })
+      ] }),
+      /* @__PURE__ */ a3("thead", { children: /* @__PURE__ */ a3("tr", { children: [
+        /* @__PURE__ */ a3("th", { scope: "col", children: t3("lists.col.name") }),
+        /* @__PURE__ */ a3("th", { scope: "col", class: "num", children: t3("lists.col.entries") }),
+        /* @__PURE__ */ a3("th", { scope: "col", children: t3("lists.col.actions") })
+      ] }) }),
+      /* @__PURE__ */ a3("tbody", { children: lists.map((l3) => /* @__PURE__ */ a3("tr", { children: [
+        /* @__PURE__ */ a3("td", { children: [
+          l3.name,
+          !l3.isOwn && /* @__PURE__ */ a3("span", { class: "trek-muted", children: [
+            " ",
+            t3("lists.ownedBy", { name: l3.ownerName })
+          ] })
+        ] }),
+        /* @__PURE__ */ a3("td", { class: "num", children: l3.entryCount }),
+        /* @__PURE__ */ a3("td", { children: /* @__PURE__ */ a3("div", { class: "trek-cluster", style: "gap:2px", children: [
+          /* @__PURE__ */ a3(IconButton, { label: t3("common.open"), onClick: () => onOpen(l3.id), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
+          /* @__PURE__ */ a3(IconButton, { label: t3("lists.duplicate"), onClick: () => onDuplicate(l3.id), children: /* @__PURE__ */ a3(CopyIcon, {}) })
+        ] }) })
+      ] }, l3.id)) })
+    ] }) });
+  }
+  var init_ListTable = __esm({
+    "src/client/views/ListTable.tsx"() {
+      "use strict";
+      init_icons();
+      init_i18n();
+      init_jsxRuntime();
     }
   });
 
@@ -4864,7 +5079,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         `${nav.id ?? "own"}:${nav.target ?? ""}`
       );
     }
-    if (nav.view === "lists") return /* @__PURE__ */ a3(ListsView, { onOpen: (id) => go({ view: "list", id }) });
+    if (nav.view === "lists") return /* @__PURE__ */ a3(ListsView, { ctx, onOpen: (id) => go({ view: "list", id }) });
     if (nav.view === "list" && nav.id) {
       const fromList = (next) => go(next.target && nav.from ? { ...next, from: nav.from } : next);
       return /* @__PURE__ */ a3(ListView, { ctx, listId: nav.id, go: fromList }, nav.id);
