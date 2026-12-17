@@ -84,6 +84,34 @@ test('the closet page puts back, title and the sections menu above the content o
   await expect(app.getByRole('button', { name: '+ item' })).toBeVisible();
 });
 
+test('the compact layout docks sheets at the bottom and keeps actions in the menu', async () => {
+  const page = await as('admin');
+  // Between the phone width and 900px: the frame is compact, though the window is wider than a phone.
+  await page.setViewportSize({ width: 700, height: 900 });
+  await open(page, '/plugins/trek-packlist');
+  const app = pluginFrame(page);
+  await app.getByRole('button', { name: 'Menu' }).click();
+  await app.getByRole('menuitem', { name: 'My lists' }).click();
+  await app.getByRole('button', { name: /^Actions for/ }).first().click();
+  const sheet = app.getByRole('dialog');
+  await expect(sheet.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+  const frame = await page.locator('iframe').first().boundingBox();
+  // The sheet slides in from below; once it lands, its bottom is the frame's (a centred dialog is far off).
+  const gap = async () => {
+    const panel = await sheet.boundingBox();
+    return Math.abs(panel!.y + panel!.height - (frame!.y + frame!.height));
+  };
+  await expect.poll(gap).toBeLessThan(1);
+  await page.keyboard.press('Escape');
+
+  // Shares: the header row keeps the "+" alone, Redeem code waits in the menu above the sections.
+  await app.getByRole('button', { name: 'Menu' }).click();
+  await app.getByRole('menuitem', { name: 'Shares' }).click();
+  await expect(app.locator('.gc-phone-slot button')).toHaveCount(1);
+  await app.getByRole('button', { name: 'Menu' }).click();
+  await expect(app.getByRole('menuitem').first()).toHaveText('Redeem code');
+});
+
 test('builds a list and sees totals', async () => {
   const page = await as('admin');
   await open(page, '/plugins/trek-packlist');
