@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
 import { Card } from './Card';
-import { ListCards } from './ListCards';
+import { ClosetShareCard, ListCard, ListCards } from './ListCards';
 import { Modal } from './Modal';
 import { ViewHeader } from './Navigation';
 import { RedeemCard } from './RedeemCard';
@@ -197,18 +197,6 @@ export function SharesView({ ctx, initialId, go }: Props) {
     }
   };
 
-  const revokeButton = (g: Grant) => (
-    <button
-      type="button"
-      class="trek-btn trek-btn--ghost"
-      aria-label={`${t('shares.revoke')}: ${g.granteeName}`}
-      disabled={busy}
-      onClick={() => void revoke(g.grantId, g.granteeName)}
-    >
-      {t('shares.revoke')}
-    </button>
-  );
-
   const expiry = created
     ? new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(created.expiresAt)
     : '';
@@ -217,6 +205,16 @@ export function SharesView({ ctx, initialId, go }: Props) {
   const sharedClosets = closets?.filter((c) => !c.isOwn) ?? [];
   const sharedLists = lists?.filter((l) => !l.isOwn) ?? [];
   const loading = lists === null || closets === null || outgoing === null;
+  // A shared list is one of the own lists, with its totals; the grant alone names it.
+  const ownList = (g: Grant): ListSummary =>
+    lists?.find((l) => l.id === g.resourceId) ?? {
+      id: g.resourceId,
+      name: g.resourceName,
+      ownerId: 0,
+      ownerName: '',
+      isOwn: true,
+      entryCount: 0,
+    };
 
   return (
     <div class="trek-stack">
@@ -317,16 +315,17 @@ export function SharesView({ ctx, initialId, go }: Props) {
       )}
       <RedeemCard go={go} />
       {closetGrants.length > 0 && (
-        <Card title={t('shares.closetByMe')}>
-          <ul class="trek-stack" style={listStyle}>
-            {closetGrants.map((g) => (
-              <li key={g.grantId} class="trek-cluster">
-                <span style="flex:1">{g.granteeName}</span>
-                {revokeButton(g)}
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <section class="trek-stack" aria-label={t('shares.closetByMe')}>
+          <h3 class="trek-subtitle gc-section-title">{t('shares.closetByMe')}</h3>
+          <div class="gc-list-cards">
+            <ClosetShareCard
+              grants={closetGrants}
+              busy={busy}
+              onOpen={() => go({ view: 'closet' })}
+              onRevoke={(g) => void revoke(g.grantId, g.granteeName)}
+            />
+          </div>
+        </section>
       )}
       {sharedClosets.length > 0 && (
         <Card title={t('shares.closetsWithMe')}>
@@ -343,20 +342,21 @@ export function SharesView({ ctx, initialId, go }: Props) {
         </Card>
       )}
       {listGrants.length > 0 && (
-        <Card title={t('shares.listsByMe')}>
-          <ul class="trek-stack" style={listStyle}>
+        <section class="trek-stack" aria-label={t('shares.listsByMe')}>
+          <h3 class="trek-subtitle gc-section-title">{t('shares.listsByMe')}</h3>
+          <ul class="gc-list-cards">
             {listGrants.map((g) => (
-              <li key={g.grantId} class="trek-cluster">
-                <span style="flex:1">
-                  {g.resourceName}
-                  <span class="trek-muted"> → </span>
-                  <span>{g.granteeName}</span>
-                </span>
-                {revokeButton(g)}
+              <li key={g.grantId}>
+                <ListCard
+                  list={ownList(g)}
+                  ctx={ctx}
+                  onOpen={(id) => go({ view: 'list', id })}
+                  grant={{ granteeName: g.granteeName, busy, onRevoke: () => void revoke(g.grantId, g.granteeName) }}
+                />
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
       {sharedLists.length > 0 && (
         // The lists are cards of their own, so no card around them, only the heading.

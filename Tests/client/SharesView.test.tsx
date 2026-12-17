@@ -66,7 +66,7 @@ const input = (op: string) => {
 describe('SharesView', () => {
   it('shows the code grouped and the expiry date', async () => {
     render(<SharesView ctx={ctx} initialId="l1" go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     expect((screen.getByLabelText('Resource to share') as HTMLSelectElement).value).toBe('list:l1');
     fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
     const code = (await screen.findByLabelText('Share code')) as HTMLInputElement;
@@ -78,7 +78,7 @@ describe('SharesView', () => {
 
   it('offers the own closet and the own lists under group headings, the closet first', async () => {
     render(<SharesView ctx={ctx} go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     fireEvent.click(screen.getByRole('button', { name: '+ code' }));
     const select = screen.getByLabelText('Resource to share') as HTMLSelectElement;
     const options = Array.from(select.querySelectorAll('option')).map((o) => [o.value, o.textContent, o.disabled]);
@@ -96,7 +96,7 @@ describe('SharesView', () => {
     const base = invoke.getMockImplementation() as (sub: string) => Promise<unknown>;
     invoke.mockImplementation((sub: string) => (sub === '/myLists' ? Promise.resolve({ data: [] }) : base(sub)));
     render(<SharesView ctx={ctx} go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     fireEvent.click(screen.getByRole('button', { name: '+ code' }));
     const select = screen.getByLabelText('Resource to share') as HTMLSelectElement;
     expect(Array.from(select.querySelectorAll('option')).map((o) => o.value)).toEqual(['group:closet', 'closet:c1']);
@@ -105,7 +105,7 @@ describe('SharesView', () => {
 
   it('creates a code in a modal opened by the header action, and starts afresh when reopened', async () => {
     render(<SharesView ctx={ctx} go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     expect(screen.queryByLabelText('Resource to share')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '+ code' }));
     const dialog = screen.getByRole('dialog', { name: 'New share code' });
@@ -120,7 +120,7 @@ describe('SharesView', () => {
 
   it('lists the cards in the order redeem, closet by me, closets with me, lists by me, lists with me', async () => {
     render(<SharesView ctx={ctx} go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Redeem code',
       'Closet shared by me',
@@ -132,7 +132,7 @@ describe('SharesView', () => {
     expect(within(screen.getByRole('region', { name: 'Closets shared with me' })).getByText('Closet of Cleo')).toBeTruthy();
     const listsByMe = within(screen.getByRole('region', { name: 'Lists shared by me' }));
     expect(listsByMe.getByText('Alps')).toBeTruthy();
-    expect(listsByMe.getByText('Anna')).toBeTruthy();
+    expect(listsByMe.getByText('to Anna')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Lists shared with me' })).getByText('Foreign')).toBeTruthy();
   });
 
@@ -149,6 +149,35 @@ describe('SharesView', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ code' }));
     await screen.findByLabelText('Resource to share');
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Redeem code']);
+  });
+
+  it('shows each share of a list as a card with Revoke as its only action', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
+    const section = await screen.findByRole('region', { name: 'Lists shared by me' });
+    expect(section.classList.contains('trek-glass')).toBe(false);
+    const card = within(section).getByRole('article', { name: 'Alps' });
+    expect(card.classList.contains('gc-list-card--own')).toBe(true);
+    expect(within(card).getByText('to Anna')).toBeTruthy();
+    // The title (named with the grantee) and Revoke; no Edit, Duplicate or Delete.
+    expect(within(card).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Alpsto Anna', 'Revoke: Anna']);
+    fireEvent.click(within(card).getByRole('button', { name: /^Alps/ }));
+    expect(go).toHaveBeenCalledWith({ view: 'list', id: 'l1' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Revoke: Anna' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the shared closet as one card with everyone it is shared with', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
+    const section = await screen.findByRole('region', { name: 'Closet shared by me' });
+    const card = within(section).getByRole('article', { name: 'My closet' });
+    expect(within(card).getByText('Shared with')).toBeTruthy();
+    expect(within(card).getByText('Ben')).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Revoke: Ben' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(go).not.toHaveBeenCalled();
+    fireEvent.click(within(card).getByRole('button', { name: 'My closet' }));
+    expect(go).toHaveBeenCalledWith({ view: 'closet' });
   });
 
   it('opens a closet shared with me', async () => {
@@ -178,7 +207,7 @@ describe('SharesView', () => {
     const execCommand = vi.fn(() => true);
     Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
     render(<SharesView ctx={ctx} initialId="l1" go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
     const code = (await screen.findByLabelText('Share code')) as HTMLInputElement;
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
@@ -193,7 +222,7 @@ describe('SharesView', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     render(<SharesView ctx={ctx} initialId="l1" go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
     await screen.findByLabelText('Share code');
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
@@ -209,7 +238,7 @@ describe('SharesView', () => {
       value: { writeText: vi.fn().mockRejectedValue(new Error('blocked')) },
     });
     render(<SharesView ctx={ctx} initialId="l1" go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
     await screen.findByLabelText('Share code');
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
@@ -219,7 +248,7 @@ describe('SharesView', () => {
 
   it('revoke asks for confirmation first', async () => {
     render(<SharesView ctx={ctx} go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     confirm.mockResolvedValueOnce(false);
     fireEvent.click(screen.getByRole('button', { name: /Revoke.*Anna/ }));
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
@@ -240,7 +269,7 @@ describe('SharesView', () => {
       sub === '/createShareCode' ? new Promise((r) => (resolve = r)) : base(sub),
     );
     render(<SharesView ctx={ctx} initialId="l1" go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
     await waitFor(() => expect(invoke.mock.calls.some((c) => c[0] === '/createShareCode')).toBe(true));
     expect((screen.getByLabelText('Resource to share') as HTMLSelectElement).disabled).toBe(true);
@@ -252,7 +281,7 @@ describe('SharesView', () => {
 
   it('a double click on create sends one request', async () => {
     render(<SharesView ctx={ctx} initialId="l1" go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     const button = screen.getByRole('button', { name: 'Create code' });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -262,7 +291,7 @@ describe('SharesView', () => {
 
   it('a double click on revoke asks once and revokes once', async () => {
     render(<SharesView ctx={ctx} go={go} />);
-    await screen.findByText('Anna');
+    await screen.findByText('to Anna');
     const button = screen.getByRole('button', { name: /Revoke.*Anna/ });
     fireEvent.click(button);
     fireEvent.click(button);

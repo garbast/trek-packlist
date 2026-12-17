@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useContext, useState } from 'preact/hooks';
 import type { TrekContext } from '../context';
 import { money, weight } from '../format';
-import { BackpackIcon, CopyIcon, MoreIcon, PencilIcon, TrashIcon, WalletIcon } from '../icons';
+import { BackpackIcon, CopyIcon, MoreIcon, PencilIcon, RevokeIcon, TrashIcon, WalletIcon, WardrobeIcon } from '../icons';
 import { t } from '../i18n';
 import type { ListSummary } from '../../server/lists/listService';
 import { Modal } from './Modal';
@@ -11,9 +11,16 @@ import { useOnlineOnly } from './OfflineStatus';
 
 interface Actions {
   onOpen(id: string): void;
-  onDuplicate(id: string): void;
+  onDuplicate?(id: string): void;
   /** Only for lists the viewer owns. */
   onDelete?(list: ListSummary): void;
+}
+
+/** A card for one share of the list: the grantee under the name, and Revoke as its only action. */
+export interface GrantOf {
+  granteeName: string;
+  onRevoke(): void;
+  busy: boolean;
 }
 
 /** Lists as a grid of cards, like the bookings of a trip. */
@@ -38,7 +45,14 @@ function Field({ label, children }: { label: string; children: ComponentChildren
   );
 }
 
-function ListCard({ list, ctx, onOpen, onDuplicate, onDelete }: Actions & { list: ListSummary; ctx: TrekContext }) {
+export function ListCard({
+  list,
+  ctx,
+  onOpen,
+  onDuplicate,
+  onDelete,
+  grant,
+}: Actions & { list: ListSummary; ctx: TrekContext; grant?: GrantOf }) {
   const { compact } = useContext(Shell);
   const onlineOnly = useOnlineOnly();
   const [menu, setMenu] = useState(false);
@@ -67,9 +81,23 @@ function ListCard({ list, ctx, onOpen, onDuplicate, onDelete }: Actions & { list
           </span>
           <button type="button" class="gc-lc-title" onClick={own(open)}>
             <span class="gc-lc-name">{list.name}</span>
-            {!list.isOwn && <span class="gc-lc-owner">{t('lists.ownedBy', { name: list.ownerName })}</span>}
+            {grant ? (
+              <span class="gc-lc-owner">{t('shares.to', { name: grant.granteeName })}</span>
+            ) : (
+              !list.isOwn && <span class="gc-lc-owner">{t('lists.ownedBy', { name: list.ownerName })}</span>
+            )}
           </button>
-          {compact ? (
+          {grant ? (
+            <button
+              type="button"
+              aria-label={`${t('shares.revoke')}: ${grant.granteeName}`}
+              title={t('shares.revoke')}
+              disabled={grant.busy}
+              {...guarded(grant.onRevoke, `${round} gc-lc-danger`)}
+            >
+              <RevokeIcon />
+            </button>
+          ) : compact ? (
             <button
               type="button"
               class={round}
@@ -82,9 +110,11 @@ function ListCard({ list, ctx, onOpen, onDuplicate, onDelete }: Actions & { list
             </button>
           ) : (
             <>
-              <button type="button" aria-label={t('lists.duplicate')} title={t('lists.duplicate')} {...guarded(() => onDuplicate(list.id), round)}>
-                <CopyIcon />
-              </button>
+              {onDuplicate && (
+                <button type="button" aria-label={t('lists.duplicate')} title={t('lists.duplicate')} {...guarded(() => onDuplicate(list.id), round)}>
+                  <CopyIcon />
+                </button>
+              )}
               <button type="button" class={round} aria-label={t('common.edit')} title={t('common.edit')} onClick={own(open)}>
                 <PencilIcon />
               </button>
@@ -127,10 +157,12 @@ function ListCard({ list, ctx, onOpen, onDuplicate, onDelete }: Actions & { list
               <span class="gc-sheet-icon"><PencilIcon /></span>
               {t('common.edit')}
             </button>
-            <button type="button" role="menuitem" {...onlineOnly(() => { setMenu(false); onDuplicate(list.id); }, 'gc-sheet-item')}>
-              <span class="gc-sheet-icon"><CopyIcon /></span>
-              {t('lists.duplicate')}
-            </button>
+            {onDuplicate && (
+              <button type="button" role="menuitem" {...onlineOnly(() => { setMenu(false); onDuplicate(list.id); }, 'gc-sheet-item')}>
+                <span class="gc-sheet-icon"><CopyIcon /></span>
+                {t('lists.duplicate')}
+              </button>
+            )}
             {remove && (
               <button type="button" role="menuitem" {...onlineOnly(() => { setMenu(false); remove(); }, 'gc-sheet-item gc-sheet-item--danger')}>
                 <span class="gc-sheet-icon"><TrashIcon /></span>
@@ -140,6 +172,73 @@ function ListCard({ list, ctx, onOpen, onDuplicate, onDelete }: Actions & { list
           </div>
         </Modal>
       )}
+    </article>
+  );
+}
+
+/**
+ * The own closet with everyone it is shared with, each with Revoke; one card, since the
+ * closet is the same for all of them. A click elsewhere on the card opens the closet.
+ */
+export function ClosetShareCard({
+  grants,
+  onOpen,
+  onRevoke,
+  busy,
+}: {
+  grants: { grantId: string; granteeName: string }[];
+  onOpen(): void;
+  onRevoke(grant: { grantId: string; granteeName: string }): void;
+  busy: boolean;
+}) {
+  const onlineOnly = useOnlineOnly();
+  const title = t('view.closet');
+  return (
+    <article class="gc-list-card gc-list-card--own" aria-label={title}>
+      <div role="presentation" class="gc-lc-inner" onClick={onOpen}>
+        <div class="gc-lc-head">
+          <span class="gc-lc-icon" aria-hidden="true">
+            <WardrobeIcon />
+          </span>
+          <button
+            type="button"
+            class="gc-lc-title"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+          >
+            <span class="gc-lc-name">{title}</span>
+          </button>
+        </div>
+        <div class="gc-lc-body">
+          <div class="gc-lc-field">
+            <div class="gc-lc-label">{t('shares.sharedWith')}</div>
+            <ul class="gc-lc-people">
+              {grants.map((g) => {
+                const guard = onlineOnly(() => onRevoke(g), 'trek-btn trek-btn--ghost gc-lc-revoke');
+                return (
+                  <li key={g.grantId} class="gc-lc-box gc-lc-person">
+                    <span class="gc-lc-person-name">{g.granteeName}</span>
+                    <button
+                      type="button"
+                      aria-label={`${t('shares.revoke')}: ${g.granteeName}`}
+                      disabled={busy}
+                      {...guard}
+                      onClick={(e: Event) => {
+                        e.stopPropagation();
+                        guard.onClick(e);
+                      }}
+                    >
+                      {t('shares.revoke')}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </div>
     </article>
   );
 }

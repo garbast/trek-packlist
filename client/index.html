@@ -169,6 +169,11 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
     }
     .gc-section-title { margin: 8px 0 0; }
+    .gc-lc-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .gc-lc-person { display: flex; align-items: center; gap: 8px; padding-block: 3px; text-align: start; }
+    .gc-lc-person-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .gc-lc-revoke { flex: none; min-height: 28px; padding: 2px 10px; font-size: 12px; }
+    .gc-lc-revoke:hover:not([aria-disabled]):not(:disabled) { color: var(--danger, #dc2626); }
     .gc-lc-prices { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     .gc-lc-price {
       display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
@@ -930,6 +935,8 @@
         "shares.myCloset": "My closet",
         "shares.create": "Create code",
         "shares.new": "+ code",
+        "shares.to": "to {name}",
+        "shares.sharedWith": "Shared with",
         "shares.newTitle": "New share code",
         "shares.code": "Share code",
         "shares.expires": "Valid until {date}. The code works once.",
@@ -1113,6 +1120,8 @@
         "shares.myCloset": "Mein Schrank",
         "shares.create": "Code erstellen",
         "shares.new": "+ Code",
+        "shares.to": "an {name}",
+        "shares.sharedWith": "Geteilt mit",
         "shares.newTitle": "Neuer Freigabecode",
         "shares.code": "Freigabecode",
         "shares.expires": "G\xFCltig bis {date}. Der Code funktioniert einmal.",
@@ -1869,7 +1878,7 @@
       }
     );
   }
-  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon, WalletIcon;
+  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon, WalletIcon, RevokeIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1944,6 +1953,12 @@
       WalletIcon = () => /* @__PURE__ */ a3(Icon, { children: [
         /* @__PURE__ */ a3("path", { d: "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" }),
         /* @__PURE__ */ a3("path", { d: "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" })
+      ] });
+      RevokeIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }),
+        /* @__PURE__ */ a3("circle", { cx: "9", cy: "7", r: "4" }),
+        /* @__PURE__ */ a3("line", { x1: "17", x2: "22", y1: "8", y2: "13" }),
+        /* @__PURE__ */ a3("line", { x1: "22", x2: "17", y1: "8", y2: "13" })
       ] });
     }
   });
@@ -3935,7 +3950,14 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       /* @__PURE__ */ a3("div", { class: "gc-lc-box num", children })
     ] });
   }
-  function ListCard({ list, ctx, onOpen, onDuplicate, onDelete }) {
+  function ListCard({
+    list,
+    ctx,
+    onOpen,
+    onDuplicate,
+    onDelete,
+    grant
+  }) {
     const { compact } = T2(Shell);
     const onlineOnly = useOnlineOnly();
     const [menu, setMenu] = s2(false);
@@ -3962,9 +3984,19 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
           /* @__PURE__ */ a3("span", { class: "gc-lc-icon", "aria-hidden": "true", children: /* @__PURE__ */ a3(BackpackIcon, {}) }),
           /* @__PURE__ */ a3("button", { type: "button", class: "gc-lc-title", onClick: own(open), children: [
             /* @__PURE__ */ a3("span", { class: "gc-lc-name", children: list.name }),
-            !list.isOwn && /* @__PURE__ */ a3("span", { class: "gc-lc-owner", children: t3("lists.ownedBy", { name: list.ownerName }) })
+            grant ? /* @__PURE__ */ a3("span", { class: "gc-lc-owner", children: t3("shares.to", { name: grant.granteeName }) }) : !list.isOwn && /* @__PURE__ */ a3("span", { class: "gc-lc-owner", children: t3("lists.ownedBy", { name: list.ownerName }) })
           ] }),
-          compact ? /* @__PURE__ */ a3(
+          grant ? /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              "aria-label": `${t3("shares.revoke")}: ${grant.granteeName}`,
+              title: t3("shares.revoke"),
+              disabled: grant.busy,
+              ...guarded(grant.onRevoke, `${round} gc-lc-danger`),
+              children: /* @__PURE__ */ a3(RevokeIcon, {})
+            }
+          ) : compact ? /* @__PURE__ */ a3(
             "button",
             {
               type: "button",
@@ -3976,7 +4008,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
               children: /* @__PURE__ */ a3(MoreIcon, {})
             }
           ) : /* @__PURE__ */ a3($, { children: [
-            /* @__PURE__ */ a3("button", { type: "button", "aria-label": t3("lists.duplicate"), title: t3("lists.duplicate"), ...guarded(() => onDuplicate(list.id), round), children: /* @__PURE__ */ a3(CopyIcon, {}) }),
+            onDuplicate && /* @__PURE__ */ a3("button", { type: "button", "aria-label": t3("lists.duplicate"), title: t3("lists.duplicate"), ...guarded(() => onDuplicate(list.id), round), children: /* @__PURE__ */ a3(CopyIcon, {}) }),
             /* @__PURE__ */ a3("button", { type: "button", class: round, "aria-label": t3("common.edit"), title: t3("common.edit"), onClick: own(open), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
             remove && /* @__PURE__ */ a3("button", { type: "button", "aria-label": t3("common.delete"), title: t3("common.delete"), ...guarded(remove, `${round} gc-lc-danger`), children: /* @__PURE__ */ a3(TrashIcon, {}) })
           ] })
@@ -4001,7 +4033,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
           /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(PencilIcon, {}) }),
           t3("common.edit")
         ] }),
-        /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(() => {
+        onDuplicate && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(() => {
           setMenu(false);
           onDuplicate(list.id);
         }, "gc-sheet-item"), children: [
@@ -4017,6 +4049,55 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         ] })
       ] }) })
     ] });
+  }
+  function ClosetShareCard({
+    grants,
+    onOpen,
+    onRevoke,
+    busy
+  }) {
+    const onlineOnly = useOnlineOnly();
+    const title = t3("view.closet");
+    return /* @__PURE__ */ a3("article", { class: "gc-list-card gc-list-card--own", "aria-label": title, children: /* @__PURE__ */ a3("div", { role: "presentation", class: "gc-lc-inner", onClick: onOpen, children: [
+      /* @__PURE__ */ a3("div", { class: "gc-lc-head", children: [
+        /* @__PURE__ */ a3("span", { class: "gc-lc-icon", "aria-hidden": "true", children: /* @__PURE__ */ a3(WardrobeIcon, {}) }),
+        /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "gc-lc-title",
+            onClick: (e3) => {
+              e3.stopPropagation();
+              onOpen();
+            },
+            children: /* @__PURE__ */ a3("span", { class: "gc-lc-name", children: title })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "gc-lc-body", children: /* @__PURE__ */ a3("div", { class: "gc-lc-field", children: [
+        /* @__PURE__ */ a3("div", { class: "gc-lc-label", children: t3("shares.sharedWith") }),
+        /* @__PURE__ */ a3("ul", { class: "gc-lc-people", children: grants.map((g3) => {
+          const guard = onlineOnly(() => onRevoke(g3), "trek-btn trek-btn--ghost gc-lc-revoke");
+          return /* @__PURE__ */ a3("li", { class: "gc-lc-box gc-lc-person", children: [
+            /* @__PURE__ */ a3("span", { class: "gc-lc-person-name", children: g3.granteeName }),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                "aria-label": `${t3("shares.revoke")}: ${g3.granteeName}`,
+                disabled: busy,
+                ...guard,
+                onClick: (e3) => {
+                  e3.stopPropagation();
+                  guard.onClick(e3);
+                },
+                children: t3("shares.revoke")
+              }
+            )
+          ] }, g3.grantId);
+        }) })
+      ] }) })
+    ] }) });
   }
   var init_ListCards = __esm({
     "src/client/views/ListCards.tsx"() {
@@ -4868,23 +4949,20 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         setError(errorMessage4(err));
       }
     };
-    const revokeButton = (g3) => /* @__PURE__ */ a3(
-      "button",
-      {
-        type: "button",
-        class: "trek-btn trek-btn--ghost",
-        "aria-label": `${t3("shares.revoke")}: ${g3.granteeName}`,
-        disabled: busy,
-        onClick: () => void revoke(g3.grantId, g3.granteeName),
-        children: t3("shares.revoke")
-      }
-    );
     const expiry = created ? new Intl.DateTimeFormat(ctx.locale, { dateStyle: "medium", timeStyle: "short" }).format(created.expiresAt) : "";
     const closetGrants = outgoing?.filter((g3) => g3.resourceType === "closet") ?? [];
     const listGrants = outgoing?.filter((g3) => g3.resourceType === "list") ?? [];
     const sharedClosets = closets?.filter((c3) => !c3.isOwn) ?? [];
     const sharedLists = lists?.filter((l3) => !l3.isOwn) ?? [];
     const loading = lists === null || closets === null || outgoing === null;
+    const ownList = (g3) => lists?.find((l3) => l3.id === g3.resourceId) ?? {
+      id: g3.resourceId,
+      name: g3.resourceName,
+      ownerId: 0,
+      ownerName: "",
+      isOwn: true,
+      entryCount: 0
+    };
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
       /* @__PURE__ */ a3(
         ViewHeader,
@@ -4956,22 +5034,34 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         ] })
       ] }),
       /* @__PURE__ */ a3(RedeemCard, { go }),
-      closetGrants.length > 0 && /* @__PURE__ */ a3(Card, { title: t3("shares.closetByMe"), children: /* @__PURE__ */ a3("ul", { class: "trek-stack", style: listStyle, children: closetGrants.map((g3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
-        /* @__PURE__ */ a3("span", { style: "flex:1", children: g3.granteeName }),
-        revokeButton(g3)
-      ] }, g3.grantId)) }) }),
+      closetGrants.length > 0 && /* @__PURE__ */ a3("section", { class: "trek-stack", "aria-label": t3("shares.closetByMe"), children: [
+        /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-section-title", children: t3("shares.closetByMe") }),
+        /* @__PURE__ */ a3("div", { class: "gc-list-cards", children: /* @__PURE__ */ a3(
+          ClosetShareCard,
+          {
+            grants: closetGrants,
+            busy,
+            onOpen: () => go({ view: "closet" }),
+            onRevoke: (g3) => void revoke(g3.grantId, g3.granteeName)
+          }
+        ) })
+      ] }),
       sharedClosets.length > 0 && /* @__PURE__ */ a3(Card, { title: t3("shares.closetsWithMe"), children: /* @__PURE__ */ a3("ul", { class: "trek-stack", style: listStyle, children: sharedClosets.map((c3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
         /* @__PURE__ */ a3("span", { style: "flex:1", children: t3("closet.owner", { name: c3.ownerName }) }),
         /* @__PURE__ */ a3(IconButton, { label: t3("common.open"), onClick: () => go({ view: "closet", id: c3.id }), children: /* @__PURE__ */ a3(PencilIcon, {}) })
       ] }, c3.id)) }) }),
-      listGrants.length > 0 && /* @__PURE__ */ a3(Card, { title: t3("shares.listsByMe"), children: /* @__PURE__ */ a3("ul", { class: "trek-stack", style: listStyle, children: listGrants.map((g3) => /* @__PURE__ */ a3("li", { class: "trek-cluster", children: [
-        /* @__PURE__ */ a3("span", { style: "flex:1", children: [
-          g3.resourceName,
-          /* @__PURE__ */ a3("span", { class: "trek-muted", children: " \u2192 " }),
-          /* @__PURE__ */ a3("span", { children: g3.granteeName })
-        ] }),
-        revokeButton(g3)
-      ] }, g3.grantId)) }) }),
+      listGrants.length > 0 && /* @__PURE__ */ a3("section", { class: "trek-stack", "aria-label": t3("shares.listsByMe"), children: [
+        /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-section-title", children: t3("shares.listsByMe") }),
+        /* @__PURE__ */ a3("ul", { class: "gc-list-cards", children: listGrants.map((g3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(
+          ListCard,
+          {
+            list: ownList(g3),
+            ctx,
+            onOpen: (id) => go({ view: "list", id }),
+            grant: { granteeName: g3.granteeName, busy, onRevoke: () => void revoke(g3.grantId, g3.granteeName) }
+          }
+        ) }, g3.grantId)) })
+      ] }),
       sharedLists.length > 0 && // The lists are cards of their own, so no card around them, only the heading.
       /* @__PURE__ */ a3("section", { class: "trek-stack", "aria-label": t3("shares.listsWithMe"), children: [
         /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-section-title", children: t3("shares.listsWithMe") }),
