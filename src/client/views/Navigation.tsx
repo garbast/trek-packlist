@@ -1,7 +1,7 @@
 import { createContext, type ComponentChildren, type FunctionComponent } from 'preact';
 import { createPortal } from 'preact/compat';
-import { useContext, useEffect, useRef, useState } from 'preact/hooks';
-import { anchorBelow, type Anchor } from '../anchor';
+import { useContext } from 'preact/hooks';
+import { usePopup } from '../popup';
 import { BackIcon, BackpackIcon, MoreIcon, PlusIcon, ShareIcon, WardrobeIcon } from '../icons';
 import { t, type MessageKey } from '../i18n';
 import { useOnlineOnly } from './OfflineStatus';
@@ -152,44 +152,19 @@ export function ViewHeader({
 }
 
 function SectionMenu({ current, onPick }: { current: Section; onPick(section: Section): void }) {
-  const [at, setAt] = useState<Anchor | null>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!at) return;
-    const close = () => setAt(null);
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!button.current?.contains(target) && !menu.current?.contains(target)) close();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      close();
-      button.current?.focus();
-    };
-    menu.current?.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true });
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    window.addEventListener('resize', close);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('resize', close);
-    };
-  }, [at]);
+  const { at, trigger, menu, toggle, close } = usePopup();
 
   return (
     <>
       <button
-        ref={button}
+        ref={trigger}
         type="button"
         class="trek-btn trek-btn--secondary gc-round-btn"
         aria-label={t('nav.menu')}
         title={t('nav.menu')}
         aria-haspopup="menu"
         aria-expanded={at !== null}
-        onClick={(e) => setAt(at ? null : anchorBelow(e.currentTarget))}
+        onClick={(e) => toggle(e.currentTarget)}
       >
         <MoreIcon />
       </button>
@@ -204,7 +179,7 @@ function SectionMenu({ current, onPick }: { current: Section; onPick(section: Se
                 class="trek-btn trek-btn--ghost gc-menu-item"
                 aria-current={id === current ? 'page' : undefined}
                 onClick={() => {
-                  setAt(null);
+                  close();
                   onPick(id);
                 }}
               >

@@ -934,9 +934,6 @@
         "shares.new": "+ code",
         "shares.to": "to {name}",
         "shares.sharedWith": "Shared with",
-        "shares.access": "Access",
-        "shares.accessEdit": "Can edit",
-        "shares.accessRead": "View only",
         "shares.leave": "Remove",
         "shares.leaveList": 'Remove the list "{name}" by {owner} from your shares? Only {owner} can share it with you again.',
         "shares.leaveCloset": "Remove the closet of {owner} from your shares? Only {owner} can share it with you again.",
@@ -1125,9 +1122,6 @@
         "shares.new": "+ Code",
         "shares.to": "an {name}",
         "shares.sharedWith": "Geteilt mit",
-        "shares.access": "Zugriff",
-        "shares.accessEdit": "Bearbeiten",
-        "shares.accessRead": "Nur lesen",
         "shares.leave": "Entfernen",
         "shares.leaveList": "Liste \u201E{name}\u201C von {owner} aus deinen Freigaben entfernen? Nur {owner} kann sie dir erneut freigeben.",
         "shares.leaveCloset": "Schrank von {owner} aus deinen Freigaben entfernen? Nur {owner} kann ihn dir erneut freigeben.",
@@ -2267,6 +2261,52 @@
     }
   });
 
+  // src/client/popup.ts
+  function usePopup() {
+    const [at, setAt] = s2(null);
+    const trigger = _2(null);
+    const menu = _2(null);
+    y2(() => {
+      if (!at) return;
+      const close = () => setAt(null);
+      const onPointer = (e3) => {
+        const target = e3.target;
+        if (!trigger.current?.contains(target) && !menu.current?.contains(target)) close();
+      };
+      const onKey = (e3) => {
+        if (e3.key !== "Escape") return;
+        close();
+        trigger.current?.focus();
+      };
+      const items = menu.current;
+      (items?.querySelector("[aria-current]") ?? items?.querySelector("button"))?.focus({ preventScroll: true });
+      document.addEventListener("pointerdown", onPointer);
+      document.addEventListener("keydown", onKey);
+      window.addEventListener("scroll", close, true);
+      window.addEventListener("resize", close);
+      return () => {
+        document.removeEventListener("pointerdown", onPointer);
+        document.removeEventListener("keydown", onKey);
+        window.removeEventListener("scroll", close, true);
+        window.removeEventListener("resize", close);
+      };
+    }, [at]);
+    return {
+      at,
+      trigger,
+      menu,
+      toggle: (el) => setAt(at ? null : anchorBelow(el)),
+      close: () => setAt(null)
+    };
+  }
+  var init_popup = __esm({
+    "src/client/popup.ts"() {
+      "use strict";
+      init_hooks();
+      init_anchor();
+    }
+  });
+
   // src/client/views/closet/ItemTable.tsx
   function ItemTable(props) {
     const { groups, categories, pageSize, onPage } = props;
@@ -2377,47 +2417,16 @@
   }
   function ItemMenu({ item, ...props }) {
     const onlineOnly = useOnlineOnly();
-    const [at, setAt] = s2(null);
-    const wrap = _2(null);
-    const button = _2(null);
-    const menu = _2(null);
-    y2(() => {
-      if (!at) return;
-      const close = () => setAt(null);
-      const onPointer = (e3) => {
-        const target = e3.target;
-        if (!wrap.current?.contains(target) && !menu.current?.contains(target)) close();
-      };
-      const onKey = (e3) => {
-        if (e3.key !== "Escape") return;
-        close();
-        button.current?.focus();
-      };
-      menu.current?.querySelector("button")?.focus({ preventScroll: true });
-      document.addEventListener("pointerdown", onPointer);
-      document.addEventListener("keydown", onKey);
-      window.addEventListener("scroll", close, true);
-      window.addEventListener("resize", close);
-      return () => {
-        document.removeEventListener("pointerdown", onPointer);
-        document.removeEventListener("keydown", onKey);
-        window.removeEventListener("scroll", close, true);
-        window.removeEventListener("resize", close);
-      };
-    }, [at]);
-    const toggle = (el) => {
-      if (at) return setAt(null);
-      setAt(anchorBelow(el));
-    };
+    const { at, trigger, menu, toggle, close } = usePopup();
     const pick = (action) => () => {
-      setAt(null);
+      close();
       action();
     };
-    return /* @__PURE__ */ a3("span", { ref: wrap, class: "gc-row-menu", children: [
+    return /* @__PURE__ */ a3("span", { class: "gc-row-menu", children: [
       /* @__PURE__ */ a3(
         "button",
         {
-          ref: button,
+          ref: trigger,
           type: "button",
           class: "trek-btn trek-btn--ghost gc-icon-btn",
           "aria-label": t3("closet.itemActions", { name: item.name }),
@@ -2590,6 +2599,7 @@
       init_OfflineStatus();
       init_NumberField();
       init_anchor();
+      init_popup();
       init_jsxRuntime();
       openExternal = (url) => (event) => {
         event.preventDefault();
@@ -3491,43 +3501,19 @@
     ] });
   }
   function SectionMenu({ current, onPick }) {
-    const [at, setAt] = s2(null);
-    const button = _2(null);
-    const menu = _2(null);
-    y2(() => {
-      if (!at) return;
-      const close = () => setAt(null);
-      const onPointer = (e3) => {
-        const target = e3.target;
-        if (!button.current?.contains(target) && !menu.current?.contains(target)) close();
-      };
-      const onKey = (e3) => {
-        if (e3.key !== "Escape") return;
-        close();
-        button.current?.focus();
-      };
-      menu.current?.querySelector("[aria-current]")?.focus({ preventScroll: true });
-      document.addEventListener("pointerdown", onPointer);
-      document.addEventListener("keydown", onKey);
-      window.addEventListener("resize", close);
-      return () => {
-        document.removeEventListener("pointerdown", onPointer);
-        document.removeEventListener("keydown", onKey);
-        window.removeEventListener("resize", close);
-      };
-    }, [at]);
+    const { at, trigger, menu, toggle, close } = usePopup();
     return /* @__PURE__ */ a3($, { children: [
       /* @__PURE__ */ a3(
         "button",
         {
-          ref: button,
+          ref: trigger,
           type: "button",
           class: "trek-btn trek-btn--secondary gc-round-btn",
           "aria-label": t3("nav.menu"),
           title: t3("nav.menu"),
           "aria-haspopup": "menu",
           "aria-expanded": at !== null,
-          onClick: (e3) => setAt(at ? null : anchorBelow(e3.currentTarget)),
+          onClick: (e3) => toggle(e3.currentTarget),
           children: /* @__PURE__ */ a3(MoreIcon, {})
         }
       ),
@@ -3540,7 +3526,7 @@
             class: "trek-btn trek-btn--ghost gc-menu-item",
             "aria-current": id === current ? "page" : void 0,
             onClick: () => {
-              setAt(null);
+              close();
               onPick(id);
             },
             children: [
@@ -3561,7 +3547,7 @@
       init_preact();
       init_compat();
       init_hooks();
-      init_anchor();
+      init_popup();
       init_icons();
       init_i18n();
       init_OfflineStatus();
@@ -3951,14 +3937,81 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
   });
 
   // src/client/views/ListCards.tsx
-  function ListCards({ lists, ctx, ...actions }) {
-    return /* @__PURE__ */ a3("ul", { class: "gc-list-cards", children: lists.map((list) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(ListCard, { list, ctx, ...actions }) }, list.id)) });
+  function CardShell({
+    shared,
+    icon: Icon2,
+    title,
+    subtitle,
+    actions,
+    onOpen,
+    children
+  }) {
+    const { compact } = T2(Shell);
+    const onlineOnly = useOnlineOnly();
+    const [sheet, setSheet] = s2(false);
+    const stop = (action) => (e3) => {
+      e3.stopPropagation();
+      action(e3);
+    };
+    const props = (a4, cls) => {
+      const guard = a4.online ? onlineOnly(a4.onClick, cls) : { class: cls, onClick: () => a4.onClick() };
+      return { ...guard, onClick: stop(guard.onClick) };
+    };
+    const round = (a4) => `trek-btn trek-btn--ghost gc-lc-action${a4.danger ? " gc-lc-danger" : ""}`;
+    const behindMenu = compact && actions.length > DIRECT_ON_PHONE;
+    return /* @__PURE__ */ a3("article", { class: shared ? "gc-list-card gc-list-card--shared" : "gc-list-card gc-list-card--own", "aria-label": title, children: [
+      /* @__PURE__ */ a3("div", { role: "presentation", class: "gc-lc-inner", onClick: onOpen, children: [
+        /* @__PURE__ */ a3("div", { class: children ? "gc-lc-head" : "gc-lc-head gc-lc-head--alone", children: [
+          /* @__PURE__ */ a3("span", { class: "gc-lc-icon", "aria-hidden": "true", children: /* @__PURE__ */ a3(Icon2, {}) }),
+          /* @__PURE__ */ a3("button", { type: "button", class: "gc-lc-title", onClick: stop(onOpen), children: [
+            /* @__PURE__ */ a3("span", { class: "gc-lc-name", children: title }),
+            subtitle && " ",
+            subtitle && /* @__PURE__ */ a3("span", { class: "gc-lc-owner", children: subtitle })
+          ] }),
+          behindMenu ? /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "trek-btn trek-btn--ghost gc-lc-action",
+              "aria-label": t3("lists.card.actions", { name: title }),
+              title: t3("lists.card.actions", { name: title }),
+              "aria-haspopup": "dialog",
+              onClick: stop(() => setSheet(true)),
+              children: /* @__PURE__ */ a3(MoreIcon, {})
+            }
+          ) : actions.map((a4) => /* @__PURE__ */ a3("button", { type: "button", "aria-label": a4.name ?? a4.label, title: a4.label, disabled: a4.disabled, ...props(a4, round(a4)), children: /* @__PURE__ */ a3(a4.icon, {}) }, a4.label))
+        ] }),
+        children && /* @__PURE__ */ a3("div", { class: "gc-lc-body", children })
+      ] }),
+      sheet && /* @__PURE__ */ a3(Modal, { title, onClose: () => setSheet(false), children: /* @__PURE__ */ a3("div", { class: "gc-sheet-menu", role: "menu", children: [...actions.filter((a4) => a4.sheetFirst), ...actions.filter((a4) => !a4.sheetFirst)].map((a4) => {
+        const cls = a4.danger ? "gc-sheet-item gc-sheet-item--danger" : "gc-sheet-item";
+        const act = { ...a4, onClick: () => {
+          setSheet(false);
+          a4.onClick();
+        } };
+        return /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", disabled: a4.disabled, ...props(act, cls), children: [
+          /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(a4.icon, {}) }),
+          a4.label
+        ] }, a4.label);
+      }) }) })
+    ] });
   }
   function Field({ label, children }) {
     return /* @__PURE__ */ a3("div", { class: "gc-lc-field", children: [
       /* @__PURE__ */ a3("div", { class: "gc-lc-label", children: label }),
       /* @__PURE__ */ a3("div", { class: "gc-lc-box num", children })
     ] });
+  }
+  function Value({ price, ctx }) {
+    if (price.perCurrency.length === 0) return null;
+    const amounts = price.converted ? [price.converted] : price.perCurrency;
+    return /* @__PURE__ */ a3("div", { class: "gc-lc-prices", children: amounts.map((m3) => /* @__PURE__ */ a3("span", { class: "gc-lc-price num", title: t3("lists.card.value"), children: [
+      /* @__PURE__ */ a3(WalletIcon, {}),
+      money(m3.cents, m3.currency, ctx.format)
+    ] }, m3.currency)) });
+  }
+  function ListCards({ lists, ctx, ...actions }) {
+    return /* @__PURE__ */ a3("ul", { class: "gc-list-cards", children: lists.map((list) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(ListCard, { list, ctx, ...actions }) }, list.id)) });
   }
   function ListCard({
     list,
@@ -3969,106 +4022,34 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     onLeave,
     grant
   }) {
-    const { compact } = T2(Shell);
-    const onlineOnly = useOnlineOnly();
-    const [menu, setMenu] = s2(false);
     const open = () => onOpen(list.id);
-    const remove = onDelete && list.isOwn ? () => onDelete(list) : void 0;
-    const leave = onLeave && !list.isOwn ? () => onLeave(list) : void 0;
+    const actions = [];
+    if (grant) {
+      actions.push({
+        label: t3("shares.revoke"),
+        name: `${t3("shares.revoke")}: ${grant.granteeName}`,
+        icon: RevokeIcon,
+        onClick: grant.onRevoke,
+        danger: true,
+        online: true,
+        disabled: grant.busy
+      });
+    } else {
+      actions.push({ label: t3("common.edit"), icon: PencilIcon, onClick: open, sheetFirst: true });
+      if (onDuplicate) actions.unshift({ label: t3("lists.duplicate"), icon: CopyIcon, onClick: () => onDuplicate(list.id), online: true });
+      if (onDelete && list.isOwn) actions.push({ label: t3("common.delete"), icon: TrashIcon, onClick: () => onDelete(list), danger: true, online: true });
+      if (onLeave && !list.isOwn) actions.push({ label: t3("shares.leave"), icon: RevokeIcon, onClick: () => onLeave(list), danger: true, online: true });
+    }
+    const subtitle = grant ? t3("shares.to", { name: grant.granteeName }) : list.isOwn ? void 0 : t3("lists.ownedBy", { name: list.ownerName });
     const { totals } = list;
-    const prices = totals ? totals.price.converted ? [totals.price.converted] : totals.price.perCurrency : [];
-    const hasPrices = (totals?.price.perCurrency.length ?? 0) > 0;
-    const own = (action) => (e3) => {
-      e3.stopPropagation();
-      action();
-    };
-    const guarded = (action, cls) => {
-      const props = onlineOnly(action, cls);
-      return { ...props, onClick: (e3) => {
-        e3.stopPropagation();
-        props.onClick(e3);
-      } };
-    };
-    const round = "trek-btn trek-btn--ghost gc-lc-action";
-    return /* @__PURE__ */ a3("article", { class: list.isOwn ? "gc-list-card gc-list-card--own" : "gc-list-card gc-list-card--shared", "aria-label": list.name, children: [
-      /* @__PURE__ */ a3("div", { role: "presentation", class: "gc-lc-inner", onClick: open, children: [
-        /* @__PURE__ */ a3("div", { class: "gc-lc-head", children: [
-          /* @__PURE__ */ a3("span", { class: "gc-lc-icon", "aria-hidden": "true", children: /* @__PURE__ */ a3(BackpackIcon, {}) }),
-          /* @__PURE__ */ a3("button", { type: "button", class: "gc-lc-title", onClick: own(open), children: [
-            /* @__PURE__ */ a3("span", { class: "gc-lc-name", children: list.name }),
-            grant ? /* @__PURE__ */ a3("span", { class: "gc-lc-owner", children: t3("shares.to", { name: grant.granteeName }) }) : !list.isOwn && /* @__PURE__ */ a3("span", { class: "gc-lc-owner", children: t3("lists.ownedBy", { name: list.ownerName }) })
-          ] }),
-          grant ? /* @__PURE__ */ a3(
-            "button",
-            {
-              type: "button",
-              "aria-label": `${t3("shares.revoke")}: ${grant.granteeName}`,
-              title: t3("shares.revoke"),
-              disabled: grant.busy,
-              ...guarded(grant.onRevoke, `${round} gc-lc-danger`),
-              children: /* @__PURE__ */ a3(RevokeIcon, {})
-            }
-          ) : compact ? /* @__PURE__ */ a3(
-            "button",
-            {
-              type: "button",
-              class: round,
-              "aria-label": t3("lists.card.actions", { name: list.name }),
-              title: t3("lists.card.actions", { name: list.name }),
-              "aria-haspopup": "dialog",
-              onClick: own(() => setMenu(true)),
-              children: /* @__PURE__ */ a3(MoreIcon, {})
-            }
-          ) : /* @__PURE__ */ a3($, { children: [
-            onDuplicate && /* @__PURE__ */ a3("button", { type: "button", "aria-label": t3("lists.duplicate"), title: t3("lists.duplicate"), ...guarded(() => onDuplicate(list.id), round), children: /* @__PURE__ */ a3(CopyIcon, {}) }),
-            /* @__PURE__ */ a3("button", { type: "button", class: round, "aria-label": t3("common.edit"), title: t3("common.edit"), onClick: own(open), children: /* @__PURE__ */ a3(PencilIcon, {}) }),
-            remove && /* @__PURE__ */ a3("button", { type: "button", "aria-label": t3("common.delete"), title: t3("common.delete"), ...guarded(remove, `${round} gc-lc-danger`), children: /* @__PURE__ */ a3(TrashIcon, {}) }),
-            leave && /* @__PURE__ */ a3("button", { type: "button", "aria-label": t3("shares.leave"), title: t3("shares.leave"), ...guarded(leave, `${round} gc-lc-danger`), children: /* @__PURE__ */ a3(RevokeIcon, {}) })
-          ] })
-        ] }),
-        /* @__PURE__ */ a3("div", { class: "gc-lc-body", children: totals && /* @__PURE__ */ a3($, { children: [
-          /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: [
-            /* @__PURE__ */ a3(Field, { label: t3("lists.card.total"), children: weight(totals.weightCg, ctx.format) }),
-            /* @__PURE__ */ a3(Field, { label: t3("lists.card.pack"), children: weight(totals.packCg, ctx.format) })
-          ] }),
-          /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: /* @__PURE__ */ a3(Field, { label: t3("lists.card.items"), children: totals.itemCount }) }),
-          hasPrices && /* @__PURE__ */ a3("div", { class: "gc-lc-prices", children: prices.map((m3) => /* @__PURE__ */ a3("span", { class: "gc-lc-price num", title: t3("lists.card.value"), children: [
-            /* @__PURE__ */ a3(WalletIcon, {}),
-            money(m3.cents, m3.currency, ctx.format)
-          ] }, m3.currency)) })
-        ] }) })
+    return /* @__PURE__ */ a3(CardShell, { shared: !list.isOwn, icon: BackpackIcon, title: list.name, subtitle, actions, onOpen: open, children: totals && /* @__PURE__ */ a3($, { children: [
+      /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: [
+        /* @__PURE__ */ a3(Field, { label: t3("lists.card.total"), children: weight(totals.weightCg, ctx.format) }),
+        /* @__PURE__ */ a3(Field, { label: t3("lists.card.pack"), children: weight(totals.packCg, ctx.format) })
       ] }),
-      menu && /* @__PURE__ */ a3(Modal, { title: list.name, onClose: () => setMenu(false), children: /* @__PURE__ */ a3("div", { class: "gc-sheet-menu", role: "menu", children: [
-        /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", class: "gc-sheet-item", onClick: () => {
-          setMenu(false);
-          open();
-        }, children: [
-          /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(PencilIcon, {}) }),
-          t3("common.edit")
-        ] }),
-        onDuplicate && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(() => {
-          setMenu(false);
-          onDuplicate(list.id);
-        }, "gc-sheet-item"), children: [
-          /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(CopyIcon, {}) }),
-          t3("lists.duplicate")
-        ] }),
-        remove && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(() => {
-          setMenu(false);
-          remove();
-        }, "gc-sheet-item gc-sheet-item--danger"), children: [
-          /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(TrashIcon, {}) }),
-          t3("common.delete")
-        ] }),
-        leave && /* @__PURE__ */ a3("button", { type: "button", role: "menuitem", ...onlineOnly(() => {
-          setMenu(false);
-          leave();
-        }, "gc-sheet-item gc-sheet-item--danger"), children: [
-          /* @__PURE__ */ a3("span", { class: "gc-sheet-icon", children: /* @__PURE__ */ a3(RevokeIcon, {}) }),
-          t3("shares.leave")
-        ] })
-      ] }) })
-    ] });
+      /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: /* @__PURE__ */ a3(Field, { label: t3("lists.card.items"), children: totals.itemCount }) }),
+      /* @__PURE__ */ a3(Value, { price: totals.price, ctx })
+    ] }) });
   }
   function ClosetGrantCard({
     granteeName,
@@ -4076,75 +4057,44 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     onRevoke,
     busy
   }) {
-    const guard = useOnlineOnly()(onRevoke, "trek-btn trek-btn--ghost gc-lc-action gc-lc-danger");
-    const title = t3("view.closet");
-    return /* @__PURE__ */ a3("article", { class: "gc-list-card gc-list-card--own", "aria-label": title, children: /* @__PURE__ */ a3("div", { role: "presentation", class: "gc-lc-inner", onClick: onOpen, children: /* @__PURE__ */ a3("div", { class: "gc-lc-head gc-lc-head--alone", children: [
-      /* @__PURE__ */ a3("span", { class: "gc-lc-icon", "aria-hidden": "true", children: /* @__PURE__ */ a3(WardrobeIcon, {}) }),
-      /* @__PURE__ */ a3(
-        "button",
-        {
-          type: "button",
-          class: "gc-lc-title",
-          onClick: (e3) => {
-            e3.stopPropagation();
-            onOpen();
-          },
-          children: [
-            /* @__PURE__ */ a3("span", { class: "gc-lc-name", children: title }),
-            /* @__PURE__ */ a3("span", { class: "gc-lc-owner", children: t3("shares.to", { name: granteeName }) })
-          ]
-        }
-      ),
-      /* @__PURE__ */ a3(
-        "button",
-        {
-          type: "button",
-          "aria-label": `${t3("shares.revoke")}: ${granteeName}`,
-          title: t3("shares.revoke"),
-          disabled: busy,
-          ...guard,
-          onClick: (e3) => {
-            e3.stopPropagation();
-            guard.onClick(e3);
-          },
-          children: /* @__PURE__ */ a3(RevokeIcon, {})
-        }
-      )
-    ] }) }) });
+    const revoke = {
+      label: t3("shares.revoke"),
+      name: `${t3("shares.revoke")}: ${granteeName}`,
+      icon: RevokeIcon,
+      onClick: onRevoke,
+      danger: true,
+      online: true,
+      disabled: busy
+    };
+    return /* @__PURE__ */ a3(
+      CardShell,
+      {
+        shared: false,
+        icon: WardrobeIcon,
+        title: t3("view.closet"),
+        subtitle: t3("shares.to", { name: granteeName }),
+        actions: [revoke],
+        onOpen
+      }
+    );
   }
   function SharedClosetCard({ closet, onOpen, onLeave }) {
-    const title = t3("closet.owner", { name: closet.ownerName });
-    const guard = useOnlineOnly()(onLeave, "trek-btn trek-btn--ghost gc-lc-action gc-lc-danger");
-    const stop = (e3) => {
-      e3.stopPropagation();
-      onOpen();
-    };
-    return /* @__PURE__ */ a3("article", { class: "gc-list-card gc-list-card--shared", "aria-label": title, children: /* @__PURE__ */ a3("div", { role: "presentation", class: "gc-lc-inner", onClick: onOpen, children: [
-      /* @__PURE__ */ a3("div", { class: "gc-lc-head", children: [
-        /* @__PURE__ */ a3("span", { class: "gc-lc-icon", "aria-hidden": "true", children: /* @__PURE__ */ a3(WardrobeIcon, {}) }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "gc-lc-title", onClick: stop, children: /* @__PURE__ */ a3("span", { class: "gc-lc-name", children: title }) }),
-        /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost gc-lc-action", "aria-label": t3("common.edit"), title: t3("common.edit"), onClick: stop, children: /* @__PURE__ */ a3(PencilIcon, {}) }),
-        /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            "aria-label": t3("shares.leave"),
-            title: t3("shares.leave"),
-            ...guard,
-            onClick: (e3) => {
-              e3.stopPropagation();
-              guard.onClick(e3);
-            },
-            children: /* @__PURE__ */ a3(RevokeIcon, {})
-          }
-        )
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "gc-lc-body", children: /* @__PURE__ */ a3("div", { class: "gc-lc-row", children: /* @__PURE__ */ a3("div", { class: "gc-lc-field", children: [
-        /* @__PURE__ */ a3("div", { class: "gc-lc-label", children: t3("shares.access") }),
-        /* @__PURE__ */ a3("div", { class: "gc-lc-box", children: closet.canEdit ? t3("shares.accessEdit") : t3("shares.accessRead") })
-      ] }) }) })
-    ] }) });
+    const actions = [
+      { label: t3("common.edit"), icon: PencilIcon, onClick: onOpen },
+      { label: t3("shares.leave"), icon: RevokeIcon, onClick: onLeave, danger: true, online: true }
+    ];
+    return /* @__PURE__ */ a3(
+      CardShell,
+      {
+        shared: true,
+        icon: WardrobeIcon,
+        title: t3("closet.owner", { name: closet.ownerName }),
+        actions,
+        onOpen
+      }
+    );
   }
+  var DIRECT_ON_PHONE;
   var init_ListCards = __esm({
     "src/client/views/ListCards.tsx"() {
       "use strict";
@@ -4156,6 +4106,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_Navigation();
       init_OfflineStatus();
       init_jsxRuntime();
+      DIRECT_ON_PHONE = 2;
     }
   });
 

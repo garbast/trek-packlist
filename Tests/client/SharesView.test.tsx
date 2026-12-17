@@ -160,7 +160,7 @@ describe('SharesView', () => {
     expect(card.classList.contains('gc-list-card--own')).toBe(true);
     expect(within(card).getByText('to Anna')).toBeTruthy();
     // The title (named with the grantee) and Revoke; no Edit, Duplicate or Delete.
-    expect(within(card).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Alpsto Anna', 'Revoke: Anna']);
+    expect(within(card).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Alps to Anna', 'Revoke: Anna']);
     fireEvent.click(within(card).getByRole('button', { name: /^Alps/ }));
     expect(go).toHaveBeenCalledWith({ view: 'list', id: 'l1' });
     fireEvent.click(within(card).getByRole('button', { name: 'Revoke: Anna' }));
@@ -209,7 +209,8 @@ describe('SharesView', () => {
     const section = await screen.findByRole('region', { name: 'Closets shared with me' });
     const card = within(section).getByRole('article', { name: 'Closet of Cleo' });
     expect(card.classList.contains('gc-list-card--shared')).toBe(true);
-    expect(within(card).getByText('Access').nextElementSibling!.textContent).toBe('View only');
+    // The head band only: access is not shown (a closet share always lets the grantee edit).
+    expect(card.querySelector('.gc-lc-body')).toBeNull();
     fireEvent.click(within(card).getByRole('button', { name: 'Edit' }));
     expect(go).toHaveBeenCalledWith({ view: 'closet', id: 'c9' });
   });

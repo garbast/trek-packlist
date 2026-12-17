@@ -1,7 +1,7 @@
 import { money, weight, type FormatEnv } from '../../format';
 import { ArchiveIcon, IconButton, LinkIcon, MoreIcon, PencilIcon, TrashIcon, UnarchiveIcon } from '../../icons';
 import { t } from '../../i18n';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import type { CategoryDto, ClosetGroup, ItemDto } from '../../../server/closet/closetService';
 import { useOffline } from '../../offline';
@@ -9,6 +9,7 @@ import { CollapsibleCard } from '../Card';
 import { useOnlineOnly } from '../OfflineStatus';
 import { MAX_FIELD_QUANTITY, NumberField } from '../NumberField';
 import { anchorBelow, type Anchor } from '../../anchor';
+import { usePopup } from '../../popup';
 
 interface Props {
   groups: ClosetGroup[];
@@ -188,49 +189,16 @@ const MENU_ITEM = 'trek-btn trek-btn--ghost gc-menu-item';
  */
 function ItemMenu({ item, ...props }: Props & { item: ItemDto }) {
   const onlineOnly = useOnlineOnly();
-  const [at, setAt] = useState<Anchor | null>(null);
-  const wrap = useRef<HTMLSpanElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!at) return;
-    const close = () => setAt(null);
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!wrap.current?.contains(target) && !menu.current?.contains(target)) close();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      close();
-      button.current?.focus();
-    };
-    menu.current?.querySelector('button')?.focus({ preventScroll: true });
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [at]);
-
-  const toggle = (el: HTMLElement) => {
-    if (at) return setAt(null);
-    setAt(anchorBelow(el));
-  };
+  const { at, trigger, menu, toggle, close } = usePopup();
   const pick = (action: () => void) => () => {
-    setAt(null);
+    close();
     action();
   };
 
   return (
-    <span ref={wrap} class="gc-row-menu">
+    <span class="gc-row-menu">
       <button
-        ref={button}
+        ref={trigger}
         type="button"
         class="trek-btn trek-btn--ghost gc-icon-btn"
         aria-label={t('closet.itemActions', { name: item.name })}
