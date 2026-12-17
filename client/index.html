@@ -205,7 +205,7 @@
     .gc-closet-bar > .gc-select-wrap { flex: none; max-width: 45%; min-width: 0; }
     .gc-select-wrap > select { max-width: 100%; }
     .gc-pack-weight { flex: none; white-space: nowrap; }
-    .gc-edit-panel { padding: 12px; }
+    .gc-description { margin: 0; white-space: pre-line; }
     /* Compact list entries: name and weight, details and price, then the fields. */
     .gc-rows { list-style: none; margin: 0; padding: 0; }
     .gc-row { display: flex; flex-direction: column; gap: 2px; padding-block: 8px; }
@@ -231,6 +231,10 @@
       background: var(--m-sheetop, var(--bg-card, Canvas));
     }
     .gc-menu-item { justify-content: flex-start; gap: 8px; width: 100%; white-space: nowrap; }
+    .gc-menu-item > svg:last-child:not(:first-child) { margin-inline-start: auto; }
+    .gc-menu-item--danger { color: var(--danger, #dc2626); }
+    .gc-menu-sep { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--border-faint, var(--border-primary, rgba(127, 127, 127, 0.2))); }
+    .gc-head-more { flex: none; }
     /* "In 2 lists" reads as part of the details line; a tap names the lists. */
     .gc-lists-link {
       padding: 0; border: 0; background: none; color: inherit; font: inherit;
@@ -777,7 +781,8 @@
         "nav.myCloset": "My closet",
         "nav.shares": "Shares",
         "nav.back": "Back",
-        "nav.menu": "Pages",
+        "nav.menu": "Menu",
+        "nav.more": "More actions",
         "view.lists": "My lists",
         "view.list": "List",
         "view.closet": "My closet",
@@ -883,9 +888,8 @@
         "list.share": "Share",
         "list.import": "Import",
         "list.delete": "Delete list",
-        "list.rename": "Rename list",
+        "list.name": "Name",
         "list.description": "List description",
-        "list.saveDescription": "Save description",
         "list.owned": "Your list",
         "list.sharedEdit": "Shared by {name} (you can edit)",
         "list.sharedRead": "Shared by {name} (read only)",
@@ -965,7 +969,8 @@
         "nav.myCloset": "Mein Schrank",
         "nav.shares": "Freigaben",
         "nav.back": "Zur\xFCck",
-        "nav.menu": "Seiten",
+        "nav.menu": "Men\xFC",
+        "nav.more": "Weitere Aktionen",
         "view.lists": "Meine Listen",
         "view.list": "Liste",
         "view.closet": "Mein Schrank",
@@ -1071,9 +1076,8 @@
         "list.share": "Teilen",
         "list.import": "Importieren",
         "list.delete": "Liste l\xF6schen",
-        "list.rename": "Liste umbenennen",
+        "list.name": "Name",
         "list.description": "Listenbeschreibung",
-        "list.saveDescription": "Beschreibung speichern",
         "list.owned": "Deine Liste",
         "list.sharedEdit": "Geteilt von {name} (du kannst bearbeiten)",
         "list.sharedRead": "Geteilt von {name} (nur lesen)",
@@ -1881,7 +1885,7 @@
       }
     );
   }
-  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon, WalletIcon, RevokeIcon, TicketIcon;
+  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon, WalletIcon, RevokeIcon, TicketIcon, CheckIcon, UploadIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1968,6 +1972,12 @@
         /* @__PURE__ */ a3("path", { d: "M13 5v2" }),
         /* @__PURE__ */ a3("path", { d: "M13 17v2" }),
         /* @__PURE__ */ a3("path", { d: "M13 11v2" })
+      ] });
+      CheckIcon = () => /* @__PURE__ */ a3(Icon, { children: /* @__PURE__ */ a3("path", { d: "M20 6 9 17l-5-5" }) });
+      UploadIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }),
+        /* @__PURE__ */ a3("path", { d: "m17 8-5-5-5 5" }),
+        /* @__PURE__ */ a3("path", { d: "M12 3v12" })
       ] });
     }
   });
@@ -3451,6 +3461,56 @@
       id
     )) }) });
   }
+  function MenuEntries({ entries, close }) {
+    const onlineOnly = useOnlineOnly();
+    return /* @__PURE__ */ a3($, { children: entries.map((entry) => {
+      const pick = () => {
+        close();
+        entry.onClick();
+      };
+      const cls = `trek-btn trek-btn--ghost gc-menu-item${entry.danger ? " gc-menu-item--danger" : ""}`;
+      const props = entry.online ? onlineOnly(pick, cls) : { class: cls, onClick: pick };
+      return /* @__PURE__ */ a3(
+        "button",
+        {
+          type: "button",
+          role: entry.checked === void 0 ? "menuitem" : "menuitemcheckbox",
+          "aria-checked": entry.checked,
+          ...props,
+          children: [
+            /* @__PURE__ */ a3(entry.icon, {}),
+            entry.label,
+            entry.checked && /* @__PURE__ */ a3(CheckIcon, {})
+          ]
+        },
+        entry.label
+      );
+    }) });
+  }
+  function HeadMenu({ entries }) {
+    const { at, trigger, menu, toggle, close } = usePopup();
+    return /* @__PURE__ */ a3($, { children: [
+      /* @__PURE__ */ a3(
+        "button",
+        {
+          ref: trigger,
+          type: "button",
+          class: "trek-btn trek-btn--ghost gc-icon-btn gc-head-more",
+          "aria-label": t3("nav.more"),
+          title: t3("nav.more"),
+          "aria-haspopup": "menu",
+          "aria-expanded": at !== null,
+          onClick: (e3) => toggle(e3.currentTarget),
+          children: /* @__PURE__ */ a3(MoreIcon, {})
+        }
+      ),
+      at && // In the body: the header card's backdrop-filter would make it the frame of a fixed menu.
+      U2(
+        /* @__PURE__ */ a3("div", { ref: menu, role: "menu", "aria-label": t3("nav.more"), class: "trek-glass gc-menu", style: { position: "fixed", ...at }, children: /* @__PURE__ */ a3(MenuEntries, { entries, close }) }),
+        document.body
+      )
+    ] });
+  }
   function PhoneHeader({
     title,
     current,
@@ -3469,17 +3529,27 @@
     title,
     action,
     secondary,
+    menu = [],
     sticky = false,
     children
   }) {
-    const { compact, slot } = T2(Shell);
+    const { compact, slot, extras } = T2(Shell);
     const onlineOnly = useOnlineOnly();
+    const entries = compact && secondary ? [{ ...secondary, online: true }, ...menu] : menu;
+    const mine = _2([]);
+    mine.current = compact ? entries : [];
+    if (compact) extras.current = mine.current;
+    y2(
+      () => () => {
+        if (extras.current === mine.current) extras.current = [];
+      },
+      [extras]
+    );
     if (compact) {
       return /* @__PURE__ */ a3($, { children: [
         slot && U2(
           /* @__PURE__ */ a3($, { children: [
             /* @__PURE__ */ a3("h1", { class: "gc-phone-title", children: title }),
-            secondary && /* @__PURE__ */ a3("button", { type: "button", "aria-label": secondary.label, ...onlineOnly(secondary.onClick, "trek-btn trek-btn--secondary gc-round-btn"), children: /* @__PURE__ */ a3(secondary.icon, {}) }),
             action && /* @__PURE__ */ a3("button", { type: "button", "aria-label": action.label, ...onlineOnly(action.onClick, "trek-btn trek-btn--primary gc-round-btn"), children: /* @__PURE__ */ a3(PlusIcon, {}) })
           ] }),
           slot
@@ -3497,11 +3567,13 @@
       action && /* @__PURE__ */ a3("button", { type: "button", "aria-label": action.label, ...onlineOnly(action.onClick, "trek-btn trek-btn--primary gc-view-action"), children: [
         /* @__PURE__ */ a3(PlusIcon, {}),
         action.label.replace(/^\+\s*/, "")
-      ] })
+      ] }),
+      menu.length > 0 && /* @__PURE__ */ a3(HeadMenu, { entries: menu })
     ] });
   }
   function SectionMenu({ current, onPick }) {
     const { at, trigger, menu, toggle, close } = usePopup();
+    const extras = T2(Shell).extras.current;
     return /* @__PURE__ */ a3($, { children: [
       /* @__PURE__ */ a3(
         "button",
@@ -3518,24 +3590,30 @@
         }
       ),
       at && U2(
-        /* @__PURE__ */ a3("div", { ref: menu, role: "menu", "aria-label": t3("nav.menu"), class: "trek-glass gc-menu", style: { position: "fixed", ...at }, children: TABS.map(({ id, label, icon: Icon2 }) => /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            role: "menuitem",
-            class: "trek-btn trek-btn--ghost gc-menu-item",
-            "aria-current": id === current ? "page" : void 0,
-            onClick: () => {
-              close();
-              onPick(id);
+        /* @__PURE__ */ a3("div", { ref: menu, role: "menu", "aria-label": t3("nav.menu"), class: "trek-glass gc-menu", style: { position: "fixed", ...at }, children: [
+          extras.length > 0 && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(MenuEntries, { entries: extras, close }),
+            /* @__PURE__ */ a3("hr", { class: "gc-menu-sep" })
+          ] }),
+          TABS.map(({ id, label, icon: Icon2 }) => /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              role: "menuitem",
+              class: "trek-btn trek-btn--ghost gc-menu-item",
+              "aria-current": id === current ? "page" : void 0,
+              onClick: () => {
+                close();
+                onPick(id);
+              },
+              children: [
+                /* @__PURE__ */ a3(Icon2, {}),
+                t3(label)
+              ]
             },
-            children: [
-              /* @__PURE__ */ a3(Icon2, {}),
-              t3(label)
-            ]
-          },
-          id
-        )) }),
+            id
+          ))
+        ] }),
         document.body
       )
     ] });
@@ -3557,7 +3635,7 @@
         { id: "closet", label: "nav.myCloset", icon: WardrobeIcon },
         { id: "shares", label: "nav.shares", icon: ShareIcon }
       ];
-      Shell = Q({ compact: false, slot: null });
+      Shell = Q({ compact: false, slot: null, extras: { current: [] } });
     }
   });
 
@@ -3600,7 +3678,6 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const [saving, setSaving] = s2(false);
     const [collapsed, setCollapsed] = useCollapsed(summary ? `collapsed:closet:${summary.id}` : null);
     const isOff = useOffline().connection === "offline";
-    const onlineOnly = useOnlineOnly();
     const hasData = _2(false);
     hasData.current = data !== null;
     const fail = (err) => {
@@ -3770,28 +3847,21 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
               setFormError("");
               setForm({});
             }
-          } : void 0
+          } : void 0,
+          menu: [
+            ...isOwn && canEdit ? [{ label: t3("list.import"), icon: UploadIcon, onClick: () => setImporting(!importing), online: true }] : [],
+            {
+              label: t3("closet.showArchived"),
+              icon: ArchiveIcon,
+              onClick: () => setShowArchived(!showArchived),
+              checked: showArchived,
+              online: true
+            }
+          ]
         }
       ),
       !canEdit && /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("closet.readOnly") }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
-      /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-        isOwn && canEdit && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => setImporting(!importing), "trek-btn trek-btn--secondary"), children: t3("list.import") }),
-        /* @__PURE__ */ a3("label", { class: "trek-cluster", children: [
-          /* @__PURE__ */ a3(
-            "input",
-            {
-              type: "checkbox",
-              checked: showArchived,
-              ...onlineOnly(),
-              onChange: (e3) => {
-                setShowArchived(e3.currentTarget.checked);
-              }
-            }
-          ),
-          t3("closet.showArchived")
-        ] })
-      ] }),
       /* @__PURE__ */ a3("div", { class: "trek-cluster gc-progress gc-closet-bar", children: [
         /* @__PURE__ */ a3(
           "input",
@@ -3888,6 +3958,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_ImportDialog();
       init_ItemForm();
       init_Modal();
+      init_icons();
       init_Navigation();
       init_OfflineStatus();
       init_jsxRuntime();
@@ -4507,19 +4578,57 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       ] }) })
     );
   }
+  function ListDetailsDialog({
+    name: initialName,
+    description: initialDescription,
+    onSave,
+    onClose
+  }) {
+    const [name, setName] = s2(initialName);
+    const [description, setDescription] = s2(initialDescription);
+    return /* @__PURE__ */ a3(Modal, { title: t3("list.editDetails"), onClose, children: /* @__PURE__ */ a3(
+      "form",
+      {
+        class: "trek-stack",
+        onSubmit: (e3) => {
+          e3.preventDefault();
+          if (name.trim()) onSave(name.trim(), description);
+        },
+        children: [
+          /* @__PURE__ */ a3("label", { class: "trek-stack", style: "gap:4px", children: [
+            /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("list.name") }),
+            /* @__PURE__ */ a3("input", { class: "trek-input", maxLength: 200, value: name, onInput: (e3) => setName(e3.currentTarget.value) })
+          ] }),
+          /* @__PURE__ */ a3("label", { class: "trek-stack", style: "gap:4px", children: [
+            /* @__PURE__ */ a3("span", { class: "trek-muted", children: t3("list.description") }),
+            /* @__PURE__ */ a3(
+              "textarea",
+              {
+                class: "trek-input",
+                rows: 3,
+                maxLength: MAX_DESCRIPTION3,
+                value: description,
+                onInput: (e3) => setDescription(e3.currentTarget.value)
+              }
+            )
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+            /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: !name.trim(), children: t3("common.save") }),
+            /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: onClose, children: t3("common.cancel") })
+          ] })
+        ]
+      }
+    ) });
+  }
   function ListView({ ctx, listId, go }) {
     const [view, setView] = s2(null);
     const [error, setError] = s2("");
-    const [name, setName] = s2("");
-    const [description, setDescription] = s2("");
     const [importing, setImporting] = s2(false);
     const [editing, setEditing] = s2(false);
     const [collapsed, setCollapsed] = useCollapsed(`collapsed:list:${listId}`);
     const [busy, setBusy] = s2(false);
     const [rev, setRev] = s2(0);
     const latest = _2(0);
-    const serverName = _2(null);
-    const serverDescription = _2(null);
     const load = F2(async () => {
       const request = ++latest.current;
       try {
@@ -4528,14 +4637,6 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         if (offline.state().connection !== "offline") offline.settle();
         setView(next);
         setRev((r3) => r3 + 1);
-        if (next.name !== serverName.current) {
-          serverName.current = next.name;
-          setName(next.name);
-        }
-        if (next.description !== serverDescription.current) {
-          serverDescription.current = next.description;
-          setDescription(next.description);
-        }
       } catch (err) {
         if (request === latest.current) setError(isOffline(err) ? t3("offline.unavailable") : errorMessage3(err));
       }
@@ -4552,9 +4653,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       }),
       [listId]
     );
-    const connection = useOffline();
-    const onlineOnly = useOnlineOnly();
-    const isOff = connection.connection === "offline";
+    useOffline();
     const patches = /* @__PURE__ */ new Map();
     for (const edit of offline.overlay("updateEntry")) {
       const input = edit.input;
@@ -4587,14 +4686,14 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       });
     };
     const remove = (entry) => run(() => call("removeEntry", { listId, itemId: entry.itemId }));
-    const rename = () => {
-      const next = name.trim();
-      if (view && next && next !== view.name) void run(() => call("updateList", { id: listId, name: next }));
-    };
-    const saveDescription = () => {
-      if (view && description !== view.description) {
-        void run(() => call("updateList", { id: listId, description }));
-      }
+    const saveDetails = (name, description) => {
+      if (!view) return;
+      const changes = {
+        ...name !== view.name ? { name } : {},
+        ...description !== view.description ? { description } : {}
+      };
+      setEditing(false);
+      if (Object.keys(changes).length > 0) void run(() => call("updateList", { id: listId, ...changes }));
     };
     const deleteList = async () => {
       if (!view) return;
@@ -4611,43 +4710,12 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const { canEdit, isOwner, totals } = loaded;
     const closetNav = !isOwner && loaded.ownerClosetId ? { view: "closet", id: loaded.ownerClosetId, target: listId } : { view: "closet", target: listId };
     const shareState = isOwner ? t3("list.owned") : t3(canEdit ? "list.sharedEdit" : "list.sharedRead", { name: loaded.ownerName });
-    const actions = /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-      isOwner && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => go({ view: "shares", id: listId }), "trek-btn trek-btn--secondary"), children: t3("list.share") }),
-      canEdit && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => setImporting(!importing), "trek-btn trek-btn--secondary"), children: t3("list.import") }),
-      isOwner && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(() => void deleteList(), "trek-btn trek-btn--ghost"), children: t3("list.delete") })
-    ] });
-    const fields = canEdit && /* @__PURE__ */ a3($, { children: [
-      /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-        /* @__PURE__ */ a3(
-          "input",
-          {
-            class: "trek-input",
-            "aria-label": t3("list.rename"),
-            maxLength: 200,
-            value: name,
-            readOnly: isOff,
-            onInput: (e3) => setName(e3.currentTarget.value),
-            onKeyDown: (e3) => e3.key === "Enter" && !isOff && rename()
-          }
-        ),
-        /* @__PURE__ */ a3("button", { type: "button", disabled: busy, ...onlineOnly(rename, "trek-btn trek-btn--ghost"), children: t3("list.rename") })
-      ] }),
-      /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
-        /* @__PURE__ */ a3(
-          "textarea",
-          {
-            class: "trek-input",
-            rows: 2,
-            "aria-label": t3("list.description"),
-            maxLength: MAX_DESCRIPTION3,
-            value: description,
-            readOnly: isOff,
-            onInput: (e3) => setDescription(e3.currentTarget.value)
-          }
-        ),
-        /* @__PURE__ */ a3("button", { type: "button", disabled: busy, ...onlineOnly(saveDescription, "trek-btn trek-btn--ghost"), children: t3("list.saveDescription") })
-      ] })
-    ] });
+    const menu = [
+      ...canEdit ? [{ label: t3("list.editDetails"), icon: PencilIcon, onClick: () => setEditing(true), online: true }] : [],
+      ...isOwner ? [{ label: t3("list.share"), icon: ShareIcon, onClick: () => go({ view: "shares", id: listId }), online: true }] : [],
+      ...canEdit ? [{ label: t3("list.import"), icon: UploadIcon, onClick: () => setImporting(!importing), online: true }] : [],
+      ...isOwner ? [{ label: t3("list.delete"), icon: TrashIcon, onClick: () => void deleteList(), danger: true, online: true }] : []
+    ];
     return /* @__PURE__ */ a3("div", { class: "trek-stack", children: [
       /* @__PURE__ */ a3(
         ViewHeader,
@@ -4655,6 +4723,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
           title: loaded.name,
           sticky: true,
           action: canEdit ? { label: t3("list.fromCloset"), onClick: () => go(closetNav) } : void 0,
+          menu,
           children: [
             /* @__PURE__ */ a3(OfflineStatus, {}),
             /* @__PURE__ */ a3("span", { class: "gc-pack-weight", children: [
@@ -4665,28 +4734,11 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
           ]
         }
       ),
-      ctx.compact ? /* @__PURE__ */ a3($, { children: /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
+      /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
         /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
-        !canEdit && loaded.description && /* @__PURE__ */ a3("p", { children: loaded.description }),
-        (canEdit || isOwner) && /* @__PURE__ */ a3("div", { class: "trek-cluster", children: /* @__PURE__ */ a3(
-          "button",
-          {
-            type: "button",
-            "aria-expanded": editing && !isOff,
-            ...onlineOnly(() => setEditing(!editing), "trek-btn trek-btn--secondary"),
-            children: t3("list.editDetails")
-          }
-        ) }),
-        editing && !isOff && /* @__PURE__ */ a3("div", { class: "trek-glass trek-stack gc-edit-panel", children: [
-          actions,
-          fields
-        ] })
-      ] }) }) : /* @__PURE__ */ a3("header", { class: "trek-stack", children: [
-        /* @__PURE__ */ a3("p", { class: "trek-muted", children: shareState }),
-        !canEdit && loaded.description && /* @__PURE__ */ a3("p", { children: loaded.description }),
-        actions,
-        fields
+        loaded.description && /* @__PURE__ */ a3("p", { class: "gc-description", children: loaded.description })
       ] }),
+      editing && /* @__PURE__ */ a3(ListDetailsDialog, { name: loaded.name, description: loaded.description, onSave: saveDetails, onClose: () => setEditing(false) }),
       error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
       importing && /* @__PURE__ */ a3(ImportDialog, { ctx, target: { kind: "list", listId }, onDone: () => void load() }),
       loaded.groups.length === 0 && /* @__PURE__ */ a3("p", { class: "trek-muted", children: t3("list.empty") }),
@@ -4743,6 +4795,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       init_ImportDialog();
       init_Card();
       init_NumberField();
+      init_Modal();
       init_Navigation();
       init_OfflineStatus();
       init_jsxRuntime();
@@ -5202,10 +5255,11 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const [nav, setNav] = s2(DEFAULT_NAV);
     const frameRef = _2(null);
     const [slot, setSlot] = s2(null);
+    const extras = _2([]);
     const narrow = useNarrow(frameRef, COMPACT_BELOW_PX, ctx !== null);
     const layoutCtx = A2(() => ctx && narrow && !ctx.compact ? { ...ctx, compact: true } : ctx, [ctx, narrow]);
     const compact = layoutCtx?.compact ?? false;
-    const shell = A2(() => ({ compact, slot: compact ? slot : null }), [compact, slot]);
+    const shell = A2(() => ({ compact, slot: compact ? slot : null, extras }), [compact, slot]);
     y2(() => {
       void offline.restore();
       Promise.resolve(trek.session.get("nav")).then(

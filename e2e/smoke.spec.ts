@@ -50,7 +50,8 @@ test('imports the LighterPack fixture into the closet', async () => {
   await open(page, '/plugins/trek-packlist');
   const app = pluginFrame(page);
   await app.getByRole('button', { name: 'My closet' }).click();
-  await app.getByRole('button', { name: /^Import/ }).click();
+  await app.getByRole('button', { name: 'More actions' }).click();
+  await app.getByRole('menuitem', { name: 'Import' }).click();
   await app.locator('input[type="file"]').setInputFiles(join(__dirname, '../Tests/Fixtures/inventory.csv'));
   await expect(app.getByText(/60 rows/)).toBeVisible();
   await app.getByRole('button', { name: /^Import$/ }).last().click();
@@ -71,7 +72,7 @@ test('the closet page puts back, title and the sections menu above the content o
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, '/plugins/trek-packlist');
   const app = pluginFrame(page);
-  await app.getByRole('button', { name: 'Pages' }).click();
+  await app.getByRole('button', { name: 'Menu' }).click();
   await app.getByRole('menuitem', { name: 'My closet' }).click();
   const card = app.getByRole('region').first();
   await card.waitFor();
@@ -187,7 +188,8 @@ test('edits wait offline and are sent when back online', async () => {
   await open(page, '/plugins/trek-packlist');
   app = pluginFrame(page);
   await app.getByRole('button', { name: 'My closet' }).click();
-  await app.getByLabel('Show archived').check();
+  await app.getByRole('button', { name: 'More actions' }).click();
+  await app.getByRole('menuitemcheckbox', { name: 'Show archived' }).click();
   // Cards page at 20 items; the search keeps the item's namesakes on the first page.
   await app.getByLabel('Search items').fill(name);
   // An archived row names the item as "<name> (archived)".

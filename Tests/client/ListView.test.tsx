@@ -93,6 +93,12 @@ const body = (op: string) => {
   return (call?.[1] as { body: { input: unknown } } | undefined)?.body.input;
 };
 
+/** Opens the header card's menu and returns the entry. */
+const menuEntry = (name: string) => {
+  if (!screen.queryByRole('menu')) fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  return screen.getByRole('menuitem', { name });
+};
+
 describe('ListView', () => {
   it('renders each category group as a card headed by the category name', async () => {
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
@@ -211,7 +217,7 @@ describe('ListView', () => {
     const go = vi.fn();
     render(<ListView ctx={ctx} listId="l1" go={go} />);
     await screen.findByText('Tent');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete list' }));
+    fireEvent.click(menuEntry('Delete list'));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     const message = (confirm.mock.calls[0]![0] as { message: string }).message;
     expect(message).toContain('Alps 2027');
@@ -227,7 +233,7 @@ describe('ListView', () => {
     await screen.findByText('Tent');
     fireEvent.click(screen.getByRole('button', { name: '+ from closet' }));
     expect(go).toHaveBeenCalledWith({ view: 'closet', target: 'l1' });
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    fireEvent.click(menuEntry('Share'));
     expect(go).toHaveBeenCalledWith({ view: 'shares', id: 'l1' });
   });
 
@@ -310,7 +316,7 @@ describe('ListView', () => {
     typeInto(wornField(), '1');
     await waitFor(() => expect(loads).toBe(1));
     // While the first reload is pending, an import finishes and reloads with newer data.
-    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    fireEvent.click(menuEntry('Import'));
     const csv = 'Item Name,Category,desc,qty,weight,unit,url,price,worn,consumable\nA,,,1,1,g,,,,';
     fireEvent.change(screen.getByLabelText('CSV file'), { target: { files: [new File([csv], 'a.csv')] } });
     await screen.findByText(/rows? ready/);
@@ -338,32 +344,33 @@ describe('ListView', () => {
     release();
   });
 
-  it('keeps a rename draft when an entry is toggled', async () => {
+  it('edits name and description together in a modal and saves only what changed', async () => {
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
-    const input = screen.getByLabelText('Rename list') as HTMLInputElement;
-    fireEvent.input(input, { target: { value: 'New name' } });
-    typeInto(wornField(), '1');
-    await waitFor(() => expect(body('updateEntry')).toBeTruthy());
-    await waitFor(() => expect(wornField().disabled).toBe(false));
-    expect((screen.getByLabelText('Rename list') as HTMLInputElement).value).toBe('New name');
+    expect(screen.queryByLabelText('Name')).toBeNull();
+    fireEvent.click(menuEntry('Edit list'));
+    const dialog = screen.getByRole('dialog', { name: 'Edit list' });
+    fireEvent.input(within(dialog).getByLabelText('Name'), { target: { value: '  Dolomites ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(body('updateList')).toEqual({ id: 'l1', name: 'Dolomites' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('lets a list grantee rename the list and edit its description', async () => {
+  it('lets a list grantee edit name and description, and shows the description', async () => {
     current = view({ isOwner: false, ownerId: 2, ownerName: 'Ann', description: 'Old' });
     render(<ListView ctx={ctx} listId="l1" go={() => {}} />);
     await screen.findByText('Tent');
-    fireEvent.input(screen.getByLabelText('Rename list'), { target: { value: 'Dolomites' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Rename list' }));
-    await waitFor(() => expect(body('updateList')).toEqual({ id: 'l1', name: 'Dolomites' }));
-
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Save description' }) as HTMLButtonElement).disabled).toBe(false));
-    invoke.mockClear();
-    const description = screen.getByLabelText('List description') as HTMLTextAreaElement;
+    expect(screen.getByText('Old')).toBeTruthy();
+    fireEvent.click(menuEntry('Edit list'));
+    const dialog = screen.getByRole('dialog', { name: 'Edit list' });
+    expect((within(dialog).getByLabelText('Name') as HTMLInputElement).value).toBe('Alps');
+    const description = within(dialog).getByLabelText('List description') as HTMLTextAreaElement;
     expect(description.value).toBe('Old');
     fireEvent.input(description, { target: { value: 'Three days, two huts' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save description' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(body('updateList')).toEqual({ id: 'l1', description: 'Three days, two huts' }));
+    // A grantee neither shares nor deletes the list.
+    expect(screen.queryByRole('menuitem', { name: 'Share' })).toBeNull();
   });
 
   it('hides rename and description editing without edit access', async () => {
@@ -487,7 +494,7 @@ describe('ListView', () => {
       document.body.append(slot);
       const go = vi.fn();
       const { container } = render(
-        <Shell.Provider value={{ compact: true, slot }}>
+        <Shell.Provider value={{ compact: true, slot, extras: { current: [] } }}>
           <ListView ctx={compact} listId="l1" go={go} />
         </Shell.Provider>,
       );
@@ -500,26 +507,20 @@ describe('ListView', () => {
       slot.remove();
     });
 
-    it('keeps the list editing behind "Edit list"', async () => {
-      const go = vi.fn();
-      render(<ListView ctx={compact} listId="l1" go={go} />);
+    it('hands the list actions to the phone header menu and draws no fields', async () => {
+      const slot = document.createElement('div');
+      document.body.append(slot);
+      const extras = { current: [] as { label: string }[] };
+      render(
+        <Shell.Provider value={{ compact: true, slot, extras: extras as never }}>
+          <ListView ctx={compact} listId="l1" go={() => {}} />
+        </Shell.Provider>,
+      );
       await screen.findByText('Tent');
-      expect(screen.queryByLabelText('Rename list')).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: '+ from closet' }));
-      expect(go).toHaveBeenCalledWith({ view: 'closet', target: 'l1' });
-
-      const edit = screen.getByRole('button', { name: 'Edit list' });
-      expect(edit.getAttribute('aria-expanded')).toBe('false');
-      fireEvent.click(edit);
-      expect(edit.getAttribute('aria-expanded')).toBe('true');
-      expect(screen.getByLabelText('Rename list')).toBeTruthy();
-      expect(screen.getByLabelText('List description')).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Import' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Delete list' })).toBeTruthy();
-      // "+ from closet" stays outside the panel, once.
-      expect(screen.getAllByRole('button', { name: '+ from closet' })).toHaveLength(1);
+      expect(extras.current.map((e) => e.label)).toEqual(['Edit list', 'Share', 'Import', 'Delete list']);
+      expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+      expect(screen.queryByLabelText('Name')).toBeNull();
+      slot.remove();
     });
 
     it('shows a read-only list without fields or editing', async () => {
@@ -621,20 +622,11 @@ describe('ListView offline', () => {
     expect(screen.getByRole('button', { name: 'Remove from list: Tent' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Remove from list: Tent' }));
     expect(body('removeEntry')).toBeUndefined();
-    expect(screen.getByRole('button', { name: 'Share' }).getAttribute('aria-disabled')).toBe('true');
-    expect((screen.getByLabelText('Rename list') as HTMLInputElement).readOnly).toBe(true);
-    expect((screen.getByLabelText('List description') as HTMLTextAreaElement).readOnly).toBe(true);
-    expect(screen.getByRole('button', { name: 'Rename list' }).getAttribute('aria-disabled')).toBe('true');
-  });
-
-  it('blocks "Edit list" in the compact layout', async () => {
-    render(<ListView ctx={{ ...ctx, compact: true }} listId="l1" go={() => {}} />);
-    await screen.findByText('Tent');
-    goOffline();
-    const edit = await screen.findByRole('button', { name: 'Edit list' });
-    await waitFor(() => expect(edit.getAttribute('aria-disabled')).toBe('true'));
-    fireEvent.click(edit);
-    expect(edit.getAttribute('aria-expanded')).toBe('false');
+    for (const name of ['Edit list', 'Share', 'Import', 'Delete list']) {
+      expect(menuEntry(name).getAttribute('aria-disabled')).toBe('true');
+    }
+    fireEvent.click(menuEntry('Edit list'));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('keeps a saved value shown until the reload lands', async () => {

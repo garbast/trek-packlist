@@ -11,8 +11,9 @@ import { ItemTable } from './closet/ItemTable';
 import { ImportDialog } from './ImportDialog';
 import { ItemForm } from './ItemForm';
 import { Modal } from './Modal';
+import { ArchiveIcon, UploadIcon } from '../icons';
 import { ViewHeader } from './Navigation';
-import { OfflineStatus, useOnlineOnly } from './OfflineStatus';
+import { OfflineStatus } from './OfflineStatus';
 
 /** Items per category card; each card pages on its own. */
 const PAGE_SIZE = 20;
@@ -90,7 +91,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId }:
   const [collapsed, setCollapsed] = useCollapsed(summary ? `collapsed:closet:${summary.id}` : null);
 
   const isOff = useOffline().connection === 'offline';
-  const onlineOnly = useOnlineOnly();
   const hasData = useRef(false);
   hasData.current = data !== null;
   // Offline a reload that misses the read cache keeps what is shown; with nothing shown yet it says so.
@@ -300,6 +300,16 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId }:
               }
             : undefined
         }
+        menu={[
+          ...(isOwn && canEdit ? [{ label: t('list.import'), icon: UploadIcon, onClick: () => setImporting(!importing), online: true }] : []),
+          {
+            label: t('closet.showArchived'),
+            icon: ArchiveIcon,
+            onClick: () => setShowArchived(!showArchived),
+            checked: showArchived,
+            online: true,
+          },
+        ]}
       />
       {!canEdit && <p class="trek-muted">{t('closet.readOnly')}</p>}
       {error && (
@@ -307,25 +317,6 @@ export function ClosetView({ ctx, closetId, targetListId: initialTargetListId }:
           {error}
         </p>
       )}
-
-      <div class="trek-cluster">
-        {isOwn && canEdit && (
-          <button type="button" {...onlineOnly(() => setImporting(!importing), 'trek-btn trek-btn--secondary')}>
-            {t('list.import')}
-          </button>
-        )}
-        <label class="trek-cluster">
-          <input
-            type="checkbox"
-            checked={showArchived}
-            {...onlineOnly()}
-            onChange={(e) => {
-              setShowArchived(e.currentTarget.checked);
-            }}
-          />
-          {t('closet.showArchived')}
-        </label>
-      </div>
 
       {/* Search and target list stay docked while the closet scrolls; a direct child of the view so sticky holds. */}
       <div class="trek-cluster gc-progress gc-closet-bar">

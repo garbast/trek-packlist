@@ -1,8 +1,8 @@
 import { createContext, type ComponentChildren, type FunctionComponent } from 'preact';
 import { createPortal } from 'preact/compat';
-import { useContext } from 'preact/hooks';
+import { useContext, useEffect, useRef } from 'preact/hooks';
 import { usePopup } from '../popup';
-import { BackIcon, BackpackIcon, MoreIcon, PlusIcon, ShareIcon, WardrobeIcon } from '../icons';
+import { BackIcon, BackpackIcon, CheckIcon, MoreIcon, PlusIcon, ShareIcon, WardrobeIcon } from '../icons';
 import { t, type MessageKey } from '../i18n';
 import { useOnlineOnly } from './OfflineStatus';
 
@@ -42,8 +42,89 @@ export function TabBar({ current, onPick }: { current: Section; onPick(section: 
   );
 }
 
-/** The layout the views render their header into: compact or not, and the phone header's slot. */
-export const Shell = createContext<{ compact: boolean; slot: HTMLElement | null }>({ compact: false, slot: null });
+/** An entry of a view's action menu. */
+export interface MenuEntry {
+  label: string;
+  icon: FunctionComponent;
+  onClick(): void;
+  danger?: boolean;
+  /** Needs the server: blocked with a hint while offline. */
+  online?: boolean;
+  /** A toggle: shown with its state, announced as a checkbox entry. */
+  checked?: boolean;
+}
+
+/**
+ * The layout the views render their header into: compact or not, the phone header's slot,
+ * and the current view's menu entries, which the phone shows in the header's "⋯". A plain
+ * holder, written while the view renders, so passing them up costs no extra render.
+ */
+export interface ShellValue {
+  compact: boolean;
+  slot: HTMLElement | null;
+  extras: { current: MenuEntry[] };
+}
+
+export const Shell = createContext<ShellValue>({ compact: false, slot: null, extras: { current: [] } });
+
+/** The entries of a menu; picking one closes the menu first. */
+function MenuEntries({ entries, close }: { entries: MenuEntry[]; close(): void }) {
+  const onlineOnly = useOnlineOnly();
+  return (
+    <>
+      {entries.map((entry) => {
+        const pick = () => {
+          close();
+          entry.onClick();
+        };
+        const cls = `trek-btn trek-btn--ghost gc-menu-item${entry.danger ? ' gc-menu-item--danger' : ''}`;
+        const props = entry.online ? onlineOnly(pick, cls) : { class: cls, onClick: pick };
+        return (
+          <button
+            key={entry.label}
+            type="button"
+            role={entry.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+            aria-checked={entry.checked}
+            {...props}
+          >
+            <entry.icon />
+            {entry.label}
+            {entry.checked && <CheckIcon />}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+/** Desktop: the view's menu behind a "⋯" in its header card. */
+function HeadMenu({ entries }: { entries: MenuEntry[] }) {
+  const { at, trigger, menu, toggle, close } = usePopup();
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        class="trek-btn trek-btn--ghost gc-icon-btn gc-head-more"
+        aria-label={t('nav.more')}
+        title={t('nav.more')}
+        aria-haspopup="menu"
+        aria-expanded={at !== null}
+        onClick={(e) => toggle(e.currentTarget)}
+      >
+        <MoreIcon />
+      </button>
+      {at &&
+        // In the body: the header card's backdrop-filter would make it the frame of a fixed menu.
+        createPortal(
+          <div ref={menu} role="menu" aria-label={t('nav.more')} class="trek-glass gc-menu" style={{ position: 'fixed', ...at }}>
+            <MenuEntries entries={entries} close={close} />
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
 
 /**
  * Phone: back on the left, the view's title and action (rendered into the slot by its
@@ -95,18 +176,33 @@ export function ViewHeader({
   title,
   action,
   secondary,
+  menu = [],
   sticky = false,
   children,
 }: {
   title: string;
   action?: ViewAction;
   secondary?: SecondaryAction;
+  /** Further actions: behind "⋯" in the card on the desktop, in the header's "⋯" on a phone. */
+  menu?: MenuEntry[];
   /** Docks at the top while the view scrolls. */
   sticky?: boolean;
   children?: ComponentChildren;
 }) {
-  const { compact, slot } = useContext(Shell);
+  const { compact, slot, extras } = useContext(Shell);
   const onlineOnly = useOnlineOnly();
+  // On a phone the second action joins the menu: the header row has room for one round button.
+  const entries = compact && secondary ? [{ ...secondary, online: true }, ...menu] : menu;
+  const mine = useRef<MenuEntry[]>([]);
+  mine.current = compact ? entries : [];
+  if (compact) extras.current = mine.current;
+  // A view replaced by the next one runs this after the next one wrote its entries.
+  useEffect(
+    () => () => {
+      if (extras.current === mine.current) extras.current = [];
+    },
+    [extras],
+  );
   if (compact) {
     return (
       <>
@@ -114,11 +210,6 @@ export function ViewHeader({
           createPortal(
             <>
               <h1 class="gc-phone-title">{title}</h1>
-              {secondary && (
-                <button type="button" aria-label={secondary.label} {...onlineOnly(secondary.onClick, 'trek-btn trek-btn--secondary gc-round-btn')}>
-                  <secondary.icon />
-                </button>
-              )}
               {action && (
                 <button type="button" aria-label={action.label} {...onlineOnly(action.onClick, 'trek-btn trek-btn--primary gc-round-btn')}>
                   <PlusIcon />
@@ -147,12 +238,15 @@ export function ViewHeader({
           {action.label.replace(/^\+\s*/, '')}
         </button>
       )}
+      {menu.length > 0 && <HeadMenu entries={menu} />}
     </div>
   );
 }
 
 function SectionMenu({ current, onPick }: { current: Section; onPick(section: Section): void }) {
   const { at, trigger, menu, toggle, close } = usePopup();
+  // Read when the menu opens: the view wrote its entries while it rendered.
+  const extras = useContext(Shell).extras.current;
 
   return (
     <>
@@ -171,6 +265,12 @@ function SectionMenu({ current, onPick }: { current: Section; onPick(section: Se
       {at &&
         createPortal(
           <div ref={menu} role="menu" aria-label={t('nav.menu')} class="trek-glass gc-menu" style={{ position: 'fixed', ...at }}>
+            {extras.length > 0 && (
+              <>
+                <MenuEntries entries={extras} close={close} />
+                <hr class="gc-menu-sep" />
+              </>
+            )}
             {TABS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}

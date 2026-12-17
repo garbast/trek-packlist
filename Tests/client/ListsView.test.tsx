@@ -143,7 +143,7 @@ describe('ListsView', () => {
       const slot = document.createElement('div');
       document.body.append(slot);
       const view = render(
-        <Shell.Provider value={{ compact: true, slot }}>
+        <Shell.Provider value={{ compact: true, slot, extras: { current: [] } }}>
           <ListsView ctx={{ ...ctx, compact: true }} onOpen={onOpen} />
         </Shell.Provider>,
       );

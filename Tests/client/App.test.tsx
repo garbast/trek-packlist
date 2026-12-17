@@ -75,8 +75,8 @@ describe('App layout', () => {
     expect(container.querySelector('.gc-phone-title')?.textContent).toBe('My lists');
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pages' }));
-    const menu = screen.getByRole('menu', { name: 'Pages' });
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = screen.getByRole('menu', { name: 'Menu' });
     expect(Array.from(menu.querySelectorAll('[role="menuitem"]')).map(label)).toEqual(['My lists', 'My closet', 'Shares']);
     expect(menu.querySelector('[aria-current="page"]')?.textContent).toBe('My lists');
 
@@ -97,10 +97,24 @@ describe('App layout', () => {
     frameOf(600);
     const { container } = render(<App />);
     await waitFor(() => expect(invoke).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole('button', { name: 'Pages' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Shares' }));
     expect(screen.queryByRole('menu')).toBeNull();
     expect(container.querySelector('.gc-phone-title')?.textContent).toBe('Shares');
+  });
+
+  it('puts the view\'s actions above the sections in the phone menu', async () => {
+    frameOf(600);
+    render(<App />);
+    await waitFor(() => expect(invoke).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Shares' }));
+    await waitFor(() => expect(document.querySelector('.gc-phone-slot .gc-phone-title')?.textContent).toBe('Shares'));
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const items = Array.from(screen.getByRole('menu').querySelectorAll('[role="menuitem"]')).map((b) => b.textContent);
+    expect(items).toEqual(['Redeem code', 'My lists', 'My closet', 'Shares']);
+    // The header row keeps one round action: the "+".
+    expect(document.querySelectorAll('.gc-phone-slot button')).toHaveLength(1);
   });
 
   it('navigates from a tab', async () => {

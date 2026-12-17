@@ -4,7 +4,7 @@ import type { Nav } from '../app';
 import { call, isOffline } from '../api';
 import type { TrekContext } from '../context';
 import { money, weight } from '../format';
-import { IconButton, TrashIcon } from '../icons';
+import { IconButton, PencilIcon, ShareIcon, TrashIcon, UploadIcon } from '../icons';
 import { useCollapsed } from '../collapsed';
 import { t } from '../i18n';
 import { applyEntryPatches, entryKey, type EntryPatch } from '../listPatch';
@@ -14,7 +14,8 @@ import { confirmDeleteList } from './deleteList';
 import { ImportDialog } from './ImportDialog';
 import { CollapsibleCard } from './Card';
 import { MAX_FIELD_QUANTITY, NumberField } from './NumberField';
-import { ViewHeader } from './Navigation';
+import { Modal } from './Modal';
+import { ViewHeader, type MenuEntry } from './Navigation';
 import { OfflineStatus, useOnlineOnly } from './OfflineStatus';
 
 const MAX_DESCRIPTION = 2000;
@@ -354,20 +355,66 @@ function Group({
   );
 }
 
+/** Name and description of a list, edited together and saved with one button. */
+function ListDetailsDialog({
+  name: initialName,
+  description: initialDescription,
+  onSave,
+  onClose,
+}: {
+  name: string;
+  description: string;
+  onSave(name: string, description: string): void;
+  onClose(): void;
+}) {
+  const [name, setName] = useState(initialName);
+  const [description, setDescription] = useState(initialDescription);
+  return (
+    <Modal title={t('list.editDetails')} onClose={onClose}>
+      <form
+        class="trek-stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) onSave(name.trim(), description);
+        }}
+      >
+        <label class="trek-stack" style="gap:4px">
+          <span class="trek-muted">{t('list.name')}</span>
+          <input class="trek-input" maxLength={200} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+        </label>
+        <label class="trek-stack" style="gap:4px">
+          <span class="trek-muted">{t('list.description')}</span>
+          <textarea
+            class="trek-input"
+            rows={3}
+            maxLength={MAX_DESCRIPTION}
+            value={description}
+            onInput={(e) => setDescription(e.currentTarget.value)}
+          />
+        </label>
+        <div class="trek-cluster">
+          <button type="submit" class="trek-btn trek-btn--primary" disabled={!name.trim()}>
+            {t('common.save')}
+          </button>
+          <button type="button" class="trek-btn trek-btn--ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export function ListView({ ctx, listId, go }: Props) {
   const [view, setView] = useState<ListViewModel | null>(null);
   const [error, setError] = useState('');
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
   const [importing, setImporting] = useState(false);
-  // Compact layout: rename, description, share, import and delete wait behind "Edit list".
+  // Name and description are edited in a modal, opened from the header's menu.
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useCollapsed(`collapsed:list:${listId}`);
   const [busy, setBusy] = useState(false);
   const [rev, setRev] = useState(0);
   const latest = useRef(0);
-  const serverName = useRef<string | null>(null);
-  const serverDescription = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const request = ++latest.current;
@@ -377,15 +424,6 @@ export function ListView({ ctx, listId, go }: Props) {
       if (offline.state().connection !== 'offline') offline.settle();
       setView(next);
       setRev((r) => r + 1);
-      // Drafts survive reloads; they only follow the server when the server value itself changed.
-      if (next.name !== serverName.current) {
-        serverName.current = next.name;
-        setName(next.name);
-      }
-      if (next.description !== serverDescription.current) {
-        serverDescription.current = next.description;
-        setDescription(next.description);
-      }
     } catch (err) {
       if (request === latest.current) setError(isOffline(err) ? t('offline.unavailable') : errorMessage(err));
     }
@@ -407,9 +445,8 @@ export function ListView({ ctx, listId, go }: Props) {
       }),
     [listId],
   );
-  const connection = useOffline();
-  const onlineOnly = useOnlineOnly();
-  const isOff = connection.connection === 'offline';
+  // Subscribed so the view follows the queue: its overlay below shows queued edits at once.
+  useOffline();
 
   const patches = new Map<string, EntryPatch>();
   for (const edit of offline.overlay('updateEntry')) {
@@ -450,15 +487,15 @@ export function ListView({ ctx, listId, go }: Props) {
   };
   const remove = (entry: EntryView) => run(() => call('removeEntry', { listId, itemId: entry.itemId }));
 
-  const rename = () => {
-    const next = name.trim();
-    if (view && next && next !== view.name) void run(() => call('updateList', { id: listId, name: next }));
-  };
-
-  const saveDescription = () => {
-    if (view && description !== view.description) {
-      void run(() => call('updateList', { id: listId, description }));
-    }
+  /** Saves what changed of name and description in one request, then shows the result. */
+  const saveDetails = (name: string, description: string) => {
+    if (!view) return;
+    const changes = {
+      ...(name !== view.name ? { name } : {}),
+      ...(description !== view.description ? { description } : {}),
+    };
+    setEditing(false);
+    if (Object.keys(changes).length > 0) void run(() => call('updateList', { id: listId, ...changes }));
   };
 
   const deleteList = async () => {
@@ -491,57 +528,12 @@ export function ListView({ ctx, listId, go }: Props) {
     ? t('list.owned')
     : t(canEdit ? 'list.sharedEdit' : 'list.sharedRead', { name: loaded.ownerName });
 
-  const actions = (
-    <div class="trek-cluster">
-      {isOwner && (
-        <button type="button" {...onlineOnly(() => go({ view: 'shares', id: listId }), 'trek-btn trek-btn--secondary')}>
-          {t('list.share')}
-        </button>
-      )}
-      {canEdit && (
-        <button type="button" {...onlineOnly(() => setImporting(!importing), 'trek-btn trek-btn--secondary')}>
-          {t('list.import')}
-        </button>
-      )}
-      {isOwner && (
-        <button type="button" {...onlineOnly(() => void deleteList(), 'trek-btn trek-btn--ghost')}>
-          {t('list.delete')}
-        </button>
-      )}
-    </div>
-  );
-  const fields = canEdit && (
-    <>
-      <div class="trek-cluster">
-        <input
-          class="trek-input"
-          aria-label={t('list.rename')}
-          maxLength={200}
-          value={name}
-          readOnly={isOff}
-          onInput={(e) => setName(e.currentTarget.value)}
-          onKeyDown={(e) => e.key === 'Enter' && !isOff && rename()}
-        />
-        <button type="button" disabled={busy} {...onlineOnly(rename, 'trek-btn trek-btn--ghost')}>
-          {t('list.rename')}
-        </button>
-      </div>
-      <div class="trek-cluster">
-        <textarea
-          class="trek-input"
-          rows={2}
-          aria-label={t('list.description')}
-          maxLength={MAX_DESCRIPTION}
-          value={description}
-          readOnly={isOff}
-          onInput={(e) => setDescription(e.currentTarget.value)}
-        />
-        <button type="button" disabled={busy} {...onlineOnly(saveDescription, 'trek-btn trek-btn--ghost')}>
-          {t('list.saveDescription')}
-        </button>
-      </div>
-    </>
-  );
+  const menu: MenuEntry[] = [
+    ...(canEdit ? [{ label: t('list.editDetails'), icon: PencilIcon, onClick: () => setEditing(true), online: true }] : []),
+    ...(isOwner ? [{ label: t('list.share'), icon: ShareIcon, onClick: () => go({ view: 'shares', id: listId }), online: true }] : []),
+    ...(canEdit ? [{ label: t('list.import'), icon: UploadIcon, onClick: () => setImporting(!importing), online: true }] : []),
+    ...(isOwner ? [{ label: t('list.delete'), icon: TrashIcon, onClick: () => void deleteList(), danger: true, online: true }] : []),
+  ];
 
   return (
     <div class="trek-stack">
@@ -550,6 +542,7 @@ export function ListView({ ctx, listId, go }: Props) {
         title={loaded.name}
         sticky
         action={canEdit ? { label: t('list.fromCloset'), onClick: () => go(closetNav) } : undefined}
+        menu={menu}
       >
         <OfflineStatus />
         <span class="gc-pack-weight">
@@ -557,38 +550,11 @@ export function ListView({ ctx, listId, go }: Props) {
           <span class="num">{weight(totals.packCg, ctx.format)}</span>
         </span>
       </ViewHeader>
-      {ctx.compact ? (
-        <>
-          <header class="trek-stack">
-            <p class="trek-muted">{shareState}</p>
-            {!canEdit && loaded.description && <p>{loaded.description}</p>}
-            {(canEdit || isOwner) && (
-              <div class="trek-cluster">
-                <button
-                  type="button"
-                  aria-expanded={editing && !isOff}
-                  {...onlineOnly(() => setEditing(!editing), 'trek-btn trek-btn--secondary')}
-                >
-                  {t('list.editDetails')}
-                </button>
-              </div>
-            )}
-            {editing && !isOff && (
-              <div class="trek-glass trek-stack gc-edit-panel">
-                {actions}
-                {fields}
-              </div>
-            )}
-          </header>
-        </>
-      ) : (
-        <header class="trek-stack">
-          <p class="trek-muted">{shareState}</p>
-          {!canEdit && loaded.description && <p>{loaded.description}</p>}
-          {actions}
-          {fields}
-        </header>
-      )}
+      <header class="trek-stack">
+        <p class="trek-muted">{shareState}</p>
+        {loaded.description && <p class="gc-description">{loaded.description}</p>}
+      </header>
+      {editing && <ListDetailsDialog name={loaded.name} description={loaded.description} onSave={saveDetails} onClose={() => setEditing(false)} />}
 
       {error && (
         <p class="trek-error" role="alert">

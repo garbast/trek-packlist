@@ -408,6 +408,23 @@ describe('filterLoaded', () => {
     expect(next.groups[0]!.total).toBe(1);
     expect(filterLoaded(data, 'ALP').groups[0]!.items.map((i) => i.name)).toEqual(['Alpha']);
   });
+
+  it('keeps Import and the archived toggle in the header menu', async () => {
+    render(<ClosetView ctx={ctx} />);
+    await screen.findByText('Alpha');
+    expect(screen.queryByLabelText('Show archived')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    const toggle = screen.getByRole('menuitemcheckbox', { name: 'Show archived' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('menuitem', { name: 'Import' })).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() =>
+      expect(invoke.mock.calls.some(([sub, init]) => sub === '/getCloset' && (init as { body: { input: { includeArchived?: boolean } } }).body.input.includeArchived)).toBe(true),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Show archived' }).getAttribute('aria-checked')).toBe('true');
+  });
 });
 
 describe('ClosetView offline', () => {
@@ -462,10 +479,12 @@ describe('ClosetView offline', () => {
     expect(beta.checked).toBe(false);
     expect(invoke.mock.calls.filter((c) => c[0] === '/addEntry')).toHaveLength(0);
     expect((screen.getByLabelText('Quantity: Alpha') as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Import' }).getAttribute('aria-disabled')).toBe('true');
     expect(screen.getAllByRole('button', { name: 'Edit' })[0]!.getAttribute('aria-disabled')).toBe('true');
     expect(screen.getAllByRole('button', { name: 'Delete item' })[0]!.getAttribute('aria-disabled')).toBe('true');
-    expect((screen.getByLabelText('Show archived') as HTMLInputElement).getAttribute('aria-disabled')).toBe('true');
+    // Import and the archived toggle wait in the header's menu, blocked there too.
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Import' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Show archived' }).getAttribute('aria-disabled')).toBe('true');
     expect((screen.getByLabelText('Target list') as HTMLSelectElement).disabled).toBe(false);
   });
 

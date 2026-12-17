@@ -205,7 +205,7 @@
     .gc-closet-bar > .gc-select-wrap { flex: none; max-width: 45%; min-width: 0; }
     .gc-select-wrap > select { max-width: 100%; }
     .gc-pack-weight { flex: none; white-space: nowrap; }
-    .gc-edit-panel { padding: 12px; }
+    .gc-description { margin: 0; white-space: pre-line; }
     /* Compact list entries: name and weight, details and price, then the fields. */
     .gc-rows { list-style: none; margin: 0; padding: 0; }
     .gc-row { display: flex; flex-direction: column; gap: 2px; padding-block: 8px; }
@@ -231,6 +231,10 @@
       background: var(--m-sheetop, var(--bg-card, Canvas));
     }
     .gc-menu-item { justify-content: flex-start; gap: 8px; width: 100%; white-space: nowrap; }
+    .gc-menu-item > svg:last-child:not(:first-child) { margin-inline-start: auto; }
+    .gc-menu-item--danger { color: var(--danger, #dc2626); }
+    .gc-menu-sep { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--border-faint, var(--border-primary, rgba(127, 127, 127, 0.2))); }
+    .gc-head-more { flex: none; }
     /* "In 2 lists" reads as part of the details line; a tap names the lists. */
     .gc-lists-link {
       padding: 0; border: 0; background: none; color: inherit; font: inherit;

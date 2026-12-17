@@ -65,7 +65,7 @@ async function capture(page: Page, tripId: number) {
   }
   // The docked bar repeats the pack weight; the totals are what this waits for.
   await expect(app.getByTestId('list-totals').getByText(/Pack weight/i)).toBeVisible();
-  // Start the shot at the first group: the rename/description fields above it say little.
+  // Start the shot at the first group: the ownership line above it says little.
   // The card starts right below the docked header card (list name and pack weight), not under it.
   await app.getByRole('heading', { level: 3 }).first().evaluate((el) => {
     const card = el.closest('section') ?? el;
