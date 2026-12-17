@@ -1887,7 +1887,7 @@
       }
     );
   }
-  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon, WalletIcon, RevokeIcon;
+  var PencilIcon, CopyIcon, ArchiveIcon, UnarchiveIcon, TrashIcon, LinkIcon, MoreIcon, CloseIcon, BackIcon, PlusIcon, BackpackIcon, WardrobeIcon, ShareIcon, WalletIcon, RevokeIcon, TicketIcon;
   var init_icons = __esm({
     "src/client/icons.tsx"() {
       "use strict";
@@ -1968,6 +1968,12 @@
         /* @__PURE__ */ a3("circle", { cx: "9", cy: "7", r: "4" }),
         /* @__PURE__ */ a3("line", { x1: "17", x2: "22", y1: "8", y2: "13" }),
         /* @__PURE__ */ a3("line", { x1: "22", x2: "17", y1: "8", y2: "13" })
+      ] });
+      TicketIcon = () => /* @__PURE__ */ a3(Icon, { children: [
+        /* @__PURE__ */ a3("path", { d: "M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" }),
+        /* @__PURE__ */ a3("path", { d: "M13 5v2" }),
+        /* @__PURE__ */ a3("path", { d: "M13 17v2" }),
+        /* @__PURE__ */ a3("path", { d: "M13 11v2" })
       ] });
     }
   });
@@ -2050,17 +2056,6 @@
   });
 
   // src/client/views/Card.tsx
-  function Card({
-    title,
-    showTitle = true,
-    class: extra,
-    children
-  }) {
-    return /* @__PURE__ */ a3("section", { class: extra ? `trek-glass trek-stack gc-card ${extra}` : "trek-glass trek-stack gc-card", style: "padding:12px", "aria-label": title, children: [
-      showTitle && /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-group-title", children: title }),
-      children
-    ] });
-  }
   function CollapsibleCard({
     title,
     aside,
@@ -3463,6 +3458,7 @@
   function ViewHeader({
     title,
     action,
+    secondary,
     sticky = false,
     children
   }) {
@@ -3473,6 +3469,7 @@
         slot && U2(
           /* @__PURE__ */ a3($, { children: [
             /* @__PURE__ */ a3("h1", { class: "gc-phone-title", children: title }),
+            secondary && /* @__PURE__ */ a3("button", { type: "button", "aria-label": secondary.label, ...onlineOnly(secondary.onClick, "trek-btn trek-btn--secondary gc-round-btn"), children: /* @__PURE__ */ a3(secondary.icon, {}) }),
             action && /* @__PURE__ */ a3("button", { type: "button", "aria-label": action.label, ...onlineOnly(action.onClick, "trek-btn trek-btn--primary gc-round-btn"), children: /* @__PURE__ */ a3(PlusIcon, {}) })
           ] }),
           slot
@@ -3483,6 +3480,10 @@
     return /* @__PURE__ */ a3("div", { class: sticky ? "trek-glass gc-view-head gc-view-head--sticky" : "trek-glass gc-view-head", children: [
       /* @__PURE__ */ a3("h1", { class: "gc-view-title", children: title }),
       children,
+      secondary && /* @__PURE__ */ a3("button", { type: "button", ...onlineOnly(secondary.onClick, "trek-btn trek-btn--secondary gc-view-action"), children: [
+        /* @__PURE__ */ a3(secondary.icon, {}),
+        secondary.label
+      ] }),
       action && /* @__PURE__ */ a3("button", { type: "button", "aria-label": action.label, ...onlineOnly(action.onClick, "trek-btn trek-btn--primary gc-view-action"), children: [
         /* @__PURE__ */ a3(PlusIcon, {}),
         action.label.replace(/^\+\s*/, "")
@@ -4796,8 +4797,8 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     }
   });
 
-  // src/client/views/RedeemCard.tsx
-  function RedeemCard({ go }) {
+  // src/client/views/RedeemDialog.tsx
+  function RedeemDialog({ go, onClose }) {
     const [code, setCode] = s2("");
     const [busy, setBusy] = s2(false);
     const inFlight = _2(false);
@@ -4811,6 +4812,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       try {
         const shared = await call("redeemCode", { code: trimmed });
         trek.notify("success", t3("redeem.success"));
+        onClose();
         go({ view: shared.resourceType, id: shared.resourceId });
       } catch (err) {
         setError(err.code === "bad_request" ? t3("redeem.invalid") : err.message);
@@ -4818,42 +4820,43 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         setBusy(false);
       }
     };
-    return /* @__PURE__ */ a3(Card, { title: t3("redeem.title"), children: [
-      error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
-      /* @__PURE__ */ a3(
-        "form",
-        {
-          class: "trek-cluster",
-          onSubmit: (e3) => {
-            e3.preventDefault();
-            void submit();
-          },
-          children: [
-            /* @__PURE__ */ a3(
-              "input",
-              {
-                class: "trek-input",
-                style: "font-family:monospace",
-                "aria-label": t3("redeem.code"),
-                autocomplete: "off",
-                maxLength: 100,
-                value: code,
-                onInput: (e3) => setCode(e3.currentTarget.value)
-              }
-            ),
-            /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: busy || !code.trim(), children: t3("redeem.submit") })
-          ]
-        }
-      )
-    ] });
+    return /* @__PURE__ */ a3(Modal, { title: t3("redeem.title"), onClose, children: /* @__PURE__ */ a3(
+      "form",
+      {
+        class: "trek-stack",
+        onSubmit: (e3) => {
+          e3.preventDefault();
+          void submit();
+        },
+        children: [
+          /* @__PURE__ */ a3(
+            "input",
+            {
+              class: "trek-input",
+              style: "font-family:monospace",
+              "aria-label": t3("redeem.code"),
+              autocomplete: "off",
+              maxLength: 100,
+              value: code,
+              onInput: (e3) => setCode(e3.currentTarget.value)
+            }
+          ),
+          error && /* @__PURE__ */ a3("p", { class: "trek-error", role: "alert", children: error }),
+          /* @__PURE__ */ a3("div", { class: "trek-cluster", children: [
+            /* @__PURE__ */ a3("button", { type: "submit", class: "trek-btn trek-btn--primary", disabled: busy || !code.trim(), children: t3("redeem.submit") }),
+            /* @__PURE__ */ a3("button", { type: "button", class: "trek-btn trek-btn--ghost", onClick: onClose, children: t3("common.cancel") })
+          ] })
+        ]
+      }
+    ) });
   }
-  var init_RedeemCard = __esm({
-    "src/client/views/RedeemCard.tsx"() {
+  var init_RedeemDialog = __esm({
+    "src/client/views/RedeemDialog.tsx"() {
       "use strict";
       init_hooks();
       init_api();
       init_i18n();
-      init_Card();
+      init_Modal();
       init_jsxRuntime();
     }
   });
@@ -4883,6 +4886,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
     const [busy, setBusy] = s2(false);
     const [error, setError] = s2("");
     const [creating, setCreating] = s2(initialId !== void 0);
+    const [redeeming, setRedeeming] = s2(false);
     const codeInput = _2(null);
     const latest = _2(0);
     const loadShares = F2(async () => {
@@ -5040,6 +5044,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
         ViewHeader,
         {
           title: t3("view.shares"),
+          secondary: { label: t3("redeem.title"), icon: TicketIcon, onClick: () => setRedeeming(true) },
           action: {
             label: t3("shares.new"),
             onClick: () => {
@@ -5105,7 +5110,7 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
           copyState === "manual" && /* @__PURE__ */ a3("p", { role: "status", children: t3("shares.copyManually") })
         ] })
       ] }),
-      /* @__PURE__ */ a3(RedeemCard, { go }),
+      redeeming && /* @__PURE__ */ a3(RedeemDialog, { go, onClose: () => setRedeeming(false) }),
       closetGrants.length > 0 && /* @__PURE__ */ a3("section", { class: "trek-stack", "aria-label": t3("shares.closetByMe"), children: [
         /* @__PURE__ */ a3("h3", { class: "trek-subtitle gc-section-title", children: t3("shares.closetByMe") }),
         /* @__PURE__ */ a3("ul", { class: "gc-list-cards", children: closetGrants.map((g3) => /* @__PURE__ */ a3("li", { children: /* @__PURE__ */ a3(
@@ -5163,11 +5168,12 @@ ${i3.product ?? ""}`.toLowerCase().includes(needle));
       "use strict";
       init_hooks();
       init_api();
+      init_icons();
       init_i18n();
       init_ListCards();
       init_Modal();
       init_Navigation();
-      init_RedeemCard();
+      init_RedeemDialog();
       init_jsxRuntime();
       errorMessage4 = (err) => err.code === "forbidden" ? t3("shares.forbidden") : err.message;
     }

@@ -81,6 +81,11 @@ export interface ViewAction {
   onClick(): void;
 }
 
+/** A second action beside the "+": its icon stands alone on a phone. */
+export interface SecondaryAction extends ViewAction {
+  icon: FunctionComponent;
+}
+
 /**
  * A view's title and primary action. Desktop: a card with the title on the left and the
  * action on the right. Phone: both go into the header row, the action as a round "+".
@@ -89,11 +94,13 @@ export interface ViewAction {
 export function ViewHeader({
   title,
   action,
+  secondary,
   sticky = false,
   children,
 }: {
   title: string;
   action?: ViewAction;
+  secondary?: SecondaryAction;
   /** Docks at the top while the view scrolls. */
   sticky?: boolean;
   children?: ComponentChildren;
@@ -107,6 +114,11 @@ export function ViewHeader({
           createPortal(
             <>
               <h1 class="gc-phone-title">{title}</h1>
+              {secondary && (
+                <button type="button" aria-label={secondary.label} {...onlineOnly(secondary.onClick, 'trek-btn trek-btn--secondary gc-round-btn')}>
+                  <secondary.icon />
+                </button>
+              )}
               {action && (
                 <button type="button" aria-label={action.label} {...onlineOnly(action.onClick, 'trek-btn trek-btn--primary gc-round-btn')}>
                   <PlusIcon />
@@ -123,6 +135,12 @@ export function ViewHeader({
     <div class={sticky ? 'trek-glass gc-view-head gc-view-head--sticky' : 'trek-glass gc-view-head'}>
       <h1 class="gc-view-title">{title}</h1>
       {children}
+      {secondary && (
+        <button type="button" {...onlineOnly(secondary.onClick, 'trek-btn trek-btn--secondary gc-view-action')}>
+          <secondary.icon />
+          {secondary.label}
+        </button>
+      )}
       {action && (
         <button type="button" aria-label={action.label} {...onlineOnly(action.onClick, 'trek-btn trek-btn--primary gc-view-action')}>
           <PlusIcon />

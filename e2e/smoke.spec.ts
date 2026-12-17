@@ -224,6 +224,7 @@ test('shares the list with anna by code', async () => {
   await open(page, '/plugins/trek-packlist');
   app = pluginFrame(page);
   await app.getByRole('button', { name: 'Shares' }).click();
+  await app.getByRole('button', { name: 'Redeem code' }).click();
   await app.getByLabel('Code to redeem', { exact: true }).fill(shareCode.toLowerCase().replace(/-/g, ' '));
   await app.getByRole('button', { name: 'Redeem', exact: true }).click();
   await expect(app.getByText(LIST).first()).toBeVisible();

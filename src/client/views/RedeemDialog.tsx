@@ -2,14 +2,15 @@ import { useRef, useState } from 'preact/hooks';
 import type { Nav } from '../app';
 import { call } from '../api';
 import { t } from '../i18n';
-import { Card } from './Card';
+import { Modal } from './Modal';
 
 interface Props {
   go(next: Nav): void;
+  onClose(): void;
 }
 
-/** Redeems a share code and opens what it shares. */
-export function RedeemCard({ go }: Props) {
+/** Redeems a share code in a modal; on success it closes and opens what the code shares. */
+export function RedeemDialog({ go, onClose }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -24,6 +25,7 @@ export function RedeemCard({ go }: Props) {
     try {
       const shared = await call<{ resourceType: 'list' | 'closet'; resourceId: string }>('redeemCode', { code: trimmed });
       trek.notify('success', t('redeem.success'));
+      onClose();
       go({ view: shared.resourceType, id: shared.resourceId });
     } catch (err) {
       // The server reports every redeem failure as bad_request, without revealing which.
@@ -34,14 +36,9 @@ export function RedeemCard({ go }: Props) {
   };
 
   return (
-    <Card title={t('redeem.title')}>
-      {error && (
-        <p class="trek-error" role="alert">
-          {error}
-        </p>
-      )}
+    <Modal title={t('redeem.title')} onClose={onClose}>
       <form
-        class="trek-cluster"
+        class="trek-stack"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -56,10 +53,20 @@ export function RedeemCard({ go }: Props) {
           value={code}
           onInput={(e) => setCode(e.currentTarget.value)}
         />
-        <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !code.trim()}>
-          {t('redeem.submit')}
-        </button>
+        {error && (
+          <p class="trek-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div class="trek-cluster">
+          <button type="submit" class="trek-btn trek-btn--primary" disabled={busy || !code.trim()}>
+            {t('redeem.submit')}
+          </button>
+          <button type="button" class="trek-btn trek-btn--ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+        </div>
       </form>
-    </Card>
+    </Modal>
   );
 }

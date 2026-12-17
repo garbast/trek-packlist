@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Nav } from '../app';
 import { call } from '../api';
 import type { TrekContext } from '../context';
+import { TicketIcon } from '../icons';
 import { t } from '../i18n';
 import type { ClosetSummary } from '../../server/closet/closetService';
 import type { ListSummary } from '../../server/lists/listService';
 import { ClosetGrantCard, ListCard, ListCards, SharedClosetCard } from './ListCards';
 import { Modal } from './Modal';
 import { ViewHeader } from './Navigation';
-import { RedeemCard } from './RedeemCard';
+import { RedeemDialog } from './RedeemDialog';
 
 type ResourceType = 'list' | 'closet';
 
@@ -70,6 +71,7 @@ export function SharesView({ ctx, initialId, go }: Props) {
   const [error, setError] = useState('');
   // The list view's "share" button arrives with the list preselected: straight to the code.
   const [creating, setCreating] = useState(initialId !== undefined);
+  const [redeeming, setRedeeming] = useState(false);
   const codeInput = useRef<HTMLInputElement>(null);
   const latest = useRef(0);
 
@@ -246,6 +248,7 @@ export function SharesView({ ctx, initialId, go }: Props) {
     <div class="trek-stack">
       <ViewHeader
         title={t('view.shares')}
+        secondary={{ label: t('redeem.title'), icon: TicketIcon, onClick: () => setRedeeming(true) }}
         action={{
           label: t('shares.new'),
           onClick: () => {
@@ -339,7 +342,7 @@ export function SharesView({ ctx, initialId, go }: Props) {
           )}
         </Modal>
       )}
-      <RedeemCard go={go} />
+      {redeeming && <RedeemDialog go={go} onClose={() => setRedeeming(false)} />}
       {closetGrants.length > 0 && (
         <section class="trek-stack" aria-label={t('shares.closetByMe')}>
           <h3 class="trek-subtitle gc-section-title">{t('shares.closetByMe')}</h3>

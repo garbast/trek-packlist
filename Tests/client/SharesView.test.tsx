@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeContext } from '../../src/client/context';
 import { setLanguage } from '../../src/client/i18n';
-import { RedeemCard } from '../../src/client/views/RedeemCard';
+import { RedeemDialog } from '../../src/client/views/RedeemDialog';
 import { SharesView } from '../../src/client/views/SharesView';
 import type { Nav } from '../../src/client/app';
 
@@ -15,6 +15,7 @@ let confirm: ReturnType<typeof vi.fn>;
 let notify: ReturnType<typeof vi.fn>;
 let shares: unknown;
 let go: ReturnType<typeof vi.fn<(next: Nav) => void>>;
+let onClose: ReturnType<typeof vi.fn<() => void>>;
 
 beforeEach(() => {
   shares = {
@@ -49,6 +50,7 @@ beforeEach(() => {
   confirm = vi.fn(async () => true);
   notify = vi.fn();
   go = vi.fn<(next: Nav) => void>();
+  onClose = vi.fn<() => void>();
   (globalThis as { trek?: unknown }).trek = { invoke, confirm, notify };
 });
 
@@ -118,11 +120,10 @@ describe('SharesView', () => {
     expect(screen.queryByLabelText('Share code')).toBeNull();
   });
 
-  it('lists the cards in the order redeem, closet by me, closets with me, lists by me, lists with me', async () => {
+  it('lists the sections in the order closet by me, closets with me, lists by me, lists with me', async () => {
     render(<SharesView ctx={ctx} go={go} />);
     await screen.findByText('to Anna');
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Redeem code',
       'Closet shared by me',
       'Closets shared with me',
       'Lists shared by me',
@@ -148,7 +149,7 @@ describe('SharesView', () => {
     // Once the resources are in the modal, everything has loaded.
     fireEvent.click(screen.getByRole('button', { name: '+ code' }));
     await screen.findByLabelText('Resource to share');
-    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Redeem code']);
+    expect(screen.queryAllByRole('region')).toHaveLength(0);
   });
 
   it('shows each share of a list as a card with Revoke as its only action', async () => {
@@ -327,27 +328,42 @@ describe('SharesView', () => {
   });
 });
 
-describe('RedeemCard', () => {
+describe('RedeemDialog', () => {
+  it('opens from the header of the Shares page instead of a card', async () => {
+    render(<SharesView ctx={ctx} go={go} />);
+    await screen.findByText('to Anna');
+    expect(screen.queryByRole('region', { name: 'Redeem code' })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Redeem code' });
+    expect(button.closest('.gc-view-head')).toBeTruthy();
+    fireEvent.click(button);
+    const dialog = screen.getByRole('dialog', { name: 'Redeem code' });
+    expect(within(dialog).getByLabelText('Code to redeem')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('redeem shows the translated invalid message', async () => {
     invoke.mockImplementation(async (sub: string) => {
       if (sub === '/redeemCode') throw { code: 400 };
       return { data: null };
     });
-    render(<RedeemCard go={go} />);
+    render(<RedeemDialog go={go} onClose={onClose} />);
     fireEvent.input(screen.getByLabelText('Code to redeem'), { target: { value: 'abc' } });
     fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
     await screen.findByText('This code is invalid or has expired.');
     expect(go).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('navigates to the shared resource on success', async () => {
+  it('closes and navigates to the shared resource on success', async () => {
     invoke.mockImplementation(async (sub: string) =>
       sub === '/redeemCode' ? { data: { resourceType: 'closet', resourceId: 'c9', name: 'closet' } } : { data: null },
     );
-    render(<RedeemCard go={go} />);
+    render(<RedeemDialog go={go} onClose={onClose} />);
     fireEvent.input(screen.getByLabelText('Code to redeem'), { target: { value: ' abcde fghjk ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Redeem' }));
     await waitFor(() => expect(go).toHaveBeenCalledWith({ view: 'closet', id: 'c9' }));
+    expect(onClose).toHaveBeenCalled();
     expect(input('redeemCode')).toEqual({ code: 'abcde fghjk' });
     expect(notify).toHaveBeenCalledWith('success', expect.any(String));
   });
@@ -356,7 +372,7 @@ describe('RedeemCard', () => {
     invoke.mockImplementation(async (sub: string) =>
       sub === '/redeemCode' ? { data: { resourceType: 'list', resourceId: 'l1', name: 'Alps' } } : { data: null },
     );
-    render(<RedeemCard go={go} />);
+    render(<RedeemDialog go={go} onClose={onClose} />);
     fireEvent.input(screen.getByLabelText('Code to redeem'), { target: { value: 'abcde' } });
     const button = screen.getByRole('button', { name: 'Redeem' });
     fireEvent.click(button);
