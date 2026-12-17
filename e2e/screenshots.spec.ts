@@ -55,7 +55,7 @@ async function capture(page: Page, tripId: number) {
 
   await app.getByRole('button', { name: 'My lists' }).click();
   await app.getByRole('article', { name: LIST }).first().getByRole('button', { name: 'Edit' }).click();
-  const wornRow = app.getByRole('row').filter({ hasText: WORN });
+  const wornRow = app.getByRole('row').filter({ hasText: WORN }).first();
   const worn = wornRow.getByRole('spinbutton', { name: /^Worn:/ });
   await expect(worn).toBeVisible();
   if ((await worn.inputValue()) === '0') {
@@ -65,14 +65,9 @@ async function capture(page: Page, tripId: number) {
   }
   // The docked bar repeats the pack weight; the totals are what this waits for.
   await expect(app.getByTestId('list-totals').getByText(/Pack weight/i)).toBeVisible();
-  // Start the shot at the first group: the ownership line above it says little.
-  // The card starts right below the docked header card (list name and pack weight), not under it.
-  await app.getByRole('heading', { level: 3 }).first().evaluate((el) => {
-    const card = el.closest('section') ?? el;
-    card.scrollIntoView({ block: 'start' });
-    const bar = document.querySelector('.gc-view-head--sticky, .gc-progress');
-    card.closest('.trek-scroll')?.scrollBy(0, -((bar?.getBoundingClientRect().height ?? 0) + 8));
-  });
+  // The store shot shows My lists: every list a card with its weights, item count and value.
+  await app.getByRole('button', { name: 'My lists' }).click();
+  await expect(app.getByRole('article', { name: LIST }).first().getByText('Pack')).toBeVisible();
   await page.waitForTimeout(1000);
   await page.screenshot({ path: join(__dirname, '../docs/screenshot.png') });
 
